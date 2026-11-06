@@ -1,0 +1,334 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{eurosym}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\titleformat{\section}{\large\bfseries\color{blue!30!black}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small 4-State Estimation --- Diagnostic}\rhead{\small\thepage}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\file}[1]{\texttt{\small #1}}
+
+\title{\vspace{-1.2cm}\textbf{Four-State Structural Occupational-Choice Model}\\[2pt]
+\large Diagnostic of the Real-Configuration GMM Run\\[2pt]
+\normalsize What the code does at each step, and what the estimation revealed}
+\author{Master Thesis --- Structural Estimation}
+\date{Diagnostic compiled 10 June 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent This document records, in full, the state of the four-state structural estimation after the
+first genuine (``real configuration'') GMM run, and the diagnostic investigation of why that run fits the
+data poorly. It has two parts. Part~I recaps \emph{how the code works at each step} of the pipeline as it
+currently stands (the 4-state restructuring). Part~II presents the \emph{established diagnostic facts}:
+the estimation output, the five targeted diagnostics, and three decisive follow-up tests. No remedies are
+proposed here --- this is a record of what we have established together. The central finding, stated once
+up front: the model \emph{is capable} of reproducing the observed occupational shares, and the GMM
+criterion is correctly specified; the run nonetheless fails because the numerical minimisation did not
+converge to a good point, for reasons documented in \S\ref{sec:why}.
+\end{abstract}
+
+\tableofcontents
+\vspace{0.3cm}
+
+% =====================================================================
+\part*{Part I --- How the code works at each step}
+\addcontentsline{toc}{section}{Part I --- How the code works at each step}
+% =====================================================================
+
+\section{The model being estimated}
+A worker chooses one of \textbf{four working-active states} (the non-employment state U was removed in this
+restructuring):
+\begin{description}[leftmargin=2.0cm,style=nextline,font=\bfseries]
+  \item[W] a single wage job;
+  \item[WW] two wage jobs;
+  \item[WSE] a wage job plus a self-employed side activity (hybrid);
+  \item[SE] solo self-employment.
+\end{description}
+Consumption $c$ (annual euros) gives constant-relative-risk-aversion utility $u(c)=c^{1-\sigma}/(1-\sigma)$
+with $\sigma=0.7$. Hours of work carry an isoelastic disutility; all legs are penalised additively and the
+whole disutility is scaled by a single constant $a$:
+\[
+  \psi_{w1}(h)=a\frac{h^{1+\eta_{w1}}}{1+\eta_{w1}},\quad
+  \psi_{w2}(h)=a(1+\gamma_{MH})\frac{h^{1+\eta_{w2}}}{1+\eta_{w2}},\quad
+  \psi_{se}(h)=a\,\gamma\frac{(h+S_g)^{1+\eta_{se}}}{1+\eta_{se}},
+\]
+and in the hybrid state the entrepreneurial leg uses the weight $(\gamma_{MH}+\gamma\phi)$ in place of
+$\gamma$. \textbf{Units matter for what follows:} hours $h$ are \emph{annual} (the time ceiling is
+$T=3848$ annual hours), and the fixed costs $S_g\in\{S_L,S_H\}$ are therefore also in \emph{annual hours}
+($S_L=200$ annual hours $\approx 3.85$\,h/week). Each state's consumption is its net income; the
+self-employed leg's net-income share $\rho$ is sector-specific and is split into a micro and a réel
+regime, the worker taking the better of the two. Choice is logit (Type-I extreme-value taste shock) over
+the four indirect utilities $V^{W},V^{WW},V^{WSE},V^{SE}$.
+
+The estimated parameter vector has \textbf{eight} elements
+$\theta=(\gamma,\gamma_{MH},\phi,\eta_{w2},\eta_{se},S_L,S_H,\tau)$. The risk aversion $\sigma$, the
+primary-leg curvature $\eta_{w1}=1/0.33-\sigma=2.33$, the variance $\sigma_y^2$, the time bounds, and
+--- crucially --- the disutility scale $a$ are all calibrated \emph{outside} the estimation.
+
+\section{Pipeline, step by step}
+
+\subsection{Step 0 --- build the 4-state panel}
+\file{step0\_build\_panel.R}. Builds the frozen pre-reform panel (workers fully observed
+2015Q1--2017Q4), assigns each worker their \emph{modal} state and tax regime across waves (ties dropped),
+fixes demographics at the first wave, collapses age to four bands (low+mid education merged in the 15--34
+band $\rightarrow$ 22 cells), annualises hours ($52\times$ weekly), forms per-worker wages, and drops
+workers whose modal-state anchor income is non-positive. \textbf{The 4-state patch} adds a final filter
+keeping only $\{$W,WW,WSE,SE$\}$ and recomputes the population scalars on that sample:
+$T=52\times$ weighted 99th percentile of total weekly hours $=3848$; $\underline h=52\times$ weighted 1st
+percentile of W weekly hours $=468$. \textbf{Output:} \file{panel\_pre\_4state.parquet},
+\file{step0\_scalars\_4state.\{rds,csv\}}. Workforce: $75{,}471\rightarrow\mathbf{64{,}148}$ workers
+(11,323 U dropped).
+
+\subsection{Steps 1--2 --- filters, sector refinement, calibration, income shares}
+\file{step1\_2\_modal\_shares\_v2.R} reads the 4-state panel, re-joins the finer \code{nafg021} sector
+code, runs the trade-sector (G/H/I) refinement, checks cell coverage (every cell $\ge 20$ workers on the
+W+WSE and SE+WSE margins --- all pass), and writes \file{calib\_scalars\_4state.json}. This file now also
+carries the time bounds and the \textbf{externally calibrated disutility scale}: from the W subsample it
+takes the weighted-median wage $w_{1,P50}=12.70$ and median annual hours $h_{P50}=1872$ and sets
+\[
+  a=\frac{1+\eta_{w1}}{1-\sigma}\,\frac{(w_{1,P50}\,h_{P50})^{1-\sigma}}{h_{P50}^{\,1+\eta_{w1}}}
+   = 2.887\times10^{-9},
+\]
+which makes the median W worker indifferent at $V^{W}=0$ (a normalisation of the now-absent outside
+option). \file{step2\_rho\_imputation.R} then computes, for every worker, the four net-income-share
+columns ($\rho_m^{SE},\rho_r^{SE}$ from the primary sector; $\rho_m^{WSE},\rho_r^{WSE}$ from the secondary
+sector, equal to the SE values for non-hybrids). With U removed, the unemployment-specific imputation tier
+is gone; the remaining cell/population fallbacks guarantee no missing shares. \textbf{Output:}
+\file{panel\_step2\_v6.parquet} (0 U workers, 0 missing $\rho$).
+
+\subsection{Steps 3--4 --- ability distributions and curvature (unchanged)}
+The per-cell lognormal ability parameters (\file{ability\_params.json}) and the externally calibrated
+$\eta_{w1}=2.33$ (\file{eta\_w\_v2.json}) are unchanged by the restructuring; the secondary-leg curvature
+$\eta_{w2}$ remains a free GMM parameter.
+
+\subsection{Step 5 --- ability draws}
+\file{step5\_draws.R} draws $R=25$ ability vectors per worker by sequential conditioning with common random
+numbers (seed 20260514), now on the 4-state panel, and broadcasts the per-worker inputs the solver needs.
+\textbf{Output:} \file{draws\_4state.parquet} ($64{,}148\times25=1{,}603{,}700$ rows, no U).
+
+\subsection{Step 6 --- the inner solver}
+\file{step6\_inner\_solver.R} defines \code{solve\_inner(theta, dat, ext)}, evaluated at every GMM
+iteration. For each worker--draw it returns the four indirect utilities, the four logit choice
+probabilities, the optimal hours, and the chosen tax regime. W is closed-form; SE uses closed-form
+certainty-equivalent returns and 1-D bisection; WW and WSE use a bounded 2-D Newton solve with an
+interior-validity test and a dedicated corner solver on the time boundary, with WSE integrating expected
+utility by 9-node Gauss--Hermite quadrature. \textbf{The 4-state patch}: the disutility scale $a$ is read
+from \file{calib\_scalars\_4state.json} (no longer derived from a free parameter); the reservation utility
+$V^U$ and the parameter $b$ are removed; the logit normalises over the four states
+$\{V^W,V^{WW},V^{WSE},V^{SE}\}$. Performance optimisations from earlier work (precompute, fork-parallelism,
+matrix-multiply quadrature, Newton warm-starts) are retained; one call costs a few seconds on the
+3{,}000-worker sample.
+
+\subsection{Step 7 --- the GMM estimator}
+\file{step7\_gmm.R} implements two-step GMM over the 8 parameters and \textbf{10 moments}
+(2 over-identifying). It reads the 4-state inputs and the external $a$, builds the data moments, runs a
+Sobol multistart first stage with the \emph{identity} weight matrix, forms a bootstrap optimal weight
+matrix from the data moments, runs a second stage, computes a numerical Jacobian and sandwich standard
+errors, the J-statistic ($\mathrm{df}=10-8=2$), and identification diagnostics. The ten moments are:
+\begin{center}\small
+\begin{tabular}{cl@{\qquad}cl}
+\toprule
+\# & moment & \# & moment\\
+\midrule
+1 & solo SE share            & 6 & mean log hours, micro SE\\
+2 & dual share (WW+WSE)      & 7 & mean log hours, réel SE\\
+3 & WSE share of dual        & 8 & micro share, sector 1\\
+4 & var.\ log sec.\ hours (constrained WW) & 9 & micro share, sector 2\\
+5 & var.\ log hours (SE)     & 10& micro share, sector 3\\
+\bottomrule
+\end{tabular}
+\end{center}
+The ``real'' configuration uses a 3{,}000-worker subsample, 4 Sobol starts, Nelder--Mead with 100
+iterations per start, a 500-resample bootstrap weight matrix, and sandwich (not bootstrap) standard
+errors. \textbf{Output:} \file{theta\_hat\_real.json}.
+
+% =====================================================================
+\part*{Part II --- What the estimation revealed}
+\addcontentsline{toc}{section}{Part II --- What the estimation revealed}
+% =====================================================================
+
+\section{The real-configuration result}
+The run completed cleanly in \textbf{0.28 hours} (17 minutes). The point estimate is interior on every
+bound, and --- a genuine improvement over the earlier 5-state attempt --- \emph{no} parameter is weakly
+identified and the standard-error matrix is non-singular.
+\begin{center}\small
+\begin{tabular}{lrrl}
+\toprule
+parameter & estimate & sandwich SE & bound \\
+\midrule
+$\gamma$        & 1.200 & 2.7e-05 & [0.20, 2.00] \\
+$\gamma_{MH}$   & 0.879 & 9.0e-03 & [0.00, 1.00] \\
+$\phi$          & 0.839 & 8.2e-03 & [0.10, 1.00] \\
+$\eta_{w2}$     & 2.983 & 7.6e-04 & [0.05, 5.00] \\
+$\eta_{se}$     & 2.286 & 2.6e-06 & [0.50, 3.50] \\
+$S_L$           & 163.7 & 2.2e-03 & [0, 200] \\
+$S_H$           & 325.1 & 3.9e-03 & [S\_L+50, 600] \\
+$\tau$          & 0.090 & 6.4e-06 & [0.00, 1.00] \\
+\bottomrule
+\end{tabular}
+\end{center}
+The sandwich standard errors are implausibly tiny; this is itself a symptom (the model is so far from the
+data that moment sensitivities do not translate into meaningful uncertainty), not a sign of precision.
+
+The fit is poor on \emph{every} moment, and the over-identification test is rejected
+($J=1.1\times10^{13}$, $\mathrm{df}=2$, $p=0$):
+\begin{center}\small
+\begin{tabular}{clrrr}
+\toprule
+\# & moment & data & model & note \\
+\midrule
+1 & solo SE share              & 0.084 & 0.284 & \\
+2 & dual share                 & 0.026 & 0.311 & model $12\times$ too high \\
+3 & WSE share of dual          & 0.161 & 0.998 & model: dual is \emph{all} WSE \\
+4 & var.\ log sec.\ hours (cons WW) & 0.809 & $\approx 0$ & \\
+5 & var.\ log hours (SE)       & 0.277 & 0.024 & \\
+6 & mean log hours, micro      & 7.26  & 6.39  & \\
+7 & mean log hours, réel       & 7.79  & 6.15  & \\
+8--10 & micro shares by sector & 0.23/0.26/0.22 & 0.02/0.48/0.44 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+Implied wage-only share: model $\mathbf{W\approx40\%}$ versus data $\approx89\%$. The headline checkpoint
+that ``failed'' was the corner share in $V^{WW}$, at \textbf{63.9\%}.
+
+\section{The five targeted diagnostics}
+Run at $\hat\theta$ on the existing files (\file{step7\_diagnostic.\{json,md\}}), no re-estimation.
+
+\textbf{Diagnostic 1 --- parameters vs bounds.} All eight parameters are interior (closest is
+$\gamma_{MH}$, 12\% below its upper bound). \emph{The estimator is not being pinned by a bound; the model
+is not ``unable to penalise WW enough''.}
+
+\textbf{Diagnostic 2 --- secondary vs primary wage draws.} The extri-weighted median simulated
+$w_2/w_1=\mathbf{1.21}$, and \emph{all 22 cells} exceed 0.8 (range 0.91--1.46). The secondary-wage
+distribution --- estimated on \emph{observed} second jobs, which are positively selected --- implies a
+counterfactual second wage that often \emph{exceeds} the primary wage. This is a real mis-calibration of
+the WW alternative, though (see Diagnostic~4) it is not what drives the failure.
+
+\textbf{Diagnostic 3 --- constrained share among W.} 42\% of W workers are hours-constrained
+(extri-weighted), below 50\%. Constrained workers cannot adjust primary hours, but they do not flow to WW
+(Diagnostic~4), so this is not the binding channel.
+
+\textbf{Diagnostic 4 --- utilities and probabilities at $\hat\theta$ (100 W workers).}
+\begin{center}\small
+\begin{tabular}{lrr}
+\toprule
+state & median $V^{j}-V^{W}$ (utils) & median choice prob.\ $P^{j}$ \\
+\midrule
+WW  & $-505$   & $\approx 0$ \\
+SE  & $-24$    & $\approx 0$ \\
+WSE & $+0.013$ & $0.494$ \\
+W   & ---      & $0.466$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+This is the crux. $V^{WW}-V^{W}=-505$: workers \emph{never} choose WW. The ``63.9\% corner'' merely
+records where the WW \emph{solver} lands (its unconstrained optimum wants $h_{w1}\approx3380$ plus a second
+job, overshooting the time ceiling), and is \emph{decoupled from actual choice}. The real action is
+$V^{WSE}-V^{W}\approx+0.01$: the wage worker is all but indifferent between ``wage only'' and ``wage~+~side
+business,'' so the logit splits them almost 50/50 ($P^{W}=0.47$, $P^{WSE}=0.49$). That single
+near-indifference produces the entire share failure (dual $0.31$; WSE-within-dual $0.998$ because WW is
+dead).
+
+\textbf{Diagnostic 5 --- disutility decomposition (median worker, second \emph{wage} job at 200h).}
+Consumption gain $u(c_{WW})-u(c_{W})=2.59$ utils versus secondary disutility $(1+\gamma_{MH})\psi_{w2}=1.99$
+utils, net $+0.60$ --- but the WW optimiser does not stop at 200h; it overshoots to the time corner. The
+gain/cost ratio of $1.30$ flags that, at the calibrated scale, marginal hours are cheap relative to the
+consumption they buy.
+
+\section{Three decisive follow-up tests}\label{sec:why}
+The five diagnostics located the failure (the WSE near-indifference) but left open the question that
+matters under GMM: \emph{if the criterion targets the shares, why does the estimate sit at a $12\times$
+miss?} Three further tests answer it.
+
+\subsection{Test A --- the model can reach the data shares}
+Evaluating the solver on 5{,}000 workers at three parameter points:
+\begin{center}\small
+\begin{tabular}{lrrl}
+\toprule
+point & solo SE share & dual share & \\
+\midrule
+maximum-suppression corner ($\gamma{=}2,\gamma_{MH}{=}1,\phi{=}1,\eta_{se}{=}3.5,S_L{=}200,S_H{=}600$) & 0.053 & \textbf{0.000} & \\
+$\hat\theta$ (where the estimator stopped) & 0.298 & 0.305 & \\
+\textbf{data target} & \textbf{0.084} & \textbf{0.026} & inside the range \\
+\bottomrule
+\end{tabular}
+\end{center}
+The model-implied dual share spans $0\to0.86$ across the parameter box; the data value $0.026$ lies
+comfortably inside. \textbf{The model is capable of matching the shares.} (At that corner the WSE entry
+cost is $a(\gamma_{MH}+\gamma\phi)S_L^{1+\eta_{se}}/(1+\eta_{se})=43.6$ utils --- ample to suppress WSE.
+This also resolves the ``S\_L is huge'' puzzle: $S_L=200$ is a modest \emph{time} cost (3.85\,h/week), but
+because it enters as $(h+S_L)^{1+\eta_{se}}$ with $\eta_{se}>2$, its \emph{utility} footprint is extremely
+convex --- large at high $\eta_{se}$, negligible at the $\eta_{se}=2.29$ the estimator happened to pick.)
+
+\subsection{Test B --- the first stage barely ``sees'' the shares}
+The first stage uses the \emph{identity} weight matrix, i.e.\ it minimises the raw sum of squared moment
+residuals $\sum_i g_i^2$. But the moments live on very different scales: the mean-log-hours moments are
+$\mathcal{O}(7)$ while the occupational \emph{share} levels are $\mathcal{O}(0.1)$. Decomposing
+$\sum_i g_i^2\approx 5.1$ at $\hat\theta$ by moment:
+\begin{center}\small
+\begin{tabular}{lrr}
+\toprule
+moment & contribution to $\sum g_i^2$ & share of total \\
+\midrule
+7 (mean log hours, réel)   & 2.68 & 52\% \\
+6 (mean log hours, micro)  & 0.76 & 15\% \\
+3 (WSE share of dual)      & 0.70 & 14\% \\
+4 (var.\ sec.\ hours)      & 0.65 & 13\% \\
+1+2 (SE \emph{and} dual share \emph{levels}) & 0.12 & \textbf{2\%} \\
+\bottomrule
+\end{tabular}
+\end{center}
+The first stage is dominated by the high-magnitude hours moments; the share \emph{levels} it most needs to
+match contribute about 2\% of the objective. So the first-stage optimum lands in a high-dual basin, and
+the short second-stage search starts from there.
+
+\subsection{Test C --- the shares are hyper-sensitive, and one moment is ill-behaved}
+Because $\hat\theta$ sits on the W/WSE indifference ridge ($V^{WSE}-V^{W}\approx0$), the shares are
+near-discontinuous in the parameters: the dual share moves $0\to0.86$ over the box, swinging by tens of
+percentage points for small parameter changes. In addition, moment~3 (WSE share of \emph{dual}) is a ratio
+$P^{WSE}/(P^{WW}+P^{WSE})$ that is undefined as the dual share $\to0$ --- precisely the low-dual region the
+data occupies. A derivative-free search with only 4 starts and 100 iterations per start cannot reliably
+navigate such a surface and stalled on the ridge.
+
+\section{Established conclusion}
+Collecting the facts above:
+\begin{enumerate}[leftmargin=1.5cm]
+  \item The four-state restructuring \textbf{fixed identification}: $\hat\theta$ is interior, no parameter
+        is weakly identified, the sandwich matrix is non-singular (the earlier 5-state run crashed on a
+        singular Jacobian).
+  \item The headline ``63.9\% corner share in $V^{WW}$'' is a \textbf{solver-regime artifact, decoupled
+        from choice}: $V^{WW}-V^{W}=-505$, so WW is essentially never chosen.
+  \item The fit failure is the \textbf{WSE near-indifference}: $V^{WSE}-V^{W}\approx+0.01$ at $\hat\theta$
+        puts roughly half of all wage workers into hybrid self-employment, over-predicting the dual share
+        by $12\times$.
+  \item \textbf{The model can match the data shares} (the dual share is reachable anywhere in $0\to0.86$;
+        the data value $0.026$ is interior), and the fixed costs $S_L,S_H$ do bite at the right curvature.
+        So this is \emph{not} a case of the model being unable to fit.
+  \item The run nonetheless fails because the \textbf{numerical estimation did not converge to a good
+        point}, for three compounding reasons: (B) the identity-weighted first stage is dominated by the
+        $\mathcal{O}(7)$ hours moments and barely weights the $\mathcal{O}(0.1)$ share levels; (C) the
+        share moments are hyper-sensitive near the indifference ridge where $\hat\theta$ sits, and moment~3
+        is a ratio that misbehaves as the dual share $\to0$; and the search itself (4 Nelder--Mead starts,
+        100 iterations) is too weak for that surface.
+  \item A standing mis-calibration, separate from the convergence failure: the secondary-wage draws exceed
+        the primary wage in every cell (median $w_2/w_1=1.21$), reflecting positive selection in the
+        observed second jobs used to estimate that distribution.
+\end{enumerate}
+In one line: \emph{the model and the GMM criterion are sound and the data shares are reachable; the
+estimate is poor because the minimisation did not get there.}
+
+\end{document}

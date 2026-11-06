@@ -1,0 +1,234 @@
+\section{Abilities: what the model knows about each worker}
+\label{sec:abilities}
+
+Each worker has three abilities, measured in euros per hour:
+\begin{itemize}
+\item $a^W$: the gross hourly wage they can earn in a main job,
+\item $a^{W2}$: the hourly wage of a second job,
+\item $a^{SE}$: the hourly revenue of a business.
+\end{itemize}
+We see at most two of them, and only for the state the worker is actually in. A W worker reveals $a^W$. An SE worker reveals $a^{SE}$. A WSE worker reveals both. The missing ones are drawn at random from a distribution that is consistent with what we see.
+
+\subsection{Step 3: the distributions}
+
+The population is split into 22 cells (age band $\times$ education $\times$ sex). In each cell, log abilities are normal. The means and variances are estimated by maximum likelihood (\code{step3\_ability\_params.R}).
+
+\begin{example}[: men aged 35 to 44 with higher education]
+\begin{center}
+\small
+\begin{tabular}{lccc}
+\toprule
+Ability & mean of log & variance of log & median in euros/hour \\
+\midrule
+Main wage (W and WSE workers) & 2.875 & 0.171 & 17.7 \\
+Business revenue (SE workers) & 2.563 & 0.490 (total) & 13.0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{example}
+
+Two details matter.
+
+\textbf{Truncation.} Wages below the minimum wage (10.03 euros gross) are mostly special contracts. They are dropped, and the likelihood is adjusted for the fact that we only see the part of the distribution above 10.03. Without this adjustment, dropping low wages would push the estimated mean up. Revenue below 1 euro an hour is treated the same way.
+
+\textbf{Noise in revenue.} Business revenue varies from year to year even for the same person. Part of the 0.490 variance above is luck, not ability. The code splits it in two:
+\[
+\underbrace{0.490}_{\text{total}} = \underbrace{\sigma^2_{SE}}_{\text{ability}} + \underbrace{\sigma^2_y}_{\text{yearly luck}} .
+\]
+The yearly luck of wages can be measured: between waves 1 and 6, the log wage of the same employee changes, and half the mean squared change is $0.0485$. Self-employed income is assumed to be $\kappa = 2.5$ times as volatile (in standard deviation), following Bhandari et al.\ (2024). So $\sigma^2_y = 2.5^2 \times 0.0485 = 0.303$ and, in this cell, $\sigma^2_{SE} = 0.490 - 0.303 = 0.188$.
+
+\subsection{Step 5: drawing the missing abilities}
+
+Abilities are correlated: people who earn well as employees also tend to do well as entrepreneurs. With correlation $\varrho$ between $\log a^W$ and $\log a^{SE}$, the textbook formula for a bivariate normal gives
+\[
+\log a^{SE} \mid \log a^W \sim N\!\left(\mu_{SE} + \varrho\,\frac{\sigma_{SE}}{\sigma_W}\,(\log a^W - \mu_W),\ \ \sigma_{SE}^2 (1 - \varrho^2)\right).
+\]
+
+\begin{example}[: an employee earning 25 euros an hour]
+Same cell as above, $\varrho = 0.23$. $\log 25 = 3.219$ is $0.344$ above the cell mean. The conditional mean of $\log a^{SE}$ is $2.563 + 0.23 \times (0.434 / 0.414) \times 0.344 = 2.646$ (a median of 14.1 euros an hour instead of 13.0 for the cell), and the standard deviation is $0.434 \times \sqrt{1 - 0.23^2} = 0.422$. The code draws 25 values from this distribution. Each draw is one ``possible version'' of this person as an entrepreneur.
+\end{example}
+
+\begin{intuition}[: common random numbers]
+The 25 standard normal numbers behind each worker's draws are created once, with a fixed seed, and reused at every parameter value tried by the GMM and in every counterfactual. So when we compare two parameter values, or the world before and after the reform, only the thing we changed is different. Without this, the GMM objective would jump around because of new random numbers, and the reform effect would be buried in noise.
+\end{intuition}
+
+\begin{caution}[: two correlations, one selection shift]
+Step 3 estimates $\varrho = 0.144$ and Step 5 uses it to draw the wage ability of SE workers. The estimation scripts then re-draw the business ability of W and WW workers with $\varrho = 0.23$. And the selection shift $\delta_{sel}$ (Section~\ref{sec:gmm}) is applied to every row, including entrepreneurs whose revenue is observed. See issues 6 and 14 of the code review.
+\end{caution}
+
+\subsection{The second-job wage (Heckman correction)}
+
+We only see second-job wages for people who took a second job, and they took it because the offer was good. A two-step Heckman correction estimates who holds a second job (probit), then corrects the wage regression for that selection. The corrected mean is what an average worker would be offered. In practice the correction lowers mean log second-job wages by about one log point in every cell, based on a selection term with $t = 1.55$ (issue 16 of the review).
+
+\section{Calibrated parameters}
+\label{sec:calib}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{llX}
+\toprule
+Parameter & Value & Why this value \\
+\midrule
+$\sigma$ & 0.9 & Risk aversion. Chetty (2006) bounds it between 0.5 and 1.25 for this kind of model. \\
+$\eta_{w1}$ & 2.13 & Makes the Hicksian hours elasticity $1/(\eta_{w1}+\sigma)$ equal to Chetty's 0.33. \\
+$\chi$ & $1.56 \times 10^{-10}$ & Makes the median employee choose their observed 1,872 hours. \\
+$t_{IR}$ & 0.15 in the code & Average income-tax rate. The thesis text says 0.10 (issue 3). \\
+$\kappa^r$ & 0.45 & Effective self-employed contribution rate under réel. \\
+$\sigma_{cost}$ & 0.07 & Within-sector spread of cost ratios, set so the overall micro share among SE is about 0.22. \\
+$\kappa$ & 2.5 & Self-employed to employee volatility ratio, Bhandari et al.\ (2024). \\
+$\varrho$ & 0.23 & Correlation of wage and business ability (but see the caution above). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{intuition}[: why $\sigma_{cost}$ is calibrated and not estimated]
+Three things raise the share of micro among the self-employed: the premium $\tau$, the paperwork gap $S_H - S_L$, and the spread of costs (more spread means more low-cost businesses for which micro is cheaper). From the overall micro share alone, the data cannot tell these apart. Fixing $\sigma_{cost}$ removes one of the three, and the other two are told apart by how micro take-up varies across sectors and turnover levels.
+\end{intuition}
+
+\section{GMM, from scratch}
+\label{sec:gmm}
+
+\subsection{The idea}
+
+We have ten unknown parameters $\theta = (\gamma, \gamma_{MH}, \phi, \eta_{w2}, \eta_{se}, S_L, S_H, \tau, \lambda_L, \delta_{sel})$. For any $\theta$, the model predicts statistics of the data: the share of solo entrepreneurs, the average hours of micro-entrepreneurs, and so on. GMM picks the $\theta$ that makes these predicted statistics as close as possible to the real ones.
+
+These statistics are called moments. Write $\hat m$ for the 13 moments computed on the data and $m(\theta)$ for the same 13 computed on the model. The gap is $g(\theta) = m(\theta) - \hat m$.
+
+\subsection{The 13 moments}
+
+\begin{center}
+\small
+\begin{tabular}{rlccc}
+\toprule
+& Moment & Data & Model at $\hat\theta$ & Bootstrap SD \\
+\midrule
+1 & Share of solo SE among workers & 0.084 & 0.106 & 0.0012 \\
+2 & Share of dual jobholders (WW + WSE) & 0.026 & 0.020 & 0.0007 \\
+3 & WSE share among dual jobholders & 0.161 & 0.294 & 0.010 \\
+4 & Var of log second-job hours (constrained WW) & 0.809 & 0.069 & 0.065 \\
+5 & Var of log SE hours & 0.277 & 0.003 & 0.014 \\
+6 & Mean log SE hours, micro & 7.261 & 7.865 & 0.021 \\
+7 & Mean log SE hours, réel & 7.786 & 7.824 & 0.007 \\
+8 & Micro share among SE, retail & 0.233 & 0.150 & 0.014 \\
+9 & Micro share among SE, services & 0.256 & 0.190 & 0.010 \\
+10 & Micro share among SE, liberal (BNC) & 0.224 & 0.213 & 0.011 \\
+11 & Mean log SE revenue per hour & 1.931 & 2.070 & 0.019 \\
+12 & Micro share among SE, below median turnover & 0.374 & 0.211 & 0.010 \\
+13 & Micro share among SE, above median turnover & 0.108 & 0.218 & 0.007 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A mean log of 7.26 hours is $e^{7.26} = 1{,}420$ hours a year, about 27 hours a week. The model's 7.87 is 2,600 hours, about 50 hours a week.
+
+\subsection{The distance}
+
+We cannot match 13 moments with 10 parameters exactly, so we minimise a weighted sum of squared gaps:
+\[
+Q(\theta) = g(\theta)'\, W\, g(\theta).
+\]
+
+\begin{example}[: why weights matter]
+Suppose only two moments, the solo SE share (data 0.084, SD 0.0012) and the variance of log SE hours (data 0.277, SD 0.014). A gap of 0.01 in the first is 8 standard deviations, a gap of 0.01 in the second is less than 1. With equal weights both gaps would count the same. Weighting each squared gap by one over its variance (the diagonal of $W$ is $1/\text{SD}^2$) makes a gap count in proportion to how surprising it is given the sampling noise.
+\end{example}
+
+\subsection{Where the weights come from: the bootstrap}
+
+The code draws 500 samples of 64,148 workers with replacement from the data, computes the 13 moments in each, and uses their spread. The standard deviations are in the last column of the table above. The full covariance matrix of these 500 moment vectors is $\hat S$.
+
+\subsection{Two steps}
+
+\begin{enumerate}
+\item Stage 1 minimises $Q$ with a diagonal $W_0 = \text{diag}(1/\text{SD}^2)$.
+\item Stage 2 minimises $Q$ again with $W = \hat S^{-1}$, which also accounts for correlations between moments (two moments that move together should not be counted twice). This is the ``efficient'' weight.
+\end{enumerate}
+
+\begin{incode}
+\code{estimation\_full.R}: \code{W0} and \code{W\_hat}, the objective \code{objW}, and the two calls to \code{optim}. The model moments for a given $\theta$ come from \code{mm\_at}, which solves the model on the full sample (in 10 batches to save memory) and calls \code{model\_moments\_cc} from \code{est\_common.R}.
+\end{incode}
+
+\subsection{Choice-consistent weights}
+
+Each worker has 25 draws. An observed entrepreneur's draws are not all equally plausible: a draw in which their business ability is so low that the model gives them a 1\% chance of being an entrepreneur is less believable than one that gives them 40\%. The code weights each draw by the probability that the model assigns to the state we actually observe, normalised to sum to one across the 25 draws.
+
+\begin{example}[: two draws of an observed entrepreneur]
+Draw 1 gives $P_{SE} = 0.30$ and draw 2 gives $P_{SE} = 0.05$. Draw 1 gets six times more weight. Moments such as ``mean log hours of micro-entrepreneurs'' are then averages over the plausible versions of each observed entrepreneur.
+\end{example}
+
+\begin{caution}[]
+The same weights are also used for the three population shares (moments 1 to 3). There, they pull the predicted shares toward the observed ones, because the weights already use the observed state. Issue 9 of the review suggests plain weights for those three moments.
+\end{caution}
+
+\subsection{Identification: which moment pins which parameter}
+
+A parameter is identified if changing it moves some moment in a way no other parameter can imitate.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{lXc}
+\toprule
+Parameter & Main moment and the reason & Sensitivity \\
+\midrule
+$\gamma$ & Solo SE share: a higher $\gamma$ makes business hours more painful, so fewer people choose SE. & 0.26 \\
+$\gamma_{MH}$ & Share of dual jobholders: a fixed cost of holding two jobs moves WW and WSE together. & 0.008 \\
+$\phi$ & WSE share among duals: a lower $\phi$ makes the business cheaper only for hybrids. & 0.010 \\
+$\eta_{w2}$ & Variance of log second-job hours: a flatter disutility spreads hours out. & 0.21 \\
+$\eta_{se}$ & Variance of log SE hours, same logic. & 3.12 \\
+$S_L$, $S_H$ & Mean log hours of micro and réel entrepreneurs: fixed paperwork pushes productive hours down. & 0.0006 \\
+$\tau$ & Micro shares by sector and by turnover: $\tau$ multiplies $\rho_m$, so it helps sectors with a high $\rho_m$ more. & 1.52 \\
+$\delta_{sel}$ & Mean log SE revenue: shifts it one for one. & 0.99 \\
+$\lambda_L$ & No dedicated moment: it governs how spread out all the shares are. & 0.15 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The sensitivity column is the largest absolute derivative of any moment with respect to the parameter, from the numerical Jacobian $G$ (\code{sens} in \code{theta\_hat\_full.json}). $S_L$ and $S_H$ move the moments by almost nothing, which is why the code flags them as weakly identified.
+
+\subsection{The optimiser}
+
+The objective cannot be differentiated cleanly (regime switches create kinks), so the code uses Nelder-Mead, which only compares values of $Q$. It keeps a cloud of 11 points in the 10-dimensional parameter space and repeatedly moves the worst point toward the others. Each step needs one or two full solves of the model (about two minutes each on the full sample).
+
+The search starts from the estimate of a quicker run on a 2,000-worker subsample (the \code{step12\_lever} scripts, stage 5). Stage 2 ran from three starts with at most 80 iterations each, and the third start stalled. \code{recover\_full\_se.R} then took the best saved point. With 80 iterations in 10 dimensions, Nelder-Mead has usually not converged, so the estimate is best described as a local minimum near the starting point (issue 11).
+
+\subsection{Standard errors}
+
+How much would $\hat\theta$ change if we drew a new sample? In the simplest case of one parameter and one moment: if the moment has sampling SD $s$ and moves by $G$ when the parameter moves by one, the parameter has SD $s / |G|$.
+
+\begin{example}[]
+Suppose a moment has SD 0.01 and its derivative with respect to $\tau$ is 1.5. Then $\text{SE}(\hat\tau) \approx 0.01/1.5 = 0.0067$.
+\end{example}
+
+With many moments the same idea becomes the sandwich formula
+\[
+\widehat{\text{Var}}(\hat\theta) = (G'WG)^{-1} G'W \hat S W G (G'WG)^{-1}.
+\]
+
+\begin{caution}[: the factor $N$]
+Because $\hat S$ is built from bootstrap samples of the full size, it is already the variance of the moment estimates. The code divides the formula above by $N = 64{,}148$ once more, so the reported standard errors are too small by $\sqrt{N} = 253$. The corrected values are below. The same factor inflates the J statistic.
+\end{caution}
+
+\subsection{The estimates, with corrected standard errors}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{lrrr>{\raggedright\arraybackslash}X}
+\toprule
+Parameter & Estimate & Corrected SE & $t$ & Reading \\
+\midrule
+$\gamma$ & 1.491 & 0.224 & 6.7 & A business hour costs 1.5 times a wage hour (absorbs tax wedge, issue 5) \\
+$\gamma_{MH}$ & 11.62 & 6.44 & 1.8 & Large deterrent to holding two jobs \\
+$\phi$ & 0.758 & 55.5 & 0.0 & Not identified \\
+$\eta_{w2}$ & 1.849 & 2.54 & 0.7 & Not identified \\
+$\eta_{se}$ & 1.898 & 0.032 & 60 & Hicksian elasticity of business hours $1/(1.90+0.9) = 0.36$ \\
+$S_L$ & 195 & 325 & 0.6 & About 3.8 hours of paperwork a week under micro \\
+$S_H$ & 360 & 337 & 1.1 & About 6.9 hours a week under réel \\
+$\tau$ & 0.069 & 0.027 & 2.6 & Micro income worth 6.9\% more than statute says \\
+$\lambda_L$ & 2.298 & 0.067 & 34 & Logit scale \\
+$\delta_{sel}$ & $-0.407$ & 0.021 & $-19$ & Population revenue 33\% below what observed entrepreneurs earn \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{The J test}
+
+With more moments (13) than parameters (10), there are 3 restrictions the model must satisfy. The J statistic, $\hat g' \hat S^{-1} \hat g$, is about 2,085. If the model were true, it would be below 7.8 with 95\% probability. The model is clearly rejected as a full description of the data, which is normal for a static model with one set of preferences for everybody. The thesis should report it and say that the model is used to compare policies, not as a literal description of the labour market.

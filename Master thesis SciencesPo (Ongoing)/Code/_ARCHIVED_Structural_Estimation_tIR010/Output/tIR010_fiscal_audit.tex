@@ -1,0 +1,169 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\providecommand{\euro}{EUR}
+\newcommand{\tIR}{t_{\mathrm{IR}}}
+\newcommand{\tf}{t_{\mathrm{F}}}
+\newcommand{\dTax}{\Delta\mathrm{Tax}}
+\newcommand{\flag}[1]{\textcolor{red!70!black}{#1}}
+\newcommand{\good}[1]{\textcolor{green!45!black}{#1}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\title{\textbf{Fiscal channel of the M-reform counterfactual: methods, stabilisation, and audit}\\[3pt]
+\large What was changed, the accounting mathematics, and the population-level diagnosis of $\dTax_B\approx 0$}
+\author{Structural estimation --- scratch build \code{Structural\_Estimation\_tIR010}}
+\date{3 July 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent This document is a self-contained audit of the fiscal side of the M-reform-vs-subsidy counterfactual, at the flat income-tax specification $\tIR=0.10$. It states precisely (i) the changes implemented to the revenue computation and their justification, (ii) the accounting mathematics, including how the policy levers enter the household problem versus the government ledger, and (iii) the detailed results, culminating in a population-level decomposition that explains why the subsidy arm's fiscal effect $\dTax_B$ is near zero. The central findings: the revenue accounting is correct (the pecuniary premium $\tau$ enters only the worker's disposable return, never collected revenue, so there is no double-count); the reform \emph{raises} revenue; and $\dTax_B\approx0$ is a genuine economic cancellation between a revenue-negative entry margin and a revenue-positive inframarginal revaluation, not a numerical artifact. Consequently the cross-reform cost ratio is not a well-identified object and should be replaced by a qualitative statement.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Setup and notation}
+The estimated model is a static four-state occupational-choice model (states $W$ wage-only, $WW$ dual-wage, $WSE$ hybrid wage$+$self-employment, $SE$ solo self-employment, plus an outside option $U$). Each simulation draw $i$ (there are $N_{\text{draw}}=\num{1603700}$, carrying an extrapolation weight $\text{ext}_i$ so that $\sum_i \text{ext}_i/R_d$ reproduces the French active population, $R_d=25$ draws per worker) yields choice probabilities $P^i_s$, $s\in\{W,WW,WSE,SE\}$, with $P^i_U=1-\sum_s P^i_s$, and state-conditional hours and micro/r\'eel regime labels.
+
+\paragraph{Collected revenue.} The government collects, per draw, a state-conditional tax $T^i_s$; expected collected tax is $\mathrm{tax}_i=\sum_s P^i_s\,T^i_s$, and aggregate revenue is
+\begin{equation}
+R=\frac{1}{R_d}\sum_i \text{ext}_i\,\mathrm{tax}_i=\frac{1}{R_d}\sum_i \text{ext}_i\sum_s P^i_s\,T^i_s .
+\label{eq:R}
+\end{equation}
+The state-conditional taxes, at flat income-tax rate $\tf$ (baseline $\tf=\tIR=0.10$), are
+\begin{align}
+T_W    &= (\tau_{\text{soc}}+\tf\cdot 0.9)\,w_1 h^W_{w1}, &
+T_{WW} &= (\tau_{\text{soc}}+\tf\cdot 0.9)\,(w_1 h^{WW}_{w1}+w_2 h^{WW}_{w2}),\\
+T_{WSE}&= (\tau_{\text{soc}}+\tf\cdot 0.9)\,w_1 h^{WSE}_{w1} + r^{\text{ent}}\,\mu_{Ye}\,h^{WSE}_{se}, &
+T_{SE} &= r^{\text{ent}}\,\mu_{Ye}\,h^{SE}_{se},
+\label{eq:condtax}
+\end{align}
+where $\tau_{\text{soc}}=0.2145$ is the employee social-contribution rate, $0.9\cdot\text{gross wage}$ is the wage income-tax base, $\mu_{Ye}$ is turnover per hour, and $r^{\text{ent}}$ is the entrepreneurial collected rate: $r^{\text{ent}}=r^{SE}_m$ if the draw is in the micro regime and $r^{SE}_r$ if r\'eel, with
+\begin{equation}
+r^{SE}_m = 1-c_{SE}-\rho^{SE}_{m,i},\qquad r^{SE}_r=(1-c_{SE})-\rho^{SE}_{r,i},\qquad c_{SE}=1-\rho^{SE}_{r,i}/\big[(1-\kappa_r)(1-\tIR)\big].
+\label{eq:rates}
+\end{equation}
+\textbf{These collected rates depend on the estimated returns $\rho$ and the calibrated $\kappa_r,\tIR$ --- and on no policy lever.}
+
+%======================================================================
+\section{The two policy arms}
+Both arms are matched to induce the \emph{same} aggregate self-employment response $\Delta E$; the fiscal comparison is then between their revenue changes.
+
+\paragraph{Arm A --- the actual 2018 M-reform.} The micro-eligibility turnover ceiling $\bar M$ is relaxed to $\bar M\cdot\text{ratio}$ (the statutory 2018 threshold increase). In code this is the only change to the solve: \code{PU\$barM <- PRE\$barM * ratioM}; everything else is held at $\hat\theta$.
+
+\paragraph{Arm B --- a self-employment subsidy.} A subsidy to \emph{self-employment} implemented as a rise in the micro pecuniary premium $\tau$, calibrated so that $\Delta E_B=\Delta E_A$. In code: \code{solve\_o(S\_L,S\_H, p["tau"]+dtau, FALSE)}, root-finding $\Delta\tau$.
+
+\paragraph{How $\tau$ enters --- worker side only.} $\tau$ scales the micro \emph{disposable} return in the household's value function, at two sites in the inner solver and nowhere else:
+\begin{center}
+\code{base\_m <- (1 + tau) * pre\$rho\_m\_SE}\qquad\code{solve\_wse\_branch((1+tau)*pre\$rho\_m\_WSE, ...)}
+\end{center}
+It does \textbf{not} appear in the collected-revenue rates \eqref{eq:rates} (which are built from $\rho$, not $\tau$). Hence \good{the subsidy is a transfer to the worker that raises take-home pay via $(1+\tau)\rho_m$; it does not reduce the government's collected tax}. This is decisive for the diagnosis in \S\ref{sec:diag}: there is no mechanical $\tau$ term on both sides of the ledger.
+
+\paragraph{Terminology correction.} Earlier drafts called Arm B a ``wage subsidy''; \flag{that label was wrong}. Arm B raises $\tau$, the \emph{self-employment} (micro) premium. It is a subsidy to self-employment. The wage side is untouched by Arm B.
+
+%======================================================================
+\section{Changes implemented to the revenue computation}
+\label{sec:changes}
+Five changes, all confined to the revenue accounting and the Arm~B calibration; the solve, $\hat\theta$, $\kappa$ rates, abatements, ability distributions and disutility parameters were not touched.
+
+\paragraph{Change 1 --- marginal differencing (FIX 1).} Revenue changes were previously formed as $\dTax=R_0-R_1$, differencing two gross totals of $\sim\!3.3\times10^{11}$. They are now formed by subtracting per draw \emph{before} aggregating:
+\begin{equation}
+\dTax=\frac{1}{R_d}\sum_i \text{ext}_i\big[\mathrm{tax}_i(o_0)-\mathrm{tax}_i(o_1)\big],
+\label{eq:marg}
+\end{equation}
+algebraically identical to $R_0-R_1$ but avoiding the large-cancellation path. \good{Result: gross and marginal agree to the euro} ($|\text{diff}|=\SI{2.5e-3}{\euro}$ for $\dTax_B$), so \textbf{there was never a catastrophic cancellation}; double-precision summation was already accurate.
+
+\paragraph{Change 2 --- pin $\Delta\tau$ to revenue precision (FIX 2).} The Arm~B root-find matched the entry share to tolerance $10^{-5}$, leaving $\Delta\tau$ under-determined for revenue. It now uses \code{uniroot} tolerance $10^{-9}$ on a tight bracket. \good{Entry residuals fall to $10^{-15}$--$10^{-12}$} and $\dTax_B$ becomes reproducible. This --- not Change 1 --- is what fixed the earlier irreproducibility. (For the low-dispersion $\sigma_{\text{cost}}=0.05$ frame the $10^{-9}$ target fell below the solver's noise floor and \code{uniroot} ran toward its iteration cap; that node was recomputed at tolerance $10^{-6}$ with a \code{maxiter} guard, justified by the perturbation test in \S\ref{sec:results}.)
+
+\paragraph{Change 3 --- symmetric wage-side income tax.} The fiscal channel now applies the flat $\tIR$ to the wage base on both sides, $\text{IR}_{\text{wage}}=\tf\cdot 0.9\cdot\text{gross wage}$ (the $\tf\cdot0.9$ term in \eqref{eq:condtax}), removing a prior asymmetry that collected income tax only from entrepreneurs. Numerically verified: for the median wage draw, gross wage $\SI{23651}{\euro}$, income-tax piece $\tf\cdot 0.9\cdot\num{23651}=\SI{2129}{\euro}>0$.
+
+\paragraph{Change 4 --- sign convention made explicit.} With $\dTax\equiv R_0-R_1$, a \emph{negative} $\dTax$ means post-reform revenue $R_1$ exceeds $R_0$, i.e.\ the reform \emph{raises} revenue. The code's ``cost per induced entrepreneur'' ($\mathrm{CPIE}=\dTax/N$) is therefore, for $\dTax<0$, a revenue \emph{gain} per entrepreneur; the ``cost'' label is inverted and should be read accordingly.
+
+\paragraph{Change 5 --- cosmetic.} \code{na.rm=TRUE} was added to every per-channel sum (previously only the totals carried it), and the linearity self-check now reads the per-worker $\kappa_m$ directly (\code{kappa\_m\_worker}) rather than a mistyped map key. Neither changes any headline number.
+
+%======================================================================
+\section{Detailed results}
+\label{sec:results}
+
+\subsection{Stabilised estimate node ($\tIR=0.10$, $S_L{=}233,S_H{=}326$)}
+$\dTax_A=\SI{-1.4896e8}{\euro}$ (marginal $=$ gross to the euro); $\Delta E_A=+0.000208$, $N_A=7770$; $\mathrm{CPIE}_A=\SI{-19171}{\euro}$. Arm~B: $\Delta\tau=0.0097720$, entry residual $-1.8\times10^{-15}$, $\dTax_B=\SI{-1.0675e6}{\euro}$, $\mathrm{CPIE}_B=\SI{-137}{\euro}$, ratio $139.5$. Perturbing $\Delta\tau$ by $\pm10^{-5}$ moves $\dTax_B$ by only $\sim\!4\%$ (from $-9.99$ to $-1.08\times10^{6}$), confirming the value is well-pinned (and justifying the $10^{-6}$ tolerance used for the $\sigma_{\text{cost}}$ recompute).
+
+\paragraph{Sign convention, in euros.} $R_0=\SI{331999.8}{M\euro}$, $R_1=\SI{332148.8}{M\euro}$; $R_1>R_0$, so $\dTax_A=\SI{-149.0}{M\euro}$: \good{the M-reform raises revenue by about \SI{149}{M\euro}}. Arm~B raises revenue by $\SI{1.07}{M\euro}$.
+
+\subsection{Robustness bands (stabilised)}
+\begin{table}[h]\centering
+\caption{Fixed-cost band and $\sigma_{\text{cost}}$ band, $\tIR=0.10$. $\dTax_A$ robust and revenue-raising throughout; $\dTax_B$ small and sign-variable; the ratio is not a stable object.}
+\begin{tabular}{llS[table-format=+1.4e2]S[table-format=+1.4e2]S[table-format=+3.3]}
+\toprule
+Band & node & {$\dTax_A$ (\euro)} & {$\dTax_B$ (\euro)} & {ratio}\\ \midrule
+fixed-cost & $S=(100,250)$ & -2.5416e8 & -9.1156e6 & 27.88\\
+           & $S=(195,360)$ & -2.7151e8 & -1.0125e7 & 26.82\\
+           & $S=(233,326)$\;(est.) & -1.4896e8 & -1.0675e6 & \flag{139.55}\\
+           & $S=(300,450)$ & -2.3877e8 & -6.1610e6 & 38.76\\
+           & $S=(400,550)$ & -2.3244e8 & -6.0539e6 & 38.39\\ \midrule
+$\sigma_{\text{cost}}$ & $0.05$ & -1.2231e8 & -9.6495e6 & 12.68\\
+       & $0.07$ (est.) & -1.4896e8 & -1.0675e6 & \flag{139.55}\\
+       & $0.09$ & -1.6432e8 & \flag{+1.1199e7} & -14.67\\ \midrule
+$\tIR$ sweep & $\tIR=0.05$ & -2.8745e7 & \flag{+1.1307e7} & -2.54\\
+       & $\tIR=0.10$ & -1.4896e8 & -1.0675e6 & 139.55\\
+       & $\tIR=0.15$ & -2.6918e8 & -1.3442e7 & 20.03\\
+       & $\tIR=0.20$ & -3.8940e8 & -2.5816e7 & 15.08\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+$\dTax_B$ crosses zero in all three dimensions (the $\tIR$ sweep, the $\sigma_{\text{cost}}$ band, and near the point estimate). The estimate node sits essentially on a zero-crossing, which is why its ratio ($139.5$) is an outlier relative to the fixed-cost band ($27$--$39$).
+
+\subsection{Decomposition: entry versus revaluation}
+\label{sec:decomp}
+To locate where each arm's revenue change comes from, write, per state $s$ (using $o_0$ baseline, $o_1$ reform),
+\begin{equation}
+P^0_s T^0_s - P^1_s T^1_s = \underbrace{(P^0_s-P^1_s)\,T^0_s}_{\text{COMP: entry/exit, at baseline rates}} \;+\; \underbrace{P^1_s\,(T^0_s-T^1_s)}_{\text{REVAL: same state, rate/hours change}},
+\label{eq:decomp}
+\end{equation}
+so that $\dTax=\frac{1}{R_d}\sum_i\text{ext}_i\sum_s(\text{COMP}^i_s+\text{REVAL}^i_s)$. COMP is the fiscal effect of probability mass \emph{moving between states}; REVAL is the effect on workers who \emph{stay} in a state but whose collected tax changes (e.g.\ a relaxed cap lets an inframarginal micro entrepreneur expand turnover). Table~\ref{tab:decomp} reports the euro contributions (both decompositions reconcile with the direct total to $<10^{-6}$ relative).
+
+\begin{table}[h]\centering
+\caption{Decomposition of $\dTax$ by state and channel (euros; $\dTax=R_0-R_1$; negative $=$ revenue rises).}
+\label{tab:decomp}
+\begin{tabular}{lS[table-format=+1.4e2]S[table-format=+1.4e2]cS[table-format=+1.4e2]S[table-format=+1.4e2]}
+\toprule
+& \multicolumn{2}{c}{\textbf{Arm A (M-reform)}} && \multicolumn{2}{c}{\textbf{Arm B ($\tau$-subsidy)}}\\
+\cmidrule{2-3}\cmidrule{5-6}
+state & {COMP (entry)} & {REVAL (same)} && {COMP (entry)} & {REVAL (same)}\\ \midrule
+$W$   & +7.4158e7 & +0.0000e0 && +5.7968e7 & +0.0000e0\\
+$WW$  & +6.0532e6 & +0.0000e0 && +4.7357e6 & +0.0000e0\\
+$WSE$ & +3.8299e5 & -3.8806e6 && -2.0898e5 & -1.6907e6\\
+$SE$  & -1.3125e8 & -9.4430e7 && -4.7056e7 & -1.4816e7\\ \midrule
+\textbf{total} & \bfseries -5.0652e7 & \bfseries -9.8311e7 && \bfseries +1.5439e7 & \bfseries -1.6507e7\\
+\multicolumn{2}{r}{$\dTax_A=\SI{-1.4896e8}{}$} && & \multicolumn{2}{l}{$\dTax_B=\SI{-1.0675e6}{}$}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reading Arm A.} Of the $\SI{-1.49e8}{\euro}$, only $\SI{-5.07e7}{}$ ($34\%$) is the entry margin; \flag{$\SI{-9.83e7}{}$ ($66\%$) is REVALuation of workers who do not change state} --- overwhelmingly the $SE$ block ($-9.44\times10^{7}$), i.e.\ inframarginal micro entrepreneurs expanding turnover once the ceiling is relaxed. So the $\SI{149}{M\euro}$ is \emph{not} predominantly from induced entry (which is tiny, $\Delta E_A=+0.0002$); it is the cap relaxation revaluing the existing micro stock.
+
+\paragraph{Reading Arm B, and why $\dTax_B\approx0$.} The subsidy's entry margin is \flag{revenue-negative}, $\text{COMP}=+\SI{1.54e7}{}$: workers leaving wage give up $+\SI{5.80e7}{}$ of wage tax while the $SE$ they enter yields only $-\SI{4.71e7}{}$, because they move into the \emph{lower-taxed micro regime}. This is offset by REVALuation $=-\SI{1.65e7}{}$ (inframarginal micro expansion and reel$\to$micro rate effects). \good{The two nearly cancel}, leaving $\dTax_B=\SI{-1.07e6}{}$. (Regime detail: under the subsidy $\sim\!\num{49745}$ of $SE$ mass switches reel$\to$micro, with the collected rate moving from a median $r^{SE}_r=0.264$ to $r^{SE}_m=0.286$.)
+
+\subsection{Induced-entrant profiles (both arms)}
+\flag{[Turnover/sector table to be inserted from the profiling re-run.]}
+% PLACEHOLDER: headcount, turnover quartiles, tax per entrant, sector mix for Arm A vs Arm B.
+
+%======================================================================
+\section{Diagnosis and verdict}
+\label{sec:diag}
+\begin{enumerate}
+\item \textbf{No $\tau$ double-count (Hypothesis A refuted, code-level).} $\tau$ enters only the disposable return $(1+\tau)\rho_m$; the collected rates \eqref{eq:rates} contain no $\tau$. $\dTax_B=R_0-R_1$ is a pure revenue change, not revenue-minus-premium. The premium is a transfer to the worker and is not on the government ledger.
+\item \textbf{$\dTax_B\approx0$ is a real economic cancellation (Hypothesis B, refined).} It is not that entrants are individually negligible; it is that the subsidy's entry margin is \emph{revenue-negative} (wage$\to$micro moves people into a lower-taxed regime, $+\SI{1.54e7}{}$) and this is offset by \emph{revenue-positive} inframarginal revaluation ($-\SI{1.65e7}{}$). The near-zero is structural, not numerical: with $\Delta\tau$ pinned, residuals are $10^{-15}$.
+\item \textbf{The cross-reform ratio is not a valid object.} It divides a robust, large, revenue-raising numerator ($\dTax_A\approx\SI{-1.5e8}{}$) by a near-zero, sign-variable denominator ($\dTax_B$), giving values from $-15$ through $\pm\infty$ to $+140$ across the parameter space. \flag{Retire the point value $139.5$.}
+\item \textbf{Report qualitatively.} Matched on the same induced entrepreneurship, \good{the M-reform substantially raises revenue ($\approx\SI{150}{M\euro}$, two-thirds of it from revaluing the inframarginal micro stock via the relaxed ceiling) while the equivalent self-employment subsidy is approximately revenue-neutral (entry losses offset by inframarginal gains).}
+\end{enumerate}
+
+\end{document}

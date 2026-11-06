@@ -1,0 +1,28 @@
+Loading required package: pacman
+Data shares: SE=0.084 dual=0.026 (W=0.890) ; m11(data)=1.931
+sigma  eta_w1        Xi      obj |      W   dual     SE  WSE/d |   gamma    g_MH |    phi P_SE|W P_SE|SE
+ 0.50    2.53  1.96e+03 2.19e+05 |  0.879  0.119  0.003  0.957 |    1.10   8.03   0.55 |  0.004  0.000
+ 0.70    2.33       226 1.72e+04 |  0.852  0.032  0.116  1.000 |    0.65  11.34   0.33 |  0.100  0.202
+ 0.80    2.23      76.9 7.18e+03 |  0.941  0.022  0.037  0.069 |    1.10   8.03   0.55 |  0.032  0.063
+ 0.90    2.13      26.1 6.86e+03 |  0.945  0.008  0.047  0.402 |    1.10   6.00   0.55 |  0.043  0.068
+ 0.95    2.08      15.2 7.22e+03 |  0.918  0.005  0.077  0.556 |    1.10   6.00   0.55 |  0.073  0.093
+ 1.10    1.93      3.02 3.39e+04 |  0.726  0.003  0.271  0.563 |    1.10   6.00   0.55 |  0.271  0.262
+ 1.20    1.83      1.02 7.11e+04 |  0.617  0.003  0.380  0.530 |    1.10   6.00   0.55 |  0.381  0.366
+Warning messages:
+1: In randtoolbox::sobol(K, dim = 8, scrambling = 1, seed = 20260514) :
+  scrambling is currently disabled.
+2: In randtoolbox::sobol(K, dim = 8, scrambling = 1, seed = 20260514) :
+  scrambling is currently disabled.
+3: In randtoolbox::sobol(K, dim = 8, scrambling = 1, seed = 20260514) :
+  scrambling is currently disabled.
+4: In randtoolbox::sobol(K, dim = 8, scrambling = 1, seed = 20260514) :
+  scrambling is currently disabled.
+5: In randtoolbox::sobol(K, dim = 8, scrambling = 1, seed = 20260514) :
+  scrambling is currently disabled.
+6: In randtoolbox::sobol(K, dim = 8, scrambling = 1, seed = 20260514) :
+  scrambling is currently disabled.
+7: In randtoolbox::sobol(K, dim = 8, scrambling = 1, seed = 20260514) :
+  scrambling is currently disabled.
+
+[step10] sigma sweep complete -> Data/sigma_sweep.json
+Target: W~0.89 dual~0.026 SE~0.084 ; sorting should give P_SE|SE >> P_SE|W (currently inverted).

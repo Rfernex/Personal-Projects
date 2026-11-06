@@ -1,0 +1,5 @@
+[est_common] loaded. data SE=0.084 dual=0.026 W=0.890 m11=1.931 ; 2000 workers in solver sample
+FULL sample: individuals=64148  draw-rows=1603700  (R=25 draws each)
+precompute(+dispersion) = 4.5 s ; one full-sample solve = 135.9 s
+GMM eval counts: lean(stage1=100 + stage2 3x80 + Jac 20 = 360) ; full(250 + 6x150 + 20 = 1170)
+=> LEAN warm-start run ~= 13.6 h ; FULL multistart ~= 44.2 h (typical ~60% of maxit)

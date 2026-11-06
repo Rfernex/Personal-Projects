@@ -1,0 +1,757 @@
+<title>Thesis Fix Explorer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#f6f5f1; --panel:#ffffff; --ink:#1d2126; --muted:#5d646d; --line:#d8d4ca; --edge:#9aa0a8;
+  --code-bg:#eeebe3;
+  --new:#1d7f48; --new-bg:#e4f3ea;
+  --chg:#c0540b; --chg-bg:#fcede0;
+  --auto:#2560a3; --auto-bg:#e4edf8;
+  --res:#7a3fb0; --res-bg:#f1e9f9;
+  --same:#6b7078; --same-bg:#f0efec;
+  --warn:#946200; --warn-bg:#fff5d8;
+  --bad:#b42318; --bad-bg:#fdeceb;
+  --hl:#0b6bcb; --veil:rgba(20,22,26,.28); --onfill:#ffffff;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15181d; --panel:#1d2128; --ink:#e9e6df; --muted:#a2abb6; --line:#363c46; --edge:#6f7782;
+  --code-bg:#2a2f37;
+  --new:#4fbf7d; --new-bg:#163323;
+  --chg:#f08a3c; --chg-bg:#3a2414;
+  --auto:#6aa7e8; --auto-bg:#15283d;
+  --res:#b98ae8; --res-bg:#2b1f3e;
+  --same:#98a0aa; --same-bg:#242a32;
+  --warn:#e0b040; --warn-bg:#3a2f10;
+  --bad:#f0857a; --bad-bg:#3d1a17;
+  --hl:#7db4f0; --veil:rgba(0,0,0,.5); --onfill:#121417;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15181d; --panel:#1d2128; --ink:#e9e6df; --muted:#a2abb6; --line:#363c46; --edge:#6f7782;
+  --code-bg:#2a2f37;
+  --new:#4fbf7d; --new-bg:#163323;
+  --chg:#f08a3c; --chg-bg:#3a2414;
+  --auto:#6aa7e8; --auto-bg:#15283d;
+  --res:#b98ae8; --res-bg:#2b1f3e;
+  --same:#98a0aa; --same-bg:#242a32;
+  --warn:#e0b040; --warn-bg:#3a2f10;
+  --bad:#f0857a; --bad-bg:#3d1a17;
+  --hl:#7db4f0; --veil:rgba(0,0,0,.5); --onfill:#121417;
+  color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1900px;margin:0 auto;padding-block:20px 64px;padding-inline:16px}
+h1{font-size:24px;margin:0 0 4px;line-height:1.25;text-wrap:balance}
+p.lead{color:var(--muted);max-width:920px;margin:0 0 14px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em;background:var(--code-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+button{font:inherit;color:inherit}
+.presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.presets .lbl{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 14px;font-weight:600;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.sm{padding:3px 10px;font-size:12.5px}
+.layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:1099px){.layout{grid-template-columns:minmax(0,1fr)}}
+main{min-width:0}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.changes{padding:10px 10px 6px;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
+@media (max-width:1099px){.changes{position:static;max-height:none}}
+.changes h2{font-size:14px;margin:2px 4px 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.grouph{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 4px 6px}
+.chrow{border:1px solid var(--line);border-radius:10px;margin:0 0 8px;background:var(--panel)}
+.chrow.on{border-color:var(--new);background:var(--new-bg)}
+.chrow.locked{background:var(--same-bg)}
+.chhead{display:flex;gap:10px;align-items:flex-start;padding:9px 10px}
+.num{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;font-size:12px;font-weight:800;color:var(--onfill);background:var(--chg);flex:none}
+.num.n-new{background:var(--new)} .num.n-re{background:var(--res)} .num.n-auto{background:var(--auto)} .num.n-same{background:var(--same)}
+.num.o{background:var(--panel);color:var(--chg);border:1.5px solid var(--chg)}
+.chtxt{flex:1;min-width:0}
+.chtxt b{display:block;font-size:14px;line-height:1.3}
+.chtxt span.s{display:block;color:var(--muted);font-size:12.5px;line-height:1.35;margin-top:2px}
+.sw{position:relative;width:42px;height:24px;flex:none;margin-top:1px}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%;z-index:2}
+.sw i{position:absolute;inset:0;background:var(--line);border-radius:999px;transition:background .15s}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;background:var(--panel);border-radius:50%;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.sw input:checked + i{background:var(--new)}
+.sw input:checked + i::after{transform:translateX(18px)}
+.sw input:focus-visible + i{box-shadow:0 0 0 3px var(--hl)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;padding:0 10px 8px 42px}
+.chip{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;border:1px solid var(--line);background:var(--same-bg);color:var(--same);letter-spacing:.02em}
+.chip.ok{color:var(--new);background:var(--new-bg);border-color:var(--new)}
+.chip.txt{color:var(--auto);background:var(--auto-bg);border-color:var(--auto)}
+.chip.tab{color:var(--chg);background:var(--chg-bg);border-color:var(--chg)}
+.chip.re{color:var(--res);background:var(--res-bg);border-color:var(--res);border-style:dashed}
+.chip.A{color:var(--bad);background:var(--bad-bg);border-color:var(--bad)}
+.reqnote{font-size:12.5px;color:var(--muted);margin:0 4px 8px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.chrow details{border-top:1px solid var(--line);padding:0 10px}
+.chrow summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--hl);padding:6px 0;list-style:none}
+.chrow summary::-webkit-details-marker{display:none}
+.chrow summary::before{content:"\25B8  "}
+.chrow details[open] summary::before{content:"\25BE  "}
+.chrow dl{margin:0 0 8px;display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px 10px;font-size:13.5px}
+.chrow dt{font-weight:800;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;padding-top:2px}
+.chrow dd{margin:0;min-width:0}
+.ysel{display:flex;gap:6px 10px;padding:0 10px 8px 42px;font-size:12.5px;align-items:center;flex-wrap:wrap}
+.ysel label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+
+.toprow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin:0 0 12px}
+@media (max-width:900px){.toprow{grid-template-columns:minmax(0,1fr)}}
+.status,.plan{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);min-width:0}
+.status.okbox{border-color:var(--new);background:var(--new-bg)}
+.status h3,.plan h3{margin:0 0 4px;font-size:14px}
+.msg{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
+.msg:first-of-type{border-top:0}
+.msg .sev{flex:none;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:2px 8px;border-radius:999px;margin-top:1px;color:var(--onfill)}
+.sev.breaks{background:var(--bad)} .sev.inc{background:var(--warn)} .sev.note{background:var(--auto)}
+.msg .body{flex:1;min-width:0}
+.msg .body b{display:block}
+.msg .fix{flex:none}
+.plan ol{margin:4px 0 0;padding-left:20px;font-size:13.5px}
+.plan li{margin:2px 0}
+.plan .tot{font-size:13px;color:var(--muted);margin-top:6px}
+.plan .tm{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:12.5px;color:var(--muted);margin:0 0 8px}
+.pill{font-size:10.5px;font-weight:800;letter-spacing:.04em;border-radius:999px;padding:1px 8px;border:1px solid}
+.p-chg{color:var(--chg);background:var(--chg-bg);border-color:var(--chg)}
+.p-auto{color:var(--auto);background:var(--auto-bg);border-color:var(--auto)}
+.p-res{color:var(--res);background:var(--res-bg);border-color:var(--res)}
+.p-same{color:var(--same);background:var(--same-bg);border-color:var(--line)}
+
+.scroller{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.diagram{position:relative;display:grid;grid-template-columns:repeat(6,minmax(205px,1fr));gap:34px;padding:14px 18px 18px 30px;min-width:1420px}
+svg.edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+svg.edges path{fill:none;stroke:var(--edge);stroke-width:1.3;opacity:.75}
+svg.edges.dim path{opacity:.12}
+svg.edges path.hl{stroke:var(--hl);stroke-width:2.2;opacity:1}
+.col{display:flex;flex-direction:column;gap:10px;position:relative;z-index:1;min-width:0}
+.colhead{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:0 2px 4px;border-bottom:2px solid var(--line)}
+.colhead span{display:block;text-transform:none;letter-spacing:0;font-weight:500;font-size:12px}
+.group{border:1px dashed var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:8px}
+.gtitle{font-size:11.5px;color:var(--muted);font-weight:700}
+.card{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 10px;cursor:pointer;transition:opacity .15s,border-color .15s}
+.card:hover{border-color:var(--ink)}
+.card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-size:11px;color:var(--muted);font-weight:600;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.card .top span:first-child{min-width:0;overflow-wrap:anywhere}
+.card .top .pill{flex:none;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.card h3{font-size:13.5px;margin:3px 0 1px;line-height:1.25}
+.card .sh{font-size:12px;color:var(--muted);line-height:1.3}
+.card .bd{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.card .bd .num{min-width:19px;height:19px;font-size:11px}
+.card.s-chg{border-color:var(--chg);background:var(--chg-bg)}
+.card.s-auto{border-color:var(--auto);background:var(--auto-bg)}
+.card.s-res{border-color:var(--res);background:var(--res-bg)}
+.card.input{background:var(--same-bg)}
+.card.result{border-style:solid;border-width:1.5px 1.5px 1.5px 5px}
+.diagram.dim .card{opacity:.35}
+.diagram.dim .card.hl{opacity:1}
+.card.sel{box-shadow:0 0 0 3px var(--hl)}
+
+details.fold{margin:12px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+details.fold>summary{cursor:pointer;font-weight:700;padding:10px 0;list-style:none}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:"\25B8  ";color:var(--muted)}
+details.fold[open]>summary::before{content:"\25BE  "}
+details.fold>*:last-child{margin-bottom:12px}
+.tw{overflow-x:auto}
+table.gl{border-collapse:collapse;width:100%;font-size:13.5px}
+table.gl th,table.gl td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.gl th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+table.gl td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+dl.kw{display:grid;grid-template-columns:170px minmax(0,1fr);gap:6px 14px;font-size:13.5px;margin:0}
+dl.kw dt{font-weight:700}
+dl.kw dd{margin:0}
+@media (max-width:640px){dl.kw{grid-template-columns:minmax(0,1fr)} dl.kw dd{margin-bottom:6px}}
+
+.veil{position:fixed;inset:0;background:var(--veil);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.veil.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--panel);border-left:1px solid var(--line);transform:translateX(102%);transition:transform .22s;z-index:21;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.drawer.open{transform:none}
+.drawer .dh{display:flex;justify-content:flex-end;padding:8px 10px 0}
+.drawer .db{overflow:auto;padding:0 18px 24px;font-size:14px}
+.drawer h2{font-size:19px;margin:0}
+.drawer h4{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:16px 0 6px}
+.box{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:13.5px}
+.box.today{background:var(--same-bg)}
+.box.act{border-color:var(--chg);background:var(--chg-bg)}
+.box.auto{border-color:var(--auto);background:var(--auto-bg)}
+.box.resb{border-color:var(--res);background:var(--res-bg)}
+.box.off{border-style:dashed;color:var(--muted)}
+.drawer ul{margin:4px 0;padding-left:20px}
+button.link{background:none;border:0;padding:0;color:var(--hl);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:2px}
+.foot{color:var(--muted);font-size:12.5px;margin-top:18px}
+</style>
+
+<div class="wrap">
+<h1>Fix explorer: 2018 micro ceiling thesis</h1>
+<p class="lead">Switch the fixes from the code review on and off and watch the pipeline respond. Orange boxes are scripts whose code changes, blue boxes only need to be re-run because their inputs change, and purple boxes are the results in the paper that move. Click any box to see what it does today, what each fix does to it, and which numbers change. Numbers are from saved runs. Nothing marked "expected" has been run.</p>
+
+<div class="presets">
+  <span class="lbl">Start from</span>
+  <button class="btn" data-preset="thesis">Thesis as submitted</button>
+  <button class="btn" data-preset="short">Short version (fixes applied)</button>
+  <button class="btn" data-preset="reest">Recommended re-estimation</button>
+  <button class="btn" data-preset="all">Every fix</button>
+  <button class="btn" id="bCopy" title="Copies a link that reopens this exact combination">Copy link to this combination</button>
+</div>
+
+<div class="layout">
+  <aside class="panel changes" aria-label="Fixes">
+    <h2>Fixes</h2>
+    <p class="reqnote"><span class="chip ok">IN SHORT VERSION</span> already applied in the 31-page paper. <span class="chip txt">TEXT</span><span class="chip tab">RE-RUN TABLES</span><span class="chip re">RE-ESTIMATION</span> how much must be re-run. <span class="chip A">LEVEL A</span> changes a headline claim. Numbers follow <code>docs/code_review.md</code>.</p>
+    <div id="chlist"></div>
+  </aside>
+
+  <main>
+    <div class="toprow">
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+      <div id="plan" class="plan"></div>
+    </div>
+
+    <div class="legend">
+      <span>Box colour:</span>
+      <span class="pill p-chg">CODE EDITED</span>
+      <span class="pill p-auto">RE-RUN (inputs change)</span>
+      <span class="pill p-res">RESULT CHANGES</span>
+      <span class="pill p-same">UNCHANGED</span>
+      <span>Numbers on a box are the active fixes that touch it (outlined means indirect).</span>
+    </div>
+
+    <div class="scroller">
+      <div class="diagram" id="diagram">
+        <svg class="edges" id="edges" aria-hidden="true">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--edge)"/></marker>
+            <marker id="ahh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--hl)"/></marker>
+          </defs>
+        </svg>
+        <div class="col" id="colA"></div>
+        <div class="col" id="colB"></div>
+        <div class="col" id="colC"></div>
+        <div class="col" id="colD"></div>
+        <div class="col" id="colE"></div>
+        <div class="col" id="colF"></div>
+      </div>
+    </div>
+
+    <details class="fold">
+      <summary>Which fixes depend on which (static summary)</summary>
+      <div class="tw"><table class="gl">
+        <tr><th>Fix</th><th>Needs</th><th>Should go with</th><th>What must be re-run</th></tr>
+        <tr><td>1 SEs and J</td><td>none</td><td>any re-estimation</td><td><code>recover_full_se.R</code> (45 min), or rescale saved SEs by 253.27</td></tr>
+        <tr><td>2 No ratio</td><td>none</td><td>3, 5</td><td>Text, plus a print line</td></tr>
+        <tr><td>3 t_IR</td><td>none</td><td>2 (if 0.10)</td><td>Nothing at 0.15. Everything from step 1 at 0.10</td></tr>
+        <tr><td>4 Trend-break target</td><td>none</td><td>12 (formula)</td><td><code>build_its_targets.R</code>, validation table</td></tr>
+        <tr><td>5 Net wages</td><td>none</td><td>1, 2, 4</td><td>Full re-estimation, validation, counterfactuals</td></tr>
+        <tr><td>6 δ_sel on drawn only</td><td>none</td><td>7</td><td>Full re-estimation</td></tr>
+        <tr><td>7 Turnover scale</td><td>none</td><td>6</td><td>Full re-estimation</td></tr>
+        <tr><td>8 One productivity row</td><td>none</td><td>none</td><td>Text or a label</td></tr>
+        <tr><td>9 Plain share weights</td><td>none</td><td>none</td><td>Full re-estimation</td></tr>
+        <tr><td>11 Optimiser</td><td>none</td><td>any re-estimation</td><td><code>estimation_full.R</code> with more iterations</td></tr>
+        <tr><td>12 ITS coding of P</td><td>none</td><td>18</td><td>Aggregate ITS and robustness scripts</td></tr>
+        <tr><td>13 ITS inference</td><td>none</td><td>none</td><td>ITS scripts with bootstraps</td></tr>
+        <tr><td>14 One ϱ</td><td>none</td><td>none</td><td><code>step5_draws.R</code>, then everything after</td></tr>
+        <tr><td>16 Heckman for w2</td><td>none</td><td>none</td><td><code>step3_heckman_w2.R</code>, <code>step5_draws.R</code>, then everything after</td></tr>
+        <tr><td>17 Hybrid time budget</td><td>none</td><td>any re-estimation</td><td>Full re-estimation</td></tr>
+        <tr><td>18 Prose</td><td>none</td><td>1, 4, 12</td><td>Text</td></tr>
+      </table></div>
+      <p style="font-size:13px;color:var(--muted)">The live warnings at the top of the page come from rules written into this page and complement this table.</p>
+    </details>
+
+    <details class="fold">
+      <summary>What no fix changes</summary>
+      <ul>
+        <li><b>The data build.</b> Classification of respondents, gross wages, sector classes and the analysis frame <code>df_arrow</code> are untouched.</li>
+        <li><b>The descriptive facts.</b> Every EDA figure, the transition matrices and the entry decompositions.</li>
+        <li><b>The ITS slopes.</b> Fix 12 moves only the level term. The acceleration of solo micro-entrepreneurship (+0.083 points per quarter) stays.</li>
+        <li><b>The data moments.</b> The 13 targets and their bootstrap SDs are computed from the data and never depend on the model.</li>
+        <li><b>The mechanism.</b> A ceiling only reaches businesses held back by it, so it selects high-productivity entrants. This follows from the model's structure (Proposition 1 of the short version) and holds at any parameter value.</li>
+      </ul>
+    </details>
+
+    <details class="fold">
+      <summary>Expected direction of each re-estimation fix</summary>
+      <div class="tw"><table class="gl">
+        <tr><th>Fix</th><th>Parameters</th><th>Fit</th><th>Validation</th><th>Counterfactual</th></tr>
+        <tr><td>5 Net wages</td><td>γ falls, maybe below 1. χ recalibrated</td><td>Small</td><td>Unclear</td><td>Revenue gains of both arms shrink. Composition unchanged</td></tr>
+        <tr><td>6 δ_sel on drawn only</td><td>|δ_sel| smaller</td><td>Revenue moment redefined</td><td>More workers at the cap, larger response</td><td>Larger scale-up channel</td></tr>
+        <tr><td>7 Turnover scale</td><td>τ better identified</td><td>Turnover gradient appears</td><td>Small</td><td>Small</td></tr>
+        <tr><td>9 Plain share weights</td><td>γ, γ_MH, φ move a little</td><td>Shares slightly further from data</td><td>Small</td><td>Small</td></tr>
+        <tr><td>11 Optimiser</td><td>Maybe a different local minimum</td><td>Q weakly lower</td><td>Unclear</td><td>Unclear</td></tr>
+        <tr><td>14 One ϱ</td><td>Small, partly simulation noise</td><td>Small</td><td>Small</td><td>Adds a ϱ sensitivity</td></tr>
+        <tr><td>16 Heckman</td><td>γ_MH lower</td><td>WSE share of duals falls toward the data</td><td>Small</td><td>Small</td></tr>
+        <tr><td>17 Time budget</td><td>Negligible</td><td>Negligible</td><td>Negligible</td><td>Negligible</td></tr>
+      </table></div>
+    </details>
+
+    <details class="fold">
+      <summary>Key words</summary>
+      <dl class="kw">
+        <dt>ITS</dt><dd>Interrupted time series. One line through the quarterly shares before 2018Q1, another after. β2 is the jump at the reform, β3 the change in slope.</dd>
+        <dt>Trend break at 2019Q4</dt><dd>How far the 2019Q4 share sits above the old trend continued: β2 + 7β3 with P = 0 in 2018Q1. The fair target for a model that changes only the ceiling.</dd>
+        <dt>Moulton problem</dt><dd>Clustering by person when the treatment is the same for everybody in a quarter. The effective sample for T, D and P is 20 quarters, not 3 million rows.</dd>
+        <dt>GMM</dt><dd>Generalised method of moments. Pick the 10 parameters that bring 13 model statistics closest to the same statistics in the data, Q = g′Wg.</dd>
+        <dt>Sandwich SE</dt><dd>V = (G′WG)⁻¹ G′WSWG (G′WG)⁻¹ with G the Jacobian of the moments. With S already the variance of the moment estimates, there is no extra 1/N.</dd>
+        <dt>J statistic</dt><dd>g′S⁻¹g at the estimate. With 13 moments and 10 parameters it has 3 degrees of freedom. 2,085 against a 5% critical value of 7.8.</dd>
+        <dt>Common random numbers</dt><dd>The 25 ability draws per worker are made once and reused at every θ and every policy, so differences come only from what changed.</dd>
+        <dt>Choice-consistent weights</dt><dd>For each worker, draws that make the observed state likely get more weight. Fine for moments that condition on the observed state, not for population shares (fix 9).</dd>
+        <dt>δ_sel</dt><dd>Shift in log business ability. μ_SE is estimated on entrepreneurs, who are positively selected, so the population's business ability is lower.</dd>
+        <dt>Cap m̄</dt><dd>Business hours at which expected turnover reaches the ceiling, m̄ = M / μ_y. Doubling M doubles m̄.</dd>
+        <dt>CPIE</dt><dd>Cost per induced entrepreneur. With entry matched, the ratio of two CPIEs is the ratio of the two revenue effects (fix 2).</dd>
+        <dt>Heckman</dt><dd>Two-step selection correction: a probit for holding a second job, then the inverse Mills ratio in the wage equation.</dd>
+      </dl>
+    </details>
+
+    <p class="foot">Companion pages: <code>DESIGN_PLAN.html</code> (study design, choices and shortcomings), <code>pipeline_explorer.html</code> (the code and the GMM explained), <code>code_review.md</code>. Line numbers refer to the scripts in <code>Code/</code> as of October 2026.</p>
+  </main>
+</div>
+
+<div class="veil" id="veil"></div>
+<aside class="drawer" id="drawer" tabindex="-1" aria-label="Box details">
+  <div class="dh"><button class="btn sm" id="dx">Close</button></div>
+  <div class="db" id="dbody"></div>
+</aside>
+
+<script>
+(function(){
+/* =================== FIXES =================== */
+var TOG=[1,2,3,4,8,12,18,5,6,7,9,11,14,16,17,13];
+var GROUPS=[['Applied in the short version',[1,2,3,4,8,12,18]],['Need a re-estimation',[5,6,7,9,11,14,16,17]],['Not done yet, no re-estimation',[13]]];
+var RE=[5,6,7,9,11,14,16,17];
+var CH={
+ 1:{t:'Standard errors and J rescaled',s:'Remove the second division by N in the sandwich and the N in front of J.',lvl:'A',scope:'tab',done:true,
+  what:'The bootstrap covariance Ŝ is built from 500 resamples of all 64,148 workers, so it is already the variance of the moment estimates. <code>recover_full_se.R</code> l.51 divides the sandwich by N again and l.53 multiplies J by N. The same lines sit in <code>estimation_full.R</code> l.107 and l.109. The fix deletes <code>/N</code> and <code>N*</code>.',
+  why:'Every SE in the thesis is √N = 253 times too small and J is 64,148 times too large. The reported SE of γ (0.0009) would mean 13 badly fitted moments pin γ to the fourth decimal.',
+  cost:'Five parameters lose significance: φ, γ_MH, η_w2, S_L and S_H. The model is rejected (J = 2,085, 3 df). τ survives (t = 2.6).',
+  run:'<code>recover_full_se.R</code> (45 min), or multiply the saved SEs by 253.27. Estimates do not move.',needs:'Independent. Must come with any re-estimation.'},
+ 2:{t:'No cost-per-entrant ratio',s:'Report both revenue effects in levels, across every saved run.',lvl:'A',scope:'txt',done:true,
+  what:'With entry matched, CPIE<sub>A</sub>/CPIE<sub>B</sub> is ΔTax<sub>A</sub>/ΔTax<sub>B</sub>. ΔTax<sub>B</sub> is the difference of two totals of about 332 billion euros after a 1.2% change in τ, so it sits close to zero. <code>counterfactual.R</code> and <code>sigma_cost_sweep.R</code> print the ratio. The fix prints the two effects and drops the ratio from the text.',
+  why:'Across the archived runs the ratio goes from −14.7 to 139.5 and changes sign. Only "the ceiling raises revenue in every run" is robust.',
+  cost:'The abstract loses "six to nine times more revenue-efficient". The composition contrast becomes the headline.',
+  run:'Text, plus a print line in two scripts.',needs:'Goes with 3 and 5.'},
+ 3:{t:'One income-tax rate t_IR',s:'Text and code agree on the rate used in every number.',lvl:'A',scope:'txt',done:true,
+  what:'Section 9.3 gives t_IR = 0.10 but <code>calib_scalars_4state.json</code>, read by every model script, holds 0.15. The break-even cost ratios printed in the thesis (0.68, 0.45, 0.40) are the 0.15 values. At 0.10 they would be 0.69, 0.47 and 0.43.',
+  why:'One value everywhere. 0.15 is closer to the 2018 DGFiP average rate on taxed households.',
+  cost:'Keeping 0.15 costs a sentence. Switching to 0.10 means a full re-estimation (the archive has it: γ = 1.259, τ = 0.045) and a ratio of 139.5.',
+  run:'At 0.15: none. At 0.10: everything from step 1 onward.',needs:'At 0.10, needs 2.'},
+ 4:{t:'Validation against the trend break',s:'Compare the model with the departure from trend at 2019Q4.',lvl:'A',scope:'tab',done:true,
+  what:'<code>build_its_targets.R</code> l.87 to 98 defines the observed effect as the fitted 2019Q4 share minus the mean pre-reform share. That difference contains eight quarters of growth the old trend would have produced anyway. The model changes only M, so the comparable object is β2 + 7β3, with its delta-method SE.',
+  why:'Model and data then measure the same thing.',
+  cost:'None, the result improves: the model gets about 60% of the solo micro response, not one third, and the gap is not significant.',
+  run:'<code>build_its_targets.R</code> (minutes) and the validation table. The model side does not move.',needs:'Formula depends on 12 (β2 + 8β3 with the old coding).'},
+ 8:{t:'One productivity row',s:'"High turnover" and "top ability" are the same variable.',lvl:'B',scope:'txt',done:true,
+  what:'<code>counterfactual.R</code> and <code>validation_real.R</code> cut "turnover" tertiles on μ<sub>y</sub> = exp(log a<sub>SE</sub> + σ<sub>y</sub>²/2), which is hourly productivity, and ability deciles on log a<sub>SE</sub>. Both increase with the same variable.',
+  why:'"100% high turnover" and "100% top ability" state one fact twice.',
+  cost:'None. The composition table loses a row.',
+  run:'Text, or rename the variable.',needs:'Independent.'},
+ 12:{t:'ITS: P = 0 in 2018Q1',s:'β2 becomes the jump at the reform date.',lvl:'B',scope:'tab',done:true,
+  what:'<code>utils/its_helpers.R</code> l.154 sets <code>P = pmax(0, t - ref_t + 1)</code>, so P = 1 in 2018Q1 and β2 is the jump one quarter before the reform. The manuscript defines P = D(T − T*), which is 0 at T*. The fix drops the <code>+ 1</code>. The individual-level scripts already use (T − 13)D.',
+  why:'With the old coding the jump at 2018Q1 is β2 + β3 = −0.113 + 0.083 = −0.030, not −0.113. The negative level shift and the anticipation story came from the coding.',
+  cost:'Slopes do not change. The anticipation paragraph goes.',
+  run:'Aggregate ITS and robustness scripts (about 35 min).',needs:'Goes with 18.'},
+ 18:{t:'Prose matches code and results',s:'Fit wording, four states, cells, elasticity label (review 10, 15, 18).',lvl:'B',scope:'txt',done:true,
+  what:'The model "matches the ordering, not the levels" (12 of 13 moments miss by more than 5 SE). Four states and no unemployment. 22 cells of age × education × sex. Primary wage MLE on W and WSE. y<sub>min</sub> = 1 euro. i.i.d. bootstrap over 2015Q1 to 2017Q4. 1/(η + σ) is a Hicksian elasticity. References to a missing "Appendix H" removed.',
+  why:'A referee or interviewer who opens the code finds the same thing as the text.',
+  cost:'None.',run:'Text only.',needs:'Goes with 1, 4 and 12.'},
+ 5:{t:'Net wages in utility and revenue',s:'Wage income taxed like business income.',lvl:'B',scope:'re',
+  what:'In <code>solve_inner</code>, consumption in W is w1 × h with the gross wage (<code>step6_inner_solver.R</code> l.145, 178, 202, 238). Business income is ρ × y × h, net of contributions and income tax. <code>tax_pieces</code> in <code>counterfactual.R</code> (l.66) charges 21.45% on wages and no income tax. The fix uses w(1 − 0.2145)(1 − t<sub>IR</sub>) in utility and adds income tax on wages to revenue.',
+  why:'γ absorbs a 33% tax wedge, so it cannot be read as a preference. Every move out of wage work adds income tax that wage work never paid, which tilts both arms toward revenue gains.',
+  cost:'χ must be recalibrated on the net median wage. Every estimate moves.',
+  run:'Full re-estimation, then validation and counterfactuals.',needs:'Goes with 1, 2 and 4.'},
+ 6:{t:'δ_sel only for drawn business ability',s:'Observed entrepreneurs keep their reported revenue.',lvl:'B',scope:'re',
+  what:'δ<sub>sel</sub> corrects μ<sub>SE</sub>, estimated on selected entrepreneurs, for people whose business ability is drawn (W and WW). In <code>solve_inner</code> l.130 to 131 it multiplies every row, so observed SE and WSE workers lose 33% of revenue (e<sup>−0.407</sup> = 0.67) and their cap m̄ = M/μ<sub>y</sub> rises by 50%. The fix applies exp(δ) to W and WW rows only.',
+  why:'Observed micro entrepreneurs sit 50% further below the ceiling in the model than they report. A mechanical source of the slack cap (9.4% at the cap) and of the weak reform response.',
+  cost:'The revenue moment must be redefined: observed revenue for entrepreneurs, shifted drawn ability for the others.',
+  run:'Full re-estimation.',needs:'Goes with 7.'},
+ 7:{t:'Turnover moments on one scale',s:'Model and data split entrepreneurs at the same threshold.',lvl:'B',scope:'re',
+  what:'The two scale moments split SE workers at the median turnover. Data turnover is exp(log a<sub>SE,obs</sub>) × h (<code>estimation_full.R</code> l.53). Model turnover is exp(log a<sub>SE</sub> + σ<sub>y</sub>²/2) × h without δ<sub>sel</sub> (l.68), 1.75 times larger. Model entrepreneurs below the data median land above it.',
+  why:'Part of the flat model gradient (0.21 and 0.22, against 0.37 and 0.11 in the data) comes from the mismatch, and the gradient is one of the arguments that identify τ.',
+  cost:'None beyond the re-estimation.',run:'Full re-estimation.',needs:'With 6, use the same per-row revenue as the solver.'},
+ 9:{t:'Plain draw weights for population shares',s:'Predicted shares stop using the outcome they predict.',lvl:'B',scope:'re',
+  what:'<code>cc_weights</code> in <code>est_common.R</code> (l.95) weights each worker’s 25 draws by how likely they make the observed state. <code>estimation_full.R</code> l.68 uses these weights for every moment, including the three population shares. The fix uses 1/25 for moments 1 to 3 and keeps the weights where the moment conditions on the observed state.',
+  why:'Standard simulated GMM, easier to defend.',
+  cost:'Small in levels (SE share 0.108 against 0.106).',run:'Full re-estimation.',needs:'Independent.'},
+ 11:{t:'Optimiser: more starts and iterations',s:'Report convergence and a profile of the objective.',lvl:'B',scope:'re',
+  what:'Stage 1 runs Nelder-Mead with <code>maxit = 100</code> (l.82). Stage 2 runs three starts with <code>maxit = 80</code> (l.93) in 10 dimensions, and start 3 stalled. The convergence code is not stored. The final θ is the best of two unfinished runs started near the lever stage 5 subsample estimate.',
+  why:'Shows that the estimate is a minimum, not where the search stopped. Removes the dependence on the lever sequence.',
+  cost:'Compute: several hundred evaluations at about 2 minutes each.',run:'<code>estimation_full.R</code> with more iterations (one to two days).',needs:'Goes with any re-estimation.'},
+ 14:{t:'One value of ϱ',s:'Same correlation of wage and business ability everywhere.',lvl:'B',scope:'re',
+  what:'Step 3 estimates ϱ = 0.144 (SE 0.10, 275 hybrids) and <code>step5_draws.R</code> uses it for SE workers. <code>estimation_full.R</code> l.40, <code>validation_real.R</code> and <code>counterfactual.R</code> l.42 then re-draw the business ability of W and WW workers with 0.23. The fix uses one value in step 5, drops the re-draw, and runs the counterfactual at 0.03 and 0.43.',
+  why:'One calibration, and the sensitivity the thesis promises.',
+  cost:'All draws change, so estimates also move by simulation noise.',run:'<code>step5_draws.R</code>, then everything after.',needs:'Independent.'},
+ 16:{t:'Heckman for the second-job wage',s:'A non-significant term cuts w2 by about 66%.',lvl:'B',scope:'re',
+  what:'<code>step3_heckman_w2.R</code> excludes <code>constrained</code> (wanting other hours) from the wage equation. The inverse Mills coefficient is 0.447 (SE 0.289), yet it cuts mean log second-job wages by 0.82 to 1.19 (median 1.06). Uncorrected second-job hourly wages exceed primary wages, likely because monthly earnings are divided by small and noisy hours. The fix winsorises secondary hours and estimates once with each version.',
+  why:'Second-job wages drive the WW option, where the model misses (WSE share of duals 0.29 against 0.16).',
+  cost:'New <code>ability_params_v3.json</code>, so new draws.',run:'Heckman step, <code>step5_draws.R</code>, then everything after.',needs:'Independent.'},
+ 17:{t:'Time budget of constrained hybrids',s:'Main hours count toward T in WSE as in WW.',lvl:'C',scope:'re',
+  what:'<code>solve_wse_branch</code> (l.205, 210) caps the business hours of hours-constrained hybrids at min(m̄, T) without subtracting their fixed main hours. A worker with 1,872 main hours can add up to 3,848 business hours. The WW branch does subtract them (l.152). Fix: <code>pmin(cap_extra(barh), Tcap - barh)</code>.',
+  why:'Consistency with WW.',cost:'Expected negligible.',run:'Full re-estimation (bundle it with the others).',needs:'Goes with any re-estimation.'},
+ 13:{t:'ITS inference for 20 quarters',s:'Bootstrap that respects the time dimension.',lvl:'B',scope:'tab',
+  what:'The aggregate model has 20 observations and 7 parameters, with Newey-West (5 lags), which tends to understate SEs in short samples. The individual models cluster by person although T, D and P are common to everyone in a quarter. The fix adds a wild bootstrap of the aggregate residuals and a wild cluster bootstrap by quarter in the individual models.',
+  why:'The time terms are identified from 20 quarters, whatever the number of respondents.',
+  cost:'Wider intervals. The solo micro slope (t ≈ 12) should survive. The hybrid slope is already read as an upper bound.',
+  run:'ITS scripts with bootstraps (about 1.5 h).',needs:'Independent.'}
+};
+var AUTO={
+ R:{t:'GMM re-estimation',s:'Triggered by any fix in the second group or by t_IR = 0.10: estimation, SEs, validation and counterfactuals are re-run.'},
+ P:{t:'Paths and run order (review 19)',s:'Done in this package: <code>paths.R</code>, bootstrap line in every script, README run order.'},
+ G:{t:'Confidential data kept out (review 20)',s:'Done: <code>.gitignore</code> excludes the EEC files and person-level parquet files.'}
+};
+var on={},TIR=15;
+TOG.forEach(function(n){on[n]=false;});
+function act(k,s){s=s||on;if(k==='3x')return !!s[3]&&TIR===10;return !!s[k];}
+function reOn(s){s=s||on;return RE.some(function(n){return s[n];})||act('3x',s);}
+
+/* =================== RULES =================== */
+var RULES=[
+ {id:'re1',sev:'breaks',when:function(s){return reOn(s)&&!s[1];},
+  t:'New estimates with mis-scaled standard errors',x:'The re-estimated parameters would be reported with SEs √N too small and a J that is N times too large.',fix:{1:true}},
+ {id:'tir2',sev:'breaks',when:function(s){return act('3x',s)&&!s[2];},
+  t:'t_IR = 0.10 with the ratio as headline',x:'In the archived 0.10 run the subsidy’s revenue effect is −1.1 M€ and the ratio is 139.5. Across σ<sub>cost</sub> it runs from −14.7 to 139.5.',fix:{2:true}},
+ {id:'re4',sev:'inc',when:function(s){return reOn(s)&&!s[4];},
+  t:'Re-estimated model validated against a target that includes the pre-trend',x:'The comparison would again mix the reform effect with eight quarters of trend growth.',fix:{4:true}},
+ {id:'r6_7',sev:'inc',when:function(s){return s[6]&&!s[7];},
+  t:'Solver and turnover moment use different revenue',x:'With 6, observed entrepreneurs keep their revenue and drawn workers are shifted, but the turnover moment still uses exp(log a + σ²/2) for everyone.',fix:{7:true}},
+ {id:'r5_2',sev:'inc',when:function(s){return s[5]&&!s[2];},
+  t:'Net wages move a ratio that is already unstable',x:'Taxing wages changes the revenue of both arms. The subsidy’s near-zero effect moves again, and with it the ratio.',fix:{2:true}},
+ {id:'txt',sev:'inc',when:function(s){return !s[18]&&(s[1]||s[4]||s[12]);},
+  t:'Numbers fixed, prose unchanged',x:'The text would still read φ as a variety motive, describe an unemployment state, speak of a fiftyfold attenuation or of anticipation effects.',fix:{18:true}},
+ {id:'lev',sev:'note',when:function(s){return reOn(s)&&!s[11];},
+  t:'The search still starts from lever stage 5',x:'The start comes from the old solver on 2,000 workers. With a changed model the optimiser may stay near the old point. Fix 11 adds starts and reports convergence.',fix:{11:true}},
+ {id:'re_cf',sev:'note',when:function(s){return reOn(s);},
+  t:'Tables 9 to 15 and Figure 5 must be regenerated',x:'Every model number in the short version moves. The composition result (the ceiling draws only top-productivity entrants) should survive, because it follows from the structure.'},
+ {id:'n7',sev:'note',when:function(s){return s[7]&&!s[6];},
+  t:'Turnover moment follows today’s solver',x:'The moment uses exp(log a + δ) × h for everyone, consistent with the solver as it is. If 6 is added later, the moment must follow.'},
+ {id:'n1',sev:'note',when:function(s){return s[1]&&!reOn(s);},
+  t:'Five parameters are not significant',x:'φ (SE 55.5), γ_MH (6.44), η_w2 (2.54), S_L (325) and S_H (337). The variety motive rests on the descriptive evidence only.'},
+ {id:'n12',sev:'note',when:function(s){return s[12];},
+  t:'Only the level term moves',x:'Micro only jump −0.030 (0.033), Wage only −0.327 (0.046), W+W +0.377 (0.067). Slopes identical.'},
+ {id:'n4',sev:'note',when:function(s){return s[4];},
+  t:'Formula of the target depends on the coding of P',x:s=>'',xf:function(s){return s[12]?'With fix 12, the trend break at 2019Q4 is β2 + 7β3.':'With the old coding of P, the same trend break is β2 + 8β3. Same number, different formula.';}},
+ {id:'n16',sev:'note',when:function(s){return s[16]||s[14];},
+  t:'New draws',x:'The draws file is rebuilt, so part of any change in the estimates is simulation noise. Compare with the old draws re-solved at the new θ.'},
+ {id:'n13',sev:'note',when:function(s){return s[13];},
+  t:'Twenty clusters',x:'A cluster bootstrap by quarter has only 20 clusters. Use the wild bootstrap with Webb weights.'}
+];
+function activeRules(s){return RULES.filter(function(r){return r.when(s);});}
+
+/* =================== CARDS =================== */
+var CARDS={
+ in_eec:{col:'A',kind:'Input',name:'EEC 2010 to 2024',sh:'Labour Force Survey, stacked quarters',files:['eec2010_2024.parquet'],
+  what:'One row per respondent and quarter. Each dwelling is interviewed six quarters in a row. Job status, micro-entrepreneur flags (<code>autoent</code>, <code>autoenta</code>), hours every quarter. Earnings and the revenue bracket <code>revent</code> only in waves 1 and 6. Weights <code>extri</code>. Confidential, never shared.'},
+ in_qc:{col:'A',kind:'Input',name:'Complementary questionnaires',sh:'2016 and 2017',files:['qc2016.parquet','qc2017.parquet'],
+  what:'Supply the diploma variable <code>dip</code>, missing from the main files for 2016 and 2017.'},
+ in_ext:{col:'A',kind:'Input',name:'Statutory and external values',sh:'URSSAF, CGI, Esane, Chetty, Bhandari',files:['hard-coded in scripts','calib_scalars_4state.json'],
+  what:'Micro contribution rates 2018 (12.8%, 22.0%, 22.2%), abatements (71%, 50%, 34%), Esane 2023 cost ratios by sector, Chetty (2012) Hicksian elasticity 0.33, Bhandari et al. (2024) business-income volatility ratio 2.5, wage contribution 21.45%, t<sub>IR</sub>.',
+  ed:['3x'],t:{'3x':'t<sub>IR</sub> set to 0.10 in <code>calib_scalars_4state.json</code>.'}},
+ in_arch:{col:'A',kind:'Input',name:'Archived run at t_IR = 0.10',sh:'_ARCHIVED_Structural_Estimation_tIR010',files:['counterfactual_report.md','sigma_cost_sweep_report.md'],
+  what:'A full re-estimation from July 2026 with t<sub>IR</sub> = 0.10, with its own counterfactual and σ<sub>cost</sub> sweep. Source of the sensitivity rows of Table 15.'},
+
+ rf_build:{col:'B',kind:'main.R',name:'Analysis frame',sh:'Classification, gross wages, sectors',reads:['eec2010_2024.parquet','qc2016/2017'],writes:['df_arrow (in memory)'],
+  what:'Reads the EEC, classifies every respondent (first matching rule wins): Wage only, Wage + Wage, Wage + Micro, Micro only, Wage + Independent, Independent only. Grosses up net wages by 1/(1 − 0.2145). Runs every script below twice: employed as denominator (used in the thesis) and employed plus unemployed.'},
+ rf_eda:{col:'B',kind:'EDA/',name:'Descriptive facts',sh:'Types, selection, earnings, hours constraints',writes:['Figures 1 to 9, Tables 4 to 6 of the thesis'],
+  what:'Entrepreneur types over time, age and gender, education by state, within-cell selection, under- and over-employment, sector and occupation matching of hybrids, earnings distributions.'},
+ rf_trans:{col:'B',kind:'Transition Analyses/',name:'Transitions and inflows',sh:'Where new micro-entrepreneurs come from',writes:['Table 7, Figure 10 of the thesis'],
+  what:'Transition matrices across the six waves before and after 2018, and decompositions of entry into micro-entrepreneurship by previous state.'},
+ rf_its:{col:'B',kind:'ITS/ + utils/its_helpers.R',name:'Aggregate ITS',sh:'20 quarterly shares, OLS, Newey-West',ed:[12,13],run:35,runl:'35 min',
+  reads:['df_arrow'],writes:['its_extensive_margin_*.tex','its_intensive_margin_*.tex'],
+  what:'share<sub>t</sub> = α + β1 t + β2 D<sub>t</sub> + β3 P<sub>t</sub> + quarter dummies, on 2015Q1 to 2019Q4, Newey-West with 5 lags. One regression per category and one per hours series.',
+  today:'<code>build_panel</code> l.154 codes <code>P = pmax(0, t - ref_t + 1)</code>, which is 1 in 2018Q1. Micro only: β2 = −0.113, β3 = 0.083.',
+  t:{12:'Drop the <code>+ 1L</code> on l.154. β2 becomes the jump at 2018Q1.',13:'Adds a wild bootstrap of the 20 residuals next to Newey-West.'}},
+ rf_ind:{col:'B',kind:'ITS_Individual/',name:'Individual ITS',sh:'Weighted logits and LPM, clustered by person',ed:[13],run:30,runl:'30 min (1 h with 13)',
+  reads:['df_arrow'],writes:['its_indiv_logit_*.tex','its_indiv_linear_hours_micro.tex'],
+  what:'Same four terms on person-quarter data with controls added in steps. The slope change barely moves (0.031, 0.031, 0.034), so the acceleration is not a change in who was surveyed. Already codes P = (T − 13)D.',
+  t:{13:'Wild cluster bootstrap by quarter for the time terms (Moulton problem).'}},
+ rf_rob:{col:'B',kind:'ITS_Robustness/',name:'ITS robustness',sh:'Window, placebo, HAC lags, RESET',ed:[13],aj:[12],run:20,runl:'20 min',
+  reads:['df_arrow','its_helpers.R'],writes:['robustness tables, rolling placebo figure'],
+  what:'Shorter window, placebo break in 2016Q1, Newey-West with 3 and 7 lags, RESET test of the pre-trend, rolling placebo at each candidate date. The Wage + Micro placebo slope is significant (0.019), so the hybrid response is an upper bound.',
+  t:{12:'Uses the same helper, so every β2 in these tables moves. Slopes do not.',13:'Bootstrap intervals for each robustness row.'}},
+
+ s0:{col:'C',kind:'step0_build_panel.R',name:'Pre-reform panel',sh:'One modal state per worker',reads:['df_arrow'],writes:['panel_pre_4state.parquet'],
+  what:'Keeps workers whose six-quarter spell falls in 2015Q1 to 2017Q4, assigns the state they occupy most often, computes annual hours and hourly wages, the hours-constrained flag, T = 3,848 h and h<sub>min</sub> = 468 h. 64,148 workers: 56,875 W, 1,503 WW, 275 WSE, 5,495 SE.'},
+ s12:{col:'C',kind:'step1_2_modal_shares_v2.R',name:'Sectors and scalars',sh:'Sector routing, calibration scalars',aj:['3x'],run:5,runl:'5 min',reads:['panel_pre_4state.parquet','external values'],writes:['calib_scalars_4state.json'],
+  what:'Routes each worker to sales, services or BNC and writes the calibration scalars read by every later script.',t:{'3x':'Re-run with t<sub>IR</sub> = 0.10.'}},
+ s2:{col:'C',kind:'step2_rho_imputation.R',name:'Net income shares ρ',sh:'Micro and réel, solo and hybrid',aj:['3x'],run:5,runl:'5 min',reads:['calib_scalars_4state.json'],writes:['panel_step2_v6.parquet'],
+  what:'ρ<sub>m</sub> = 1 − c − (κ<sub>m</sub> + t<sub>IR</sub>(1 − a<sub>s</sub>)) and ρ<sub>r</sub> = (1 − c)(1 − 0.45)(1 − t<sub>IR</sub>) for every worker.',t:{'3x':'Every ρ changes with t<sub>IR</sub>.'}},
+ s3:{col:'C',kind:'step3_ability_params.R',name:'Ability distributions',sh:'Lognormal by 22 cells',reads:['panel_step2_v6.parquet'],writes:['ability_params.json'],
+  what:'Truncated MLE of log wage (W and WSE, above the minimum wage) and log business revenue per hour (SE, above 1 euro) in 22 cells of age × education × sex. σ<sub>y</sub>² = 2.5² × 0.0485 = 0.303. ϱ = 0.144 from 275 hybrids. Re-running it reproduces all 553 numbers exactly.'},
+ s3h:{col:'C',kind:'step3_heckman_w2.R',name:'Second-job wage',sh:'Heckman two-step',ed:[16],run:5,runl:'5 min',reads:['ability_params.json','panel'],writes:['ability_params_v3.json'],
+  what:'Probit for holding a second job with <code>constrained</code> as exclusion restriction, then the second-job wage equation with the inverse Mills ratio, by cell.',
+  today:'Inverse Mills coefficient 0.447 (SE 0.289). Every cell’s mean log w2 falls by 0.82 to 1.19.',
+  t:{16:'Winsorise secondary hours before computing w2. Write a corrected and an uncorrected version.'}},
+ s4:{col:'C',kind:'step4_eta_w_calibration.R',name:'Wage-hours curvature',sh:'η_w1 from Chetty',reads:['calib_scalars_4state.json'],writes:['eta_w_v2.json'],
+  what:'η<sub>w1</sub> = 1/0.33 − σ = 2.13, so the Hicksian elasticity of wage hours is 0.33. χ = 1.56e-10 puts the median wage worker (12.70 euros, 1,872 h) at their optimum.',
+  aj:[5],t:{5:'χ recalibrated on the net median wage.'},run:2,runl:'2 min'},
+ s5:{col:'C',kind:'step5_draws.R',name:'Ability draws',sh:'25 draws per worker, fixed seed',ed:[14],aj:[16,'3x'],run:10,runl:'10 min',reads:['ability_params_v3.json','panel_step2_v6.parquet'],writes:['draws_4state_v2.parquet (1.6 M rows)'],
+  what:'Draws each unobserved ability from its distribution conditional on what is observed. Built once and reused at every θ and every policy (common random numbers).',
+  t:{14:'One ϱ for every worker. The later re-draw at 0.23 disappears.',16:'Re-run on the new second-job wage parameters.','3x':'Re-run: the draws file carries each worker\u2019s ρ.'}},
+
+ solver:{col:'D',grp:'eng',kind:'step6_inner_solver.R',name:'Model solver',sh:'solve_inner: hours, values, logit',ed:[5,6,17],
+  what:'For each worker and draw: best hours in W, WW, WSE and SE, micro or réel, value of each state, logit probabilities. Gauss-Hermite with 9 nodes over revenue luck. Sourced by every script below.',
+  t:{5:'Net wage in consumption (l.145, 178, 202, 238).',6:'Apply exp(δ) to W and WW rows only (l.130 to 131).',17:'Subtract main hours from the WSE cap (l.210).'}},
+ estc:{col:'D',grp:'eng',kind:'est_common.R',name:'Moments and weights',sh:'Data moments, draw weights',ed:[9],
+  what:'Loads the frame, computes the data moments, the logit rescaling and the choice-consistent draw weights. Sourced by the estimation, validation and counterfactual scripts.',
+  t:{9:'Plain 1/25 weights for the three population shares.'}},
+ levers:{col:'D',kind:'step12_lever1 to 5',name:'Subsample GMM',sh:'2,000 workers, gives the start',aj:RE.concat(['3x']),run:0,runl:'optional',writes:['evolution_results.rds (stage 5)'],
+  what:'A sequence of quick estimations that added one feature at a time. Stage 5 is the starting point of the full GMM.',reText:'Optional. Only needed if the full GMM keeps starting from stage 5.',
+  t:{11:'No longer needed: the full GMM starts from several fixed vectors.'}},
+ est_full:{col:'D',kind:'estimation_full.R',name:'Full two-step GMM',sh:'64,148 workers × 25 draws, 13 moments',ed:[1,7,11,14],aj:[5,6,9,16,17,'3x'],run:240,runl:'4 h (1 to 2 days with 11)',
+  reads:['draws_4state_v2.parquet','evolution_results.rds'],writes:['checkpoint_full.json'],
+  what:'Stage 1: Nelder-Mead with a diagonal weight. Stage 2: Ŝ⁻¹ from 500 bootstrap resamples, three starts. Each evaluation solves 1.6 M rows in 10 batches, about 2 minutes.',
+  today:'maxit 100 then 80, start 3 stalled. Model turnover without δ (l.68). Re-draw at ϱ = 0.23 (l.40). SEs divided by N (l.107).',
+  t:{1:'Delete <code>/N</code> (l.107) and <code>N*</code> (l.109).',7:'Model turnover on the data scale (l.68).',11:'More starts, more iterations, store <code>convergence</code>, profile τ and λ.',14:'Drop the re-draw at 0.23 (l.36 to 40).'},reText:'Re-run on the new model.'},
+ se_full:{col:'D',kind:'recover_full_se.R',name:'SEs, fit and J',sh:'At the saved estimate',ed:[1],aj:RE.concat(['3x']),run:45,runl:'45 min',reads:['checkpoint_full.json'],writes:['theta_hat_full.json','recover_full_report.md'],
+  what:'Numerical Jacobian, sandwich SEs, J, the moment fit table and the sensitivity of each moment to each parameter.',
+  today:'V divided by N (l.51), J multiplied by N (l.53).',t:{1:'Delete <code>/N</code> and <code>N*</code>. γ: SE 0.224, τ: 0.027, J = 2,085.'},reText:'Re-run at the new estimate.'},
+
+ its_tg:{col:'E',kind:'build_its_targets.R',name:'Validation targets',sh:'Observed reform effect at 2019Q4',ed:[4],run:5,runl:'5 min',reads:['df_arrow'],writes:['its_fitted_2019q4.csv'],
+  what:'Individual-level four-term ITS for each model state, on employed plus unemployed people.',
+  today:'Target = fitted 2019Q4 share − pre-reform mean share (l.87 to 98). Includes trend growth.',t:{4:'Target = trend break at 2019Q4 with a delta-method SE.'}},
+ val:{col:'E',kind:'validation_real.R',name:'Out-of-sample validation',sh:'Double the ceiling, keep everything else',ed:[8,14],aj:RE.concat(['3x',4]),run:25,runl:'25 min',reads:['theta_hat_full.json','its_fitted_2019q4.csv'],writes:['validation_real_report.md'],
+  what:'Raises M to 70,000 (services, BNC) and 170,000 (sales). Cap m̄ multiplied by 2.108 and 2.053. Same draws, same costs. Compares the change in shares with the ITS.',
+  t:{4:'Reads the new targets.',8:'Tertiles labelled as hourly productivity.',14:'Drop the re-draw at 0.23.'},reText:'Re-run at the new estimate.'},
+ cf:{col:'E',kind:'counterfactual.R',name:'Ceiling vs matched subsidy',sh:'Entry matched, revenue and composition',ed:[2,5,8,14],aj:[6,7,9,11,16,17,'3x'],run:180,runl:'about 3 h',reads:['theta_hat_full.json'],writes:['counterfactual_report.md'],
+  what:'Arm A doubles the ceiling. Arm B raises τ by Δτ = 0.0118, chosen by bisection so that both arms add the same share of entrepreneurs (0.022 points). Computes revenue by channel and the composition of entrants. Robustness over S.',
+  t:{2:'Print both revenue effects. Drop the ratio.',5:'<code>tax_pieces</code> (l.66) adds income tax on wages.',8:'One productivity row.',14:'Drop the re-draw (l.42), add ϱ = 0.03 and 0.43.'},reText:'Re-run at the new estimate.'},
+ cfr:{col:'E',kind:'counterfactual_regime.R',name:'Counterfactual by regime',sh:'Split by regime and state',aj:RE.concat(['3x']),run:60,runl:'1 h',writes:['counterfactual_regime_report.md'],
+  what:'Splits each arm’s change by regime (micro, réel) and state (SE, WSE), and the channels of revenue.',reText:'Re-run at the new estimate.'},
+ sweep:{col:'E',kind:'sigma_cost_sweep.R',name:'Cost-dispersion sweep',sh:'σ_cost = 0.05 and 0.09',ed:[2],aj:RE.concat(['3x']),run:180,runl:'about 3 h',writes:['sigma_cost_sweep_report.md'],
+  what:'Re-estimates and re-runs the counterfactual at two other values of the calibrated cost spread.',t:{2:'Report both revenue effects instead of the ratio.'},reText:'Re-run at the new estimate.'},
+ diagi:{col:'E',kind:'diag_interval.R',name:'Bracket check',sh:'Midpoints vs interval MLE',aj:RE.concat(['3x']),run:60,runl:'1 h',writes:['diag_interval.md'],
+  what:'Re-fits revenue by interval-censored MLE instead of bracket midpoints and compares moments. Supports the claim that midpoints change little.',reText:'Optional re-run at the new estimate.'},
+
+ r_its:{col:'F',kind:'Short version Tables 4 and 6',res:1,name:'Aggregate ITS',sh:'Thesis Tables 8 and 9',aj:[12,13],
+  what:'Shares and hours by category, jump and slope change.',
+  today:'Thesis: Micro only β2 = −0.113 read as anticipation.',
+  t:{12:'Jump at 2018Q1: Micro only −0.030 (0.033), Wage only −0.327 (0.046), W+W +0.377 (0.067), W+M −0.015 (0.015). Solo micro hours +0.61 h (0.21). Slopes 0.083 and 0.030 unchanged.',13:'Bootstrap intervals. Solo micro slope expected to stay significant.'}},
+ r_ind:{col:'F',kind:'Short version Table 5',res:1,name:'Individual ITS',sh:'Thesis Tables 10 to 12',aj:[13],
+  what:'Weighted logits with controls added in steps.',t:{13:'Same points, bootstrap by quarter. Intervals widen.'}},
+ r_est:{col:'F',kind:'Short version Tables 8 and 9',res:1,name:'Estimates and J',sh:'Ten parameters',aj:[1].concat(RE,['3x']),
+  what:'γ 1.491, γ_MH 11.62, φ 0.758, η_w2 1.849, η_se 1.898, S_L 195, S_H 360, τ 0.069, λ 2.298, δ −0.407.',
+  today:'Thesis: every parameter significant, no J.',
+  t:{1:'SEs 0.224, 6.44, 55.5, 2.54, 0.032, 325, 337, 0.027, 0.067, 0.021. J = 2,085 (3 df).',5:'γ expected to fall, possibly below 1.',6:'|δ_sel| expected smaller.',7:'τ better identified along turnover.',9:'γ, γ_MH, φ move slightly.',11:'Possibly a different local minimum.',14:'Small moves, partly simulation noise.',16:'γ_MH expected lower.',17:'Negligible.','3x':'Archive: γ = 1.259, τ = 0.045, S_L = 233, S_H = 326.'}},
+ r_fit:{col:'F',kind:'Short version Table 10',res:1,name:'Moment fit',sh:'13 targeted moments',aj:RE.concat(['3x']),
+  what:'Data, model and bootstrap SD for each moment. 12 of 13 missed by more than 5 SD.',
+  t:{5:'Small.',6:'Revenue moment redefined.',7:'Turnover gradient expected to appear (data 0.37 vs 0.11).',9:'Shares a little further from the data.',11:'Q weakly lower.',14:'Small.',16:'WSE share of duals expected to fall toward 0.16.',17:'Negligible.','3x':'Fit of the archived 0.10 estimate.'}},
+ r_val:{col:'F',kind:'Short version Tables 11 and 12',res:1,name:'Validation',sh:'Model vs trend break, at-cap share',aj:RE.concat(['3x',4]),
+  what:'Predicted and observed change in each share at 2019Q4.',today:'Thesis: model reaches one fiftieth of the observed change.',
+  t:{4:'Targets: SE micro +0.0049 (0.0016), SE +0.0052, WSE +0.0022, W −0.0121 (0.0047). Model gets 60% of the solo micro response.',6:'More micro entrepreneurs at the cap, larger predicted response. The most useful fix for magnitudes.',5:'Size of entry from wage work changes, sign unclear.',7:'Small.',9:'Small.',11:'Unclear.',14:'Small.',16:'Small.',17:'Negligible.','3x':'Validation re-run on the archived 0.10 estimate.'}},
+ r_cf:{col:'F',kind:'Short version Tables 13 to 15, Fig. 5',res:1,name:'Counterfactual',sh:'Composition and revenue',aj:[2,8,'3x'].concat(RE),
+  what:'Who enters under each arm, and revenue in levels.',today:'Thesis: ceiling "6 to 9 times more revenue-efficient" (ratio 7.39).',
+  t:{2:'Ceiling +319 M€, subsidy +43 M€ at baseline. Ceiling positive in every run (+29 to +389), subsidy −11 to +26.',8:'Ceiling: 0/0/100% by productivity tertile. Subsidy: 22/34/44%.',5:'Revenue gains of both arms shrink.',6:'Larger scale-up channel. Composition unchanged.',7:'Small.',9:'Small.',11:'Unclear.',14:'Adds a ϱ sensitivity.',16:'Small.',17:'Negligible.','3x':'Baseline becomes ceiling +149 M€, subsidy +1 M€.'}},
+ r_text:{col:'F',kind:'Short version text',res:1,name:'Claims in the prose',sh:'Abstract, Sections 4 to 9',aj:[1,2,3,4,12,18],
+  what:'What the paper says in words.',
+  t:{1:'Variety paragraph removed. "The model is rejected" sentence added.',2:'Headline: composition, and revenue in levels.',3:'Calibration table says 0.15.',4:'"About 60%, not significant" replaces "one fiftieth".',12:'Anticipation paragraph removed.',18:'Fit, four states, cells, elasticity label.'}}
+};
+var ORDER={
+ A:['in_eec','in_qc','in_ext','in_arch'],
+ B:['rf_build','rf_eda','rf_trans','rf_its','rf_ind','rf_rob'],
+ C:['s0','s12','s2','s3','s3h','s4','s5'],
+ D:[['g','Shared engine',['solver','estc']],'levers','est_full','se_full'],
+ E:['its_tg','val','cf','cfr','sweep','diagi'],
+ F:['r_its','r_ind','r_est','r_fit','r_val','r_cf','r_text']
+};
+var COLHEAD={A:['Inputs','Confidential and public'],B:['Reduced form','Code/Empirical_Analysis'],C:['Model inputs','Structural steps 0 to 5'],D:['Estimation','Structural_Estimation'],E:['Validation and policy','Structural_Estimation'],F:['Results','in the 31-page paper']};
+var E=[
+ ['in_eec','rf_build'],['in_qc','rf_build'],['rf_build','rf_eda'],['rf_build','rf_trans'],['rf_build','rf_its'],['rf_build','rf_ind'],['rf_build','rf_rob'],
+ ['rf_build','s0'],['rf_build','its_tg'],['in_ext','s12'],['in_ext','s4'],
+ ['s0','s12'],['s12','s2'],['s2','s3'],['s3','s3h'],['s3h','s5'],['s4','est_full'],['s5','est_full'],
+ ['solver','levers'],['estc','levers'],['levers','est_full'],['solver','est_full'],['estc','est_full'],['est_full','se_full'],
+ ['se_full','val'],['its_tg','val'],['se_full','cf'],['se_full','cfr'],['se_full','sweep'],['se_full','diagi'],
+ ['rf_its','r_its'],['rf_rob','r_its'],['rf_ind','r_ind'],['se_full','r_est'],['se_full','r_fit'],['val','r_val'],['cf','r_cf'],['cfr','r_cf'],['sweep','r_cf'],['in_arch','r_cf']
+];
+/* default text for downstream re-runs */
+Object.keys(CARDS).forEach(function(id){var c=CARDS[id];if(!c.reText)return;c.t=c.t||{};(c.aj||[]).forEach(function(n){if(c.t[n]===undefined&&(RE.indexOf(n)>=0||n==='3x'))c.t[n]=c.reText;});});
+
+var PRESETS={thesis:[],short:[1,2,3,4,8,12,18],reest:[1,2,3,4,8,12,18,5,6,7,9,11],all:TOG.slice()};
+function preset(k){TOG.forEach(function(n){on[n]=false;});PRESETS[k].forEach(function(n){on[n]=true;});TIR=15;render();}
+function writeHash(){var a=TOG.filter(function(n){return on[n];});var h='f'+a.join('-')+'_t'+TIR;try{history.replaceState(null,'','#'+h);}catch(e){}}
+function readHash(){var m=/^#f([0-9-]*)_t(10|15)$/.exec(location.hash);if(!m)return false;TOG.forEach(function(n){on[n]=false;});
+  m[1].split('-').forEach(function(x){var n=parseInt(x,10);if(TOG.indexOf(n)>=0)on[n]=true;});TIR=parseInt(m[2],10);return true;}
+
+/* =================== RENDER: list =================== */
+var chlist=document.getElementById('chlist');
+var SCOPE={txt:['TEXT','txt'],tab:['RE-RUN TABLES','tab'],re:['RE-ESTIMATION','re']};
+function rowHtml(n){
+  var c=CH[n],a=on[n],sc=SCOPE[c.scope];
+  if(n===3&&a&&TIR===10)sc=SCOPE.re;
+  var chips=(c.done?'<span class="chip ok">IN SHORT VERSION</span>':'')+'<span class="chip '+sc[1]+'">'+sc[0]+'</span>'+(c.lvl==='A'?'<span class="chip A">LEVEL A</span>':'');
+  var y=n===3?'<div class="ysel">Rate: <label><input type="radio" name="tir" value="15" '+(TIR===15?'checked':'')+'> keep 0.15, fix the text</label><label><input type="radio" name="tir" value="10" '+(TIR===10?'checked':'')+'> switch to 0.10</label></div>':'';
+  return '<div class="chrow'+(a?' on':'')+'" data-n="'+n+'">'+
+   '<div class="chhead"><span class="num'+(RE.indexOf(n)>=0?' n-re':'')+'">'+n+'</span><div class="chtxt"><b>'+c.t+'</b><span class="s">'+c.s+'</span></div>'+
+   '<label class="sw"><input type="checkbox" data-n="'+n+'" '+(a?'checked':'')+' aria-label="Switch fix '+n+'"><i></i></label></div>'+
+   '<div class="chips">'+chips+'</div>'+y+
+   '<details><summary>What this means</summary><dl>'+
+   '<dt>What</dt><dd>'+c.what+'</dd><dt>Why</dt><dd>'+c.why+'</dd><dt>Cost</dt><dd>'+c.cost+'</dd><dt>Re-run</dt><dd>'+c.run+'</dd><dt>Depends</dt><dd>'+c.needs+'</dd></dl></details></div>';
+}
+function autoRow(k,state){
+  return '<div class="chrow locked"><div class="chhead"><span class="num '+(k==='R'?'n-re':'n-new')+'">'+k+'</span><div class="chtxt"><b>'+AUTO[k].t+'</b><span class="s">'+AUTO[k].s+'</span></div><span class="chip '+(state?'ok':'')+'">'+(state?'active':'inactive')+'</span></div></div>';
+}
+function renderList(openN){
+  var h=autoRow('P',true)+autoRow('G',true);
+  GROUPS.forEach(function(g){h+='<div class="grouph">'+g[0]+'</div>';if(g[1].indexOf(5)>=0)h+=autoRow('R',reOn());g[1].forEach(function(n){h+=rowHtml(n);});});
+  chlist.innerHTML=h;
+  (openN||[]).forEach(function(n){var d=chlist.querySelector('.chrow[data-n="'+n+'"] details');if(d)d.open=true;});
+}
+function openRows(){var o=[];chlist.querySelectorAll('details[open]').forEach(function(d){o.push(d.parentNode.getAttribute('data-n'));});return o;}
+chlist.addEventListener('change',function(e){
+  var t=e.target,o=openRows();
+  if(t.type==='checkbox'){on[t.getAttribute('data-n')]=t.checked;render(o);}
+  else if(t.name==='tir'){TIR=parseInt(t.value,10);render(o);}
+});
+
+/* =================== RENDER: status and plan =================== */
+function renderStatus(){
+  var rs=activeRules(on),el=document.getElementById('status');
+  var nOn=TOG.filter(function(n){return on[n];}).length;
+  var bad=rs.filter(function(r){return r.sev!=='note';});
+  var lab={breaks:'Breaks',inc:'Inconsistent',note:'Note'};
+  var h;
+  if(!bad.length){el.className='status okbox';h='<h3>'+(nOn?'This combination holds together.':'Thesis as submitted: no fix selected.')+'</h3>';
+    if(!nOn){el.innerHTML=h+'<span style="font-size:13.5px">Switch fixes on, or start from the short version, to see the pipeline respond.</span>';return;}}
+  else{el.className='status';h='<h3>'+bad.length+' point'+(bad.length>1?'s':'')+' to fix in this combination</h3>';}
+  rs.forEach(function(r){
+    var x=r.xf?r.xf(on):r.x;
+    h+='<div class="msg"><span class="sev '+r.sev+'">'+lab[r.sev]+'</span><div class="body"><b>'+r.t+'</b>'+x+'</div>';
+    if(r.fix)h+='<div class="fix"><button class="btn sm" data-fix="'+r.id+'">Fix</button></div>';
+    h+='</div>';
+  });
+  el.innerHTML=h;
+}
+document.getElementById('status').addEventListener('click',function(e){
+  var b=e.target.closest('[data-fix]');if(!b)return;
+  var r=RULES.filter(function(x){return x.id===b.getAttribute('data-fix');})[0];
+  Object.keys(r.fix).forEach(function(k){on[k]=r.fix[k];});render(openRows());
+});
+var PLANORDER=['s12','s2','s3h','s4','s5','levers','est_full','se_full','rf_its','rf_rob','rf_ind','its_tg','val','cf','cfr','sweep','diagi'];
+function renderPlan(){
+  var el=document.getElementById('plan'),items=[],tot=0;
+  PLANORDER.forEach(function(id){var c=CARDS[id],st=statusOf(c);if(st!=='chg'&&st!=='auto')return;if(id==='levers'&&on[11])return;
+    var mins=c.run||0;if(id==='est_full'&&on[11])mins=1440;if(id==='rf_ind'&&on[13])mins=60;if(id==='rf_its'&&on[13])mins=60;
+    tot+=mins;items.push('<li><code>'+c.kind+'</code> <span class="tm">'+(id==='est_full'&&on[11]?'1 to 2 days':c.runl)+'</span></li>');});
+  var txt=TOG.filter(function(n){return on[n]&&CH[n].scope==='txt';}).length;
+  var h='<h3>What to re-run, in order</h3>';
+  if(!items.length){h+='<p style="margin:4px 0;font-size:13.5px;color:var(--muted)">'+(txt?'Nothing to run. The selected fixes change the text only.':'Nothing selected.')+'</p>';el.innerHTML=h;return;}
+  h+='<ol>'+items.join('')+'</ol>';
+  var hrs=tot/60;h+='<div class="tot">Roughly '+(hrs<1?Math.round(tot)+' minutes':hrs<20?(Math.round(hrs*2)/2)+' hours':Math.round(hrs/24*2)/2+' days')+' of computing on a 6-core laptop'+(txt?', plus text edits':'')+'. Solver and moment code are edited once and need no run of their own.</div>';
+  el.innerHTML=h;
+}
+
+/* =================== RENDER: diagram =================== */
+var diag=document.getElementById('diagram'),svg=document.getElementById('edges'),NS='http://www.w3.org/2000/svg';
+function statusOf(c){
+  if(c.kind==='Input'&&!(c.ed||[]).some(function(n){return act(n);}))return 'input';
+  var ed=(c.ed||[]).filter(function(n){return act(n);}),aj=(c.aj||[]).filter(function(n){return act(n);});
+  if(c.res)return (ed.length||aj.length)?'res':'same';
+  if(ed.length)return 'chg';if(aj.length)return 'auto';return 'same';
+}
+var PILL={chg:['CODE EDITED','p-chg'],auto:['RE-RUN','p-auto'],res:['CHANGES','p-res'],same:['UNCHANGED','p-same']};
+function lab(n){return n==='3x'?'3':n;}
+function cardHtml(c,id){
+  var st=statusOf(c),b='';
+  (c.ed||[]).forEach(function(n){if(act(n))b+='<span class="num">'+lab(n)+'</span>';});
+  (c.aj||[]).forEach(function(n){if(act(n)&&!(c.ed||[]).some(function(m){return lab(m)===lab(n)&&act(m);}))b+='<span class="num o">'+lab(n)+'</span>';});
+  var pill=PILL[st]?'<span class="pill '+PILL[st][1]+'">'+PILL[st][0]+'</span>':'';
+  var cls=st==='input'?'input':'s-'+st;if(c.res)cls+=' result';
+  return '<button type="button" class="card '+cls+(sel===id?' sel':'')+'" id="'+id+'" data-id="'+id+'">'+
+   '<div class="top"><span>'+c.kind+'</span>'+pill+'</div><h3>'+c.name+'</h3><div class="sh">'+c.sh+'</div>'+(b?'<div class="bd">'+b+'</div>':'')+'</button>';
+}
+function renderDiagram(){
+  Object.keys(ORDER).forEach(function(k){
+    var h='<div class="colhead">'+COLHEAD[k][0]+'<span>'+COLHEAD[k][1]+'</span></div>';
+    ORDER[k].forEach(function(it){
+      if(typeof it==='string')h+=cardHtml(CARDS[it],it);
+      else h+='<div class="group"><div class="gtitle">'+it[1]+'</div>'+it[2].map(function(i){return cardHtml(CARDS[i],i);}).join('')+'</div>';
+    });
+    document.getElementById('col'+k).innerHTML=h;
+  });
+}
+var paths=[];
+function rect(el){var r=el.getBoundingClientRect(),d=diag.getBoundingClientRect();return {l:r.left-d.left,r:r.right-d.left,t:r.top-d.top,b:r.bottom-d.top,h:r.height,w:r.width};}
+function draw(){
+  paths.forEach(function(p){p.el.remove();});paths=[];
+  var act2=E.filter(function(e){return document.getElementById(e[0])&&document.getElementById(e[1]);});
+  var outs={},ins={},R={};
+  act2.forEach(function(e){(outs[e[0]]=outs[e[0]]||[]).push(e);(ins[e[1]]=ins[e[1]]||[]).push(e);});
+  act2.forEach(function(e){[e[0],e[1]].forEach(function(id){if(!R[id])R[id]=rect(document.getElementById(id));});});
+  function port(list,id,e,key){list.sort(function(a,b){return R[a[key]].t-R[b[key]].t;});var i=list.indexOf(e),n=list.length,r=R[id];return r.t+r.h*(0.25+0.5*(n===1?0.5:i/(n-1)));}
+  act2.forEach(function(e){
+    var s=R[e[0]],t=R[e[1]],d,sy=port(outs[e[0]],e[0],e,1),ty=port(ins[e[1]],e[1],e,0);
+    if(t.l>s.r-5){var dx=Math.max(16,(t.l-s.r)/2);d='M'+s.r+','+sy+' C'+(s.r+dx)+','+sy+' '+(t.l-dx)+','+ty+' '+(t.l-2)+','+ty;}
+    else{var x=Math.min(s.l,t.l)-4,bx=x-16;d='M'+s.l+','+sy+' C'+bx+','+sy+' '+bx+','+ty+' '+(t.l-2)+','+ty;}
+    var p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('marker-end','url(#ah)');
+    svg.appendChild(p);paths.push({el:p,e:e});
+  });
+  applyHl(sel||hov);
+}
+function applyHl(id){
+  var cards=document.querySelectorAll('.card');
+  if(!id){diag.classList.remove('dim');svg.classList.remove('dim');cards.forEach(function(c){c.classList.remove('hl');});paths.forEach(function(p){p.el.classList.remove('hl');p.el.setAttribute('marker-end','url(#ah)');});return;}
+  diag.classList.add('dim');svg.classList.add('dim');
+  var set={};set[id]=1;
+  paths.forEach(function(p){var o=p.e[0]===id||p.e[1]===id;p.el.classList.toggle('hl',o);p.el.setAttribute('marker-end',o?'url(#ahh)':'url(#ah)');if(o){set[p.e[0]]=1;set[p.e[1]]=1;}});
+  cards.forEach(function(c){c.classList.toggle('hl',!!set[c.id]);});
+}
+var sel=null,hov=null;
+diag.addEventListener('mouseover',function(e){var c=e.target.closest('.card');hov=c?c.id:null;if(!sel)applyHl(hov);});
+diag.addEventListener('mouseleave',function(){hov=null;if(!sel)applyHl(null);});
+diag.addEventListener('click',function(e){var c=e.target.closest('.card');if(c)openCard(c.id);});
+
+/* =================== DRAWER =================== */
+var drawer=document.getElementById('drawer'),dbody=document.getElementById('dbody'),veil=document.getElementById('veil');
+function nameOf(id){var c=CARDS[id];return c?c.name:id;}
+function fixName(n){return n==='3x'?CH[3].t+' (at 0.10)':CH[n].t;}
+function openCard(id){sel=id;renderDrawer();drawer.classList.add('open');veil.classList.add('show');
+  document.querySelectorAll('.card').forEach(function(c){c.classList.toggle('sel',c.id===id);});applyHl(id);
+  try{drawer.focus({preventScroll:true});}catch(e){}}
+function closeDrawer(){sel=null;drawer.classList.remove('open');veil.classList.remove('show');document.querySelectorAll('.card.sel').forEach(function(c){c.classList.remove('sel');});applyHl(hov);}
+function list(a){return '<ul>'+a.map(function(x){return '<li><code>'+x+'</code></li>';}).join('')+'</ul>';}
+function renderDrawer(){
+  if(!sel)return;var c=CARDS[sel],st=statusOf(c);
+  var h='<h2>'+c.name+'</h2><div style="margin:2px 0 8px"><span style="color:var(--muted);font-size:12.5px">'+c.kind+'</span> '+(PILL[st]?'<span class="pill '+PILL[st][1]+'">'+PILL[st][0]+'</span>':'')+'</div>';
+  h+='<p>'+c.what+'</p>';
+  if(c.today)h+='<h4>'+(c.res?'As written today':'How it works today')+'</h4><div class="box today">'+c.today+'</div>';
+  var tt=c.t||{},keys=Object.keys(tt).sort(function(a,b){return (parseInt(a,10)||3.5)-(parseInt(b,10)||3.5);});
+  if(keys.length){
+    h+='<h4>With the selected fixes</h4>';var any=false;
+    keys.forEach(function(k){var n=k==='3x'?'3x':parseInt(k,10);if(act(n)){any=true;var isEd=(c.ed||[]).indexOf(n)>=0;
+      h+='<div class="box '+(c.res?'resb':isEd?'act':'auto')+'"><b>Fix '+lab(n)+(c.res?'':isEd?', code edited':', re-run')+'</b><br>'+tt[k]+'</div>';}});
+    if(!any)h+='<div class="box">No selected fix touches this box. It runs as today.</div>';
+    var offs=keys.filter(function(k){return !act(k==='3x'?'3x':parseInt(k,10));});
+    if(offs.length){h+='<h4>If switched on</h4>';offs.forEach(function(k){var n=k==='3x'?'3x':parseInt(k,10);h+='<div class="box off"><b>Fix '+lab(n)+'</b> ('+fixName(n)+')<br>'+tt[k]+'</div>';});}
+  }else if(c.kind!=='Input'){h+='<h4>With the selected fixes</h4><div class="box">No fix touches this box. It runs as today.</div>';}
+  if(c.runl&&(st==='chg'||st==='auto'))h+='<h4>Run time</h4><p style="margin:0">'+c.runl+'</p>';
+  if(c.files)h+='<h4>Files</h4>'+list(c.files);
+  if(c.reads)h+='<h4>Reads</h4>'+list(c.reads);
+  if(c.writes)h+='<h4>Writes</h4>'+list(c.writes);
+  var from=[],to=[];E.forEach(function(e){if(e[1]===sel)from.push(e[0]);if(e[0]===sel)to.push(e[1]);});
+  function lk(a){return a.length?'<ul>'+a.map(function(i){return '<li><button type="button" class="link" data-go="'+i+'">'+nameOf(i)+'</button></li>';}).join('')+'</ul>':'<p style="color:var(--muted);margin:0">none</p>';}
+  h+='<h4>Comes from</h4>'+lk(from)+'<h4>Feeds into</h4>'+lk(to);
+  dbody.innerHTML=h;
+}
+dbody.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(b)openCard(b.getAttribute('data-go'));});
+document.getElementById('dx').onclick=closeDrawer;veil.onclick=closeDrawer;
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDrawer();});
+
+/* =================== MAIN =================== */
+function render(openN){
+  renderList(openN);renderStatus();renderPlan();renderDiagram();writeHash();
+  if(sel&&!document.getElementById(sel))closeDrawer();else if(sel)renderDrawer();
+  requestAnimationFrame(draw);
+}
+document.querySelectorAll('[data-preset]').forEach(function(b){b.onclick=function(){preset(b.getAttribute('data-preset'));};});
+document.getElementById('bCopy').onclick=function(){
+  var b=this,u=location.href;
+  function ok(){var t=b.textContent;b.textContent='Link copied';setTimeout(function(){b.textContent=t;},1500);}
+  function no(){var t=b.textContent;b.textContent='Copy the address bar';setTimeout(function(){b.textContent=t;},2000);}
+  try{navigator.clipboard.writeText(u).then(ok,no);}catch(e){no();}
+};
+window.addEventListener('resize',function(){requestAnimationFrame(draw);});
+if(window.ResizeObserver){new ResizeObserver(function(){requestAnimationFrame(draw);}).observe(diag);}
+window.addEventListener('hashchange',function(){if(readHash())render();});
+if(!readHash()){PRESETS.short.forEach(function(n){on[n]=true;});}
+render();
+window.addEventListener('load',function(){requestAnimationFrame(draw);});
+})();
+</script>

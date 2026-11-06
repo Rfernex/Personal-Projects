@@ -1,0 +1,47 @@
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper, portrait, margin=1.2cm]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{tabularray}
+\usepackage{siunitx}
+\usepackage{eurosym}
+\begin{document}
+\thispagestyle{empty}
+\begin{table}[H]
+\scriptsize
+\renewcommand{\arraystretch}{0.92}
+  \centering
+  \small
+  \caption{Earnings reported net vs gross, by variable and pluriactivity type}
+  \label{tab:salmee_salsee_net_gross}
+  \par\medskip
+  \begin{tabular}{lcccc}
+    \toprule
+    & \multicolumn{2}{c}{\textit{\texttt{salmee}, Wage only}} & \multicolumn{2}{c}{\textit{\texttt{salsee}, Wage + Wage}} \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+    Reporting & Share & $n$ & Share & $n$ \\
+    (\texttt{typsal} / \texttt{typsec}) & & & & \\
+    \midrule
+    Net & 90.5\% & 107,186 & 95.7\% & 3,400 \\
+    Gross & 9.5\% & 10,485 & 4.3\% & 136 \\
+    NA / other & 0.0\% & 0 & 0.0\% & 0 \\
+    \midrule
+    Total & 100.0\% & 117,671 & 100.0\% & 3,536 \\
+    \bottomrule
+  \end{tabular}
+  \par\medskip
+  \begin{minipage}{0.92\linewidth}
+    \footnotesize
+    \textit{Notes:} First-wave observations (\texttt{rga} = 1), \texttt{acteu} = 1, age $\in[15,65)$, with a valid income value ($>0$ and $<9{,}999{,}998$). Period: 2014-Q2 onward.
+    \texttt{salmee} (primary wage) is coded by \texttt{typsal}; \texttt{salsee} (secondary) by \texttt{typsec}. Code 1 = net of social contributions (grossed up in the pipeline); 2 = already gross; remaining cases missing/not applicable.
+    Shares weighted by \texttt{extridf}; $n$ are raw counts. Both populations from \texttt{indep\_type}.
+  \end{minipage}
+\end{table}
+\end{document}

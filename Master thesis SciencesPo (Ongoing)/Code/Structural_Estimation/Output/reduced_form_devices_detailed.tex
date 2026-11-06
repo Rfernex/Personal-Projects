@@ -1,0 +1,291 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\aW}{a^{W}}\newcommand{\aSE}{a^{SE}}
+\newcommand{\Vt}[1]{\widetilde V^{#1}}\newcommand{\R}{\mathcal{R}}
+\newcommand{\given}{\,\vert\,}
+\theoremstyle{remark}\newtheorem{remark}{Remark}
+\title{\textbf{The four ``reduced-form'' devices, in detail}\\[3pt]
+\large What each one computes, what it embodies, and what identifies it}
+\author{}\date{\today}
+\begin{document}\maketitle\vspace{-1.8em}
+
+\noindent A reduced-form device, here, is an extra parameter introduced to \emph{absorb a specific
+discrepancy} between model and data that a fully structural treatment would explain from primitives but
+that the data cannot identify without an assumption we are unwilling or unable to make. Each device
+below adds one (or two) parameters; for each I give the exact object, how it enters the estimator, the
+statistical or economic quantity it embodies, what identifies it, and what is lost relative to the
+structural ideal. Sections~\ref{sec:logit}, \ref{sec:me}, and \ref{sec:sel} --- the logit scale, the
+hours measurement error, and the selection correction --- are treated at greatest length, as these are
+the ones whose interpretation most needs pinning down.
+
+% =====================================================================
+\section{Choice-consistent imputation (point 4)}\label{sec:cc}
+
+\paragraph{The object.} Each worker $i$ is observed in one occupational state $j_i$ but her counterfactual
+abilities are not observed. The pipeline draws the missing dimension --- for a wage worker, the
+entrepreneurial ability $\aSE$ --- from the conditional law implied by the bivariate lognormal,
+\begin{equation}
+\aSE_{ir}\ \sim\ \varphi\big(\cdot\given\aW_i\big)=\mathcal N\!\Big(\mu^k_{SE}+\delta_{sel}+\varrho\tfrac{\sigma_{SE}}{\sigma_W}(\log\aW_i-\mu^k_W),\ \sigma_{SE}^2(1-\varrho^2)\Big),\quad r=1,\dots,R.
+\label{eq:prior}
+\end{equation}
+This conditional law uses the wage but \emph{not} the observed choice. The choice is informative: a worker
+who chose $W$ over $SE$ reveals that her $\aSE$ is low. The device replaces the implicit uniform weighting
+of the $R$ draws by the \emph{posterior} weighting given $(\aW_i,j_i)$.
+
+\paragraph{Derivation (Bayes, tempered).} By Bayes' rule the posterior of the latent ability given the wage
+\emph{and} the observed choice is
+\[
+p\big(\aSE\given\aW_i,\,j_i\big)\ \propto\ \underbrace{P\big(j_i\given\aW_i,\aSE,\theta\big)}_{\text{choice likelihood }L_{i}(\aSE)}\ \cdot\ \underbrace{\varphi\big(\aSE\given\aW_i\big)}_{\text{prior}},
+\]
+where the likelihood $L_i(\aSE)=\exp(\Vt{j_i}/\lambda_L)/\sum_k\exp(\Vt{k}/\lambda_L)$ is exactly the model's
+logit probability of the observed state evaluated at that ability. Because the $R$ draws \eqref{eq:prior}
+are sampled from the prior, the posterior is approximated by \emph{self-normalised importance sampling}:
+the draw weights are the likelihood, normalised within worker. I temper the likelihood by an exponent
+$\lambda\in[0,1]$:
+\begin{equation}
+\boxed{\ \omega_{ir}=\frac{L_i(\aSE_{ir})^{\lambda}}{\sum_{s=1}^{R}L_i(\aSE_{is})^{\lambda}}\ },\qquad
+L_i(\aSE_{ir})=P\big(j_i\given\aW_i,\aSE_{ir},\theta\big).
+\label{eq:ccweights}
+\end{equation}
+At $\lambda=1$ this is the exact (importance-sampling) posterior; at $\lambda=0$ it is the uniform prior
+weighting $1/R$; intermediate $\lambda$ is a \emph{fractional} or \emph{tempered} posterior in the sense of
+Bissiri, Holmes \& Walker (2016) and Gr\"unwald \& van Ommen (2017), which down-weights the likelihood when
+one does not fully trust the model that generated it.
+
+\paragraph{How it enters the estimator.} Every moment that averages over a worker's draws uses
+$\omega_{ir}$ in place of $1/R$. For instance the model's solo-$SE$ share and a typical conditional moment
+become
+\[
+\widehat s_{SE}=\frac{\sum_i e_i\sum_r \omega_{ir}\,P_{i,SE,r}}{\sum_i e_i},\qquad
+\widehat{\E}[\log h\given SE]=\frac{\sum_{i\in SE}e_i\sum_r \omega_{ir}\,\log h^{*}_{ir}}{\sum_{i\in SE}e_i\sum_r\omega_{ir}},
+\]
+with $e_i$ the survey weight. The weights are recomputed at every trial $\theta$, so the imputed-ability
+distribution is always consistent with the current parameters.
+
+\paragraph{What it embodies and what is lost.} It embodies the model-consistent posterior belief about a
+worker's latent ability, using \emph{all} that is observed about her (wage and choice), rather than the
+wage alone. The tempering $\lambda$ embodies the degree of trust in the model's choice probabilities as a
+likelihood: $\lambda=1$ treats the model as correctly specified; $\lambda<1$ hedges. It is \emph{soft}, not
+an accept--reject rule: a worker who chose $W$ despite a high-$\aSE$ draw (by taste-shock noise) retains
+weight $L_i(\aSE_{ir})^\lambda>0$ on that draw, so the device does not classify her deterministically to her
+observed type. The cost is that the predicted shares now depend on the observed choices through
+\eqref{eq:ccweights}, so the share moments are partly self-fitting and the identification of the preference
+levels leans more on the conditional (hours, sector) moments; and the validity of $L_i$ as a likelihood
+rests on the model being approximately correctly specified, which the tempering only partly insures
+against.
+
+% =====================================================================
+\section{The logit scale $\lambda_L$ (point 5)}\label{sec:logit}
+
+\paragraph{The object and its derivation.} Observed choices are the systematic indirect utilities plus
+idiosyncratic taste shocks, $U^j_i=\Vt{j}_i+\varepsilon^j_i$, with $\varepsilon^j_i$ i.i.d.\ across states
+from a Type-I extreme-value (Gumbel) distribution of \emph{scale} $\lambda_L$ and location zero. The
+density and CDF are $f(\varepsilon)=\tfrac{1}{\lambda_L}e^{-\varepsilon/\lambda_L}\exp(-e^{-\varepsilon/\lambda_L})$
+and $F(\varepsilon)=\exp(-e^{-\varepsilon/\lambda_L})$. Integrating the argmax condition over the shocks gives
+the closed form
+\begin{equation}
+P_{ij}=\Pr\!\Big(\Vt{j}_i+\varepsilon^j_i\ge \Vt{k}_i+\varepsilon^k_i\ \forall k\Big)
+=\frac{\exp(\Vt{j}_i/\lambda_L)}{\sum_{k\in\mathcal J}\exp(\Vt{k}_i/\lambda_L)} .
+\label{eq:logit}
+\end{equation}
+The standard deviation of each taste shock is $\mathrm{sd}(\varepsilon^j_i)=\lambda_L\,\pi/\sqrt6$, so
+$\lambda_L$ is, up to the constant $\pi/\sqrt6$, the dispersion of unobserved tastes. Equivalently,
+\eqref{eq:logit} measures systematic utility \emph{in units of the taste-shock scale}: it is the ratio
+$\Vt{j}_i/\lambda_L$, not $\Vt{j}_i$ itself, that drives choices.
+
+\paragraph{What it embodies.} $\lambda_L$ is the inverse sharpness of choice. As $\lambda_L\to0$ the logit
+collapses to the deterministic $\arg\max$ (probabilities $0$ or $1$); as $\lambda_L\to\infty$ it approaches
+the uniform distribution ($1/|\mathcal J|$ on each state). It is a reduced-form stand-in for unobserved
+heterogeneity in tastes: if true utility were $\Vt{j}_i+\xi^j_i$ with $\xi$ a worker-state taste component
+of non-trivial variance, the logit scale absorbs $\mathrm{var}(\xi)$ into the error scale. It does not say
+\emph{which} preferences are heterogeneous --- it lumps unmodelled taste variation, optimisation error and
+specification error into a single scalar.
+
+\paragraph{What identifies it --- and the subtlety that matters.} The shares depend only on the ratios
+$\Vt{j}_i/\lambda_L$. Hence $\lambda_L$ and the \emph{cardinal scale} of $\Vt{}$ are not separately
+identified from shares alone: multiplying $(\,u(c),\ \chi\cdot\text{disutility},\ \gamma_{MH},\ S,\dots)$
+and $\lambda_L$ by a common factor leaves every share unchanged. What breaks this collinearity is that the
+cardinal scale of $\Vt{}$ is fixed \emph{outside} the share moments:
+\begin{itemize}[nosep,leftmargin=1.4em]
+\item the curvature and units of $u(c)=c^{1-\sigma}/(1-\sigma)$ are fixed by the calibrated $\sigma$ and by
+$c$ being measured in euros;
+\item the disutility scale $\chi$ is fixed by \emph{hours-matching} --- the intensive-margin first-order
+condition $w_1^{1-\sigma}h^{-\sigma}=\chi T^{-(1+\eta_{w1})}h^{\eta_{w1}}$ evaluated at the median worker's
+observed hours --- which \emph{does not involve $\lambda_L$} (hours are chosen within a state, the logit
+operates across states).
+\end{itemize}
+With the cardinal scale of $\Vt{}$ thus pinned by the intensive margin and the calibration, $\lambda_L$ is
+identified by the \emph{extensive margin}: by how concentrated the observed shares are relative to the
+spread of systematic utilities the structural parameters imply. Concretely, the entropy of the predicted
+share vector is monotone in $\lambda_L$, so the observed share entropy pins it. \textbf{The honest caveat is
+therefore conditional}: $\lambda_L$ is identified \emph{given} the externally calibrated $\sigma$ and $\chi$;
+were either mis-calibrated, $\lambda_L$ would silently absorb the error, since only $\Vt{}/\lambda_L$ enters
+the shares. This is why the credibility of the $\chi$ calibration (point 2, which you accepted as standard)
+is a precondition for reading $\lambda_L$ structurally.
+
+\paragraph{The cost.} A larger $\lambda_L$ ($\hat\lambda_L\approx2.1$, i.e.\ taste-shock SD $\approx 2.7$
+utils) attributes more of the cross-sectional dispersion of choices to taste noise and correspondingly
+less to the systematic utilities. The shares improve, but the structural content of any single choice
+probability weakens: the model explains the \emph{distribution} of choices well while explaining a given
+individual's choice less tightly. Because $\lambda_L$ rescales all utilities by a common factor, it does
+\emph{not} alter the sign of any comparative static (the reform still raises $\Vt{SE},\Vt{WSE}$ only), so
+the policy experiment is unaffected in direction, only in the magnitude of the implied flows.
+
+% =====================================================================
+\section{Measurement error in hours (point 6)}\label{sec:me}
+
+\paragraph{The object.} Two of the eleven moments are cross-sectional variances of log hours: of secondary
+hours among constrained dual wage holders ($m_4$) and of entrepreneurial hours among solo entrepreneurs
+($m_5$). The data values are large ($\approx0.8$ and $\approx0.28$); the model's structural counterparts are
+small ($\approx0.02$), because in a frictionless static model optimal hours are a near-deterministic
+function of ability. The device assumes the discrepancy is classical measurement error in self-reported
+hours and adds its variance to the model moment.
+
+\paragraph{Decomposition and computation.} Write observed log hours as truth plus classical error,
+\[
+\log h^{\text{obs}}_i=\log h^{\text{true}}_i+\nu_i,\qquad \nu_i\perp \log h^{\text{true}}_i,\quad \E[\nu_i]=0,\quad \Var(\nu_i)=\sigma^2_{me}.
+\]
+Then $\Var(\log h^{\text{obs}})=\Var(\log h^{\text{true}})+\sigma^2_{me}$. The data moment is the
+left-hand side; the model produces $\Var_{\text{model}}(\log h^{*};\theta)$, the dispersion of optimal
+hours generated by the cross-sectional dispersion of ability. The model counterpart of the moment is
+therefore
+\begin{equation}
+m^{\text{model}}_5(\theta,\sigma^2_{me,1})=\Var_{\text{model}}(\log h^{*}_{SE};\theta)+\sigma^2_{me,1},\qquad
+m^{\text{model}}_4(\theta,\sigma^2_{me,2})=\Var_{\text{model}}(\log h^{*}_{w2};\theta)+\sigma^2_{me,2},
+\label{eq:me}
+\end{equation}
+with $\sigma^2_{me,1},\sigma^2_{me,2}\ge0$ estimated jointly with $\theta$. Computationally this is a single
+additive term in two of the eleven model moments; nothing else in the solver changes.
+
+\paragraph{What it embodies, and the identification it implies.} It embodies the assumption that the gap
+between the data's hours dispersion and the model's is mean-zero, independent reporting noise --- not
+unmodelled \emph{structural} heterogeneity (e.g.\ heterogeneous preferences or constraints that would make
+true hours genuinely more dispersed). This is the crucial assumption, because the two are observationally
+similar in a single variance moment. The relevant subtlety is the joint identification of the curvature
+$\eta$ and the noise $\sigma^2_{me}$. The structural dispersion depends on $\eta$: linearising the
+entrepreneurial FOC around a representative worker, the elasticity of optimal hours to ability is
+\[
+\frac{\partial \log h^{*}_{se}}{\partial \log\mu_y}\approx\frac{1-\sigma}{\eta_{se}+\sigma},\qquad\text{so}\qquad
+\Var_{\text{model}}(\log h^{*}_{se})\approx\Big(\tfrac{1-\sigma}{\eta_{se}+\sigma}\Big)^2\Var(\log\mu_y).
+\]
+A single variance moment cannot separate $\eta_{se}$ from $\sigma^2_{me,1}$ in \eqref{eq:me}; they trade
+off one-for-one. What separates them is that $\eta_{se}$ \emph{also} governs the \emph{level} moments ---
+the mean log hours of micro and r\'eel entrepreneurs ($m_6,m_7$), which pin $\eta_{se}$ jointly with the
+fixed costs $S_L,S_H$ --- so $\eta_{se}$ is identified there and $\sigma^2_{me,1}$ absorbs the residual
+variance. \textbf{The honest caveat}: this places more of the burden of identifying $\eta_{se}$ on the
+level moments; where those are weak, $\eta_{se}$ and $\sigma^2_{me}$ are only weakly separated. Mitigating
+this, the variance moments carry large bootstrap sampling variance (they are second moments on the small
+$SE$ and constrained-$WW$ cells) and are correspondingly \emph{down-weighted} in the diagonal GMM weight,
+so the device changes the headline objective little --- it mainly prevents two badly-fitting moments from
+contaminating the others, at the cost of one assumption per moment.
+
+\begin{remark}[Why not let the model generate the dispersion?]
+Genuine hours dispersion would require either preference heterogeneity (random coefficients on $\eta$ or
+$\gamma$) or heterogeneous constraints. Both are feasible but expensive: random coefficients multiply the
+inner integral, and the panel cannot identify a rich constraint distribution. The measurement-error device
+is the parsimonious alternative, and is the standard treatment of self-reported survey hours, whose
+reporting error is well documented to be large.
+\end{remark}
+
+% =====================================================================
+\section{The selection correction $\delta_{sel}$ (point 7)}\label{sec:sel}
+
+\paragraph{The problem, structurally.} The cell mean of log entrepreneurial ability $\mu^k_{SE}$ is
+estimated on \emph{observed} entrepreneurs. But entrepreneurs are a selected sample: a worker enters $SE$
+only if it dominates her alternatives, which is more likely when her $\aSE$ is high. Writing
+$\log\aSE_i=\mu^k_{SE}+u_i$ with $u_i\sim\mathcal N(0,\sigma_{SE}^2)$ and letting $s^*_i$ be the latent
+index of selection into $SE$ (increasing in $u_i$), the observed mean is
+\[
+\E\big[\log\aSE_i\given \text{chose }SE\big]=\mu^k_{SE}+\E[u_i\given s^*_i>0]=\mu^k_{SE}+\rho_{u,s}\,\sigma_{SE}\,\lambda(z_i),
+\]
+where $\lambda(z_i)=\phi(z_i)/\Phi(z_i)$ is the inverse Mills ratio and $z_i$ the standardised selection
+index. The selection term $\rho_{u,s}\sigma_{SE}\lambda(z_i)>0$ is what biases the observed mean
+\emph{upward}, and a Heckman/Roy correction would estimate it by modelling the selection equation --- which
+requires a variable shifting selection but not ability (an exclusion restriction). The short EEC panel
+offers none that survives scrutiny.
+
+\paragraph{The reduced-form approximation.} Absent an exclusion restriction, I replace the heterogeneous
+selection term $\rho_{u,s}\sigma_{SE}\lambda(z_i)$ by a single constant and correct the assigned ability by
+a uniform downward shift,
+\begin{equation}
+\log\aSE_i\ \longmapsto\ \log\aSE_i+\delta_{sel},\qquad \delta_{sel}\le0,
+\label{eq:dsel}
+\end{equation}
+estimated jointly with $\theta$. This is the constant (zeroth-order) approximation to the selection bias:
+it captures the \emph{average} inflation $\E[\rho_{u,s}\sigma_{SE}\lambda(z_i)]$ but not its variation
+across types $z_i$. The shift propagates through every object that uses $\aSE$: with $\mu_y=\exp(\log\aSE+\tfrac12\sigma_y^2)$,
+the effective returns scale as $\R^{m},\R^{r}\propto\mu_y^{1-\sigma}\propto e^{(1-\sigma)\delta_{sel}}$, the
+Gauss--Hermite revenue nodes scale by $e^{\delta_{sel}}$, the regulatory cap $\bar m=M/\mu_y$ by
+$e^{-\delta_{sel}}$, and the earnings moment uses $\log\aSE+\delta_{sel}$.
+
+\paragraph{What identifies it.} $\delta_{sel}$ is targeted by the mean of log entrepreneurial earnings among
+solo entrepreneurs ($m_{11}$). The data value is the \emph{selected} mean in the population; the model value
+is the \emph{model-selected} mean, $m^{\text{model}}_{11}=\sum_i e_i P_{i,SE}(\log\aSE_i+\delta_{sel})/\sum_i e_i P_{i,SE}$.
+Because the model over-predicted this moment (the assigned ability was too high), $\delta_{sel}$ is driven
+negative until the model's selected mean matches the data's; the estimate $\hat\delta_{sel}\approx-0.28$ is
+modest, far from the floor it hit in the unrevised model, which is itself reassuring --- it says the residual
+ability inflation, once the other devices are in place, is small.
+
+\paragraph{What it embodies, and what is lost.} It embodies the maintained assumption that the selection
+bias in $\mu^k_{SE}$ is a \emph{level} shift common to all cells and ability levels, rather than the
+$z_i$-dependent term a structural Roy model would deliver. What is lost is the heterogeneity of the
+correction: where selection is strong (cells with few, highly-selected entrepreneurs) the true bias exceeds
+the uniform $\delta_{sel}$, and where it is weak the reverse; the uniform shift over-corrects the former and
+under-corrects the latter. It also conflates genuine selection inflation with any other uniform
+mis-calibration of the entrepreneurial-ability level (for example a level error in the bracket-midpoint
+construction of revenue). It is, in short, the tractable price of not having an instrument; it removes the
+first-order bias and leaves the second-order (cross-cell) pattern uncorrected.
+
+% =====================================================================
+\section{Restoring unemployment $U$ (point 8)}\label{sec:U}
+
+\paragraph{The object.} A fifth state $U$ with a homogeneous value $\Vt{U}_i=\bar u_U$ enters the logit,
+$P_{iU}=\exp(\bar u_U/\lambda_L)/\sum_{k\in\mathcal J}\exp(\Vt{k}_i/\lambda_L)$.
+
+\paragraph{Computation and the IIA invariance.} Because the estimation sample is employed-only, the moments
+compare the model's \emph{employment-conditional} probabilities to the data. By the logit's IIA property,
+\[
+\frac{P_{ij}}{1-P_{iU}}=\frac{\exp(\Vt{j}_i/\lambda_L)}{\sum_{k\in\{W,WW,WSE,SE\}}\exp(\Vt{k}_i/\lambda_L)},
+\]
+which is \emph{exactly} the four-state probability and is \emph{independent of $\bar u_U$}. Hence adding $U$
+changes none of the eleven employed moments (verified numerically to machine precision). I calibrate
+$\bar u_U$ by bisection so that the model's non-employment share matches an external target,
+$\sum_i e_i P_{iU}(\bar u_U)/\sum_i e_i=U^{\text{target}}\approx0.09$.
+
+\paragraph{What it embodies, and the cost.} It embodies a homogeneous reservation value of non-employment.
+Its purpose is dynamic, not static: by the IIA invariance it adds nothing to the within-employment fit and
+everything to the \emph{reform entry margin}, since a rise in $M$ raises $\Vt{SE},\Vt{WSE}$ and so draws
+marginal workers from $U$ into entrepreneurship --- the new-entrant channel that the data attribute the
+post-reform micro-entrepreneurship surge to. The cost is twofold: $\bar u_U$ is \emph{not disciplined by the
+static moments} (only by the external target), so it is the least data-driven of the parameters; and its
+homogeneity abstracts from heterogeneity in reservation values, which in reality vary with the wage, so the
+composition of the entry flow it generates is only a first approximation.
+
+% =====================================================================
+\section*{Summary}
+\begin{center}\footnotesize
+\begin{tabular}{p{2.5cm}p{1.7cm}p{3.4cm}p{3.4cm}p{2.7cm}}\toprule
+Device & Parameter(s) & Absorbs & Proxies (structural ideal) & Identified by\\\midrule
+choice-consistent imputation & $\lambda$ (fixed) & wage-only imputation ignoring the choice & posterior $\aSE\given(\aW,\text{choice})$ & --- (Bayes, given $\theta$)\\
+logit scale & $\lambda_L$ & dispersion of choices unexplained by $\Vt{}$ & unobserved taste heterogeneity & share entropy, given cardinal scale ($\sigma,\chi$)\\
+hours meas.\ error & $\sigma^2_{me,1},\sigma^2_{me,2}$ & excess hours dispersion & reporting error vs.\ true heterogeneity & residual of var.\ moments, given $\eta$ from level moments\\
+selection correction & $\delta_{sel}$ & upward bias of $\mu^k_{SE}$ & Roy/Heckman selection term $\rho_{u,s}\sigma_{SE}\lambda(z_i)$ & mean log $SE$ earnings ($m_{11}$)\\
+restore $U$ & $\bar u_U$ & absence of an entry margin & heterogeneous reservation values & external non-employment share (IIA: not static)\\
+\bottomrule
+\end{tabular}\end{center}
+\noindent Each device removes a \emph{first-order} discrepancy at the price of one maintained assumption.
+The three you flagged are the ones whose assumption is least innocuous: the logit scale is sound \emph{given}
+the calibrated cardinal scale; the hours measurement error is sound \emph{if} the excess dispersion is
+reporting noise rather than structural heterogeneity; and the selection correction removes the average but
+not the cross-cell pattern of selection bias. None requires data the model does not have, and each can be
+stress-tested --- by re-estimating with $\lambda_L$ fixed, with the variance moments dropped rather than
+error-corrected, and with $\delta_{sel}$ replaced by a cell-specific correction where cell sizes allow.
+\end{document}

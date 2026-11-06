@@ -1,0 +1,336 @@
+{
+  "config": "check",
+  "runtime_hours": 0.016326,
+  "external_calibration": {
+    "a": 2.8871e-09,
+    "eta_w_1": 2.3303,
+    "w_1_P50": 12.7043,
+    "h_med_P50": 1872,
+    "a_in_expected_range": true
+  },
+  "theta_hat": {
+    "gamma": 1.1,
+    "gamma_MH": 0.5,
+    "phi": 0.55,
+    "eta_w_2": 2.525,
+    "eta_se": 2,
+    "S_L": 165,
+    "S_H": 325,
+    "tau": 0.5,
+    "delta_SE": -0.5
+  },
+  "standard_errors": {
+    "sandwich": {
+      "gamma": 0.00101,
+      "gamma_MH": 0.000378,
+      "phi": 0.000422,
+      "eta_w_2": 0.000033,
+      "eta_se": 0.000127,
+      "S_L": 0.00003,
+      "S_H": 0.00002,
+      "tau": 0.000045,
+      "delta_SE": 4e-06
+    },
+    "bootstrap": {
+      "gamma": null,
+      "gamma_MH": null,
+      "phi": null,
+      "eta_w_2": null,
+      "eta_se": null,
+      "S_L": null,
+      "S_H": null,
+      "tau": null,
+      "delta_SE": null
+    },
+    "pseudo_inverse_used": true,
+    "GtWG_rcond": 9.501182e-22
+  },
+  "J_test": {
+    "J_stat": 21674571758853.988,
+    "p_value": 0,
+    "df": 2
+  },
+  "roy_selection": {
+    "delta_SE": -0.5,
+    "delta_SE_se": 3.664728e-06,
+    "delta_SE_bounds": [-2, 0.5],
+    "median_ESS": 1.919492,
+    "R_draws": 25,
+    "post_run_P_SE_observed_W": 0.000014,
+    "post_run_P_SE_observed_SE": 1.957906e-07,
+    "note": "Piece1 delta_SE shifts log a^SE; Piece2 reweights conditional moments by P(observed state); shares m1-m3 unreweighted"
+  },
+  "moment_residuals": [
+    {
+      "moment_id": 1,
+      "label": "solo SE share",
+      "data": 0.083777,
+      "model": 0.290424,
+      "residual": -0.206647,
+      "sandwich_se": 0.001366,
+      "ci_lo": -0.209324,
+      "ci_hi": -0.203971,
+      "exceeds_2se": true
+    },
+    {
+      "moment_id": 2,
+      "label": "dual share",
+      "data": 0.026307,
+      "model": 0.48262,
+      "residual": -0.456313,
+      "sandwich_se": 0.000687,
+      "ci_lo": -0.45766,
+      "ci_hi": -0.454966,
+      "exceeds_2se": true
+    },
+    {
+      "moment_id": 3,
+      "label": "WSE within dual",
+      "data": 0.161006,
+      "model": 0.846593,
+      "residual": -0.685587,
+      "sandwich_se": 0.011205,
+      "ci_lo": -0.707548,
+      "ci_hi": -0.663625,
+      "exceeds_2se": true
+    },
+    {
+      "moment_id": 4,
+      "label": "var log h_sec (cons WW)",
+      "data": 0.809317,
+      "model": 0.000383,
+      "residual": 0.808934,
+      "sandwich_se": 0.07028,
+      "ci_lo": 0.671185,
+      "ci_hi": 0.946683,
+      "exceeds_2se": true
+    },
+    {
+      "moment_id": 5,
+      "label": "var log h (SE)",
+      "data": 0.277155,
+      "model": 0.029875,
+      "residual": 0.24728,
+      "sandwich_se": 0.014736,
+      "ci_lo": 0.218397,
+      "ci_hi": 0.276163,
+      "exceeds_2se": true
+    },
+    {
+      "moment_id": 6,
+      "label": "mean log h micro",
+      "data": 7.261128,
+      "model": 7.133617,
+      "residual": 0.127511,
+      "sandwich_se": 0.024134,
+      "ci_lo": 0.080209,
+      "ci_hi": 0.174813,
+      "exceeds_2se": true
+    },
+    {
+      "moment_id": 7,
+      "label": "mean log h reel",
+      "data": 7.78601,
+      "model": 6.99591,
+      "residual": 0.790101,
+      "sandwich_se": 0.007062,
+      "ci_lo": 0.77626,
+      "ci_hi": 0.803942,
+      "exceeds_2se": true
+    },
+    {
+      "moment_id": 8,
+      "label": "micro share sec1",
+      "data": 0.232577,
+      "model": 0.351424,
+      "residual": -0.118846,
+      "sandwich_se": 0.01516,
+      "ci_lo": -0.148561,
+      "ci_hi": -0.089132,
+      "exceeds_2se": true
+    },
+    {
+      "moment_id": 9,
+      "label": "micro share sec2",
+      "data": 0.256107,
+      "model": 0.307112,
+      "residual": -0.051005,
+      "sandwich_se": 0.008281,
+      "ci_lo": -0.067236,
+      "ci_hi": -0.034775,
+      "exceeds_2se": true
+    },
+    {
+      "moment_id": 10,
+      "label": "micro share sec3",
+      "data": 0.223538,
+      "model": 0.937265,
+      "residual": -0.713727,
+      "sandwich_se": 0.010176,
+      "ci_lo": -0.733671,
+      "ci_hi": -0.693782,
+      "exceeds_2se": true
+    },
+    {
+      "moment_id": 11,
+      "label": "mean log y_SE (obs SE)",
+      "data": 1.930915,
+      "model": 1.646305,
+      "residual": 0.284611,
+      "sandwich_se": 0.018752,
+      "ci_lo": 0.247857,
+      "ci_hi": 0.321364,
+      "exceeds_2se": true
+    }
+  ],
+  "poorly_fit_moments": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "sensitivity_matrix": [
+    [-0.00702, 0.002649, 0.001228, 0.013492, -0.049896, -7e-06, -7e-06, 0.006693, 0.017945],
+    [-0.016491, -0.047767, -0.044176, -0.06693, -0.420507, -0.000133, -0.000682, 0.050439, 0.083046],
+    [-0.012753, 0.017176, -0.020315, 0.313586, -0.208405, -0.000066, -0.000223, 0.029894, 0.053755],
+    [-0, -0.003302, 0, -0.030713, 0, -0, 0, -0, 0],
+    [0.005593, 0, -0, 0, 0.026805, -0.00002, 0.000054, 0.00513, -0.00412],
+    [-0.358346, 0, 0, 0, -2.860299, -0.000563, -0, 0.078836, 0.089645],
+    [-0.406159, -0, 0, -0, -3.241671, -0, -0.000635, 0, 0.134032],
+    [0, 0, 0, -0, 0, 0, 0, -0, -0],
+    [0, 0, -0, 0, -0, -0, -0, -0, 0],
+    [0, -0, 0, 0, -0, 0, 0, 0, -0],
+    [-0.001042, 0.006025, 0.006966, -0.002706, 0.013448, 4e-06, 2e-06, -0.000176, 0.995062]
+  ],
+  "weakly_identified_parameters": [
+    "S_L",
+    "S_H"
+  ],
+  "corner_ww_share": 0.59232,
+  "corner_ww_by_cell": [
+    {
+      "cell": "35-44|low|F",
+      "corner_share": 0.84,
+      "n": 175
+    },
+    {
+      "cell": "55-64|mid|F",
+      "corner_share": 0.811429,
+      "n": 350
+    },
+    {
+      "cell": "45-54|high|M",
+      "corner_share": 0.8,
+      "n": 600
+    },
+    {
+      "cell": "55-64|high|M",
+      "corner_share": 0.749091,
+      "n": 275
+    },
+    {
+      "cell": "55-64|low|M",
+      "corner_share": 0.702857,
+      "n": 175
+    },
+    {
+      "cell": "35-44|high|F",
+      "corner_share": 0.692,
+      "n": 750
+    },
+    {
+      "cell": "55-64|mid|M",
+      "corner_share": 0.690435,
+      "n": 575
+    },
+    {
+      "cell": "45-54|high|F",
+      "corner_share": 0.677333,
+      "n": 375
+    },
+    {
+      "cell": "55-64|low|F",
+      "corner_share": 0.675789,
+      "n": 475
+    },
+    {
+      "cell": "45-54|low|M",
+      "corner_share": 0.663333,
+      "n": 300
+    },
+    {
+      "cell": "45-54|low|F",
+      "corner_share": 0.628571,
+      "n": 350
+    },
+    {
+      "cell": "45-54|mid|F",
+      "corner_share": 0.608421,
+      "n": 950
+    },
+    {
+      "cell": "55-64|high|F",
+      "corner_share": 0.592,
+      "n": 125
+    },
+    {
+      "cell": "35-44|mid|M",
+      "corner_share": 0.584516,
+      "n": 775
+    },
+    {
+      "cell": "15-34|high|M",
+      "corner_share": 0.565,
+      "n": 800
+    },
+    {
+      "cell": "35-44|high|M",
+      "corner_share": 0.5456,
+      "n": 625
+    },
+    {
+      "cell": "15-34|high|F",
+      "corner_share": 0.537647,
+      "n": 850
+    },
+    {
+      "cell": "15-34|low_mid|M",
+      "corner_share": 0.532414,
+      "n": 1450
+    },
+    {
+      "cell": "45-54|mid|M",
+      "corner_share": 0.502857,
+      "n": 875
+    },
+    {
+      "cell": "35-44|low|M",
+      "corner_share": 0.5,
+      "n": 200
+    },
+    {
+      "cell": "15-34|low_mid|F",
+      "corner_share": 0.416,
+      "n": 1125
+    },
+    {
+      "cell": "35-44|mid|F",
+      "corner_share": 0.366154,
+      "n": 325
+    }
+  ],
+  "checkpoints": [
+    "(e) HALT: corner WW share 59.2% > 10% (something is wrong)",
+    "(f) weakly identified fixed cost(s): S_L, S_H",
+    "(SE) G'WG singular -> sandwich SEs via pseudo-inverse; unreliable for weakly-identified params",
+    "(3a) stage-1 best obj=4.96e+05 not < 1.0 (identity SSQ=2.69 vs prev ~5.1)",
+    "(b) WARNING median ESS=1.9 < 5 at theta_hat: importance reweighting starving; conditional moments noisy (raise R)"
+  ]
+}

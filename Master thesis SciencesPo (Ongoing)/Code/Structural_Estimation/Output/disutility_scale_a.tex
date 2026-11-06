@@ -1,0 +1,174 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black}
+\newcommand{\hobs}{\bar h}
+\newcommand{\wbar}{\bar w}
+\newcommand{\cbar}{\bar c}
+
+\title{\textbf{The disutility scale $a$: what it is pinned to,\\ the $(1+\eta)/(1-\sigma)$ prefactor, and what to fix}}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+\vspace{-2.2em}
+
+\begin{abstract}\noindent
+The scalar $a$ multiplies the hours-disutility and has to be set externally. There are two
+natural ways to pin it: (i) make the median worker's \emph{optimal} hours equal her
+\emph{observed} hours (her own first-order condition), or (ii) make the median worker
+\emph{indifferent} at her observed hours, i.e.\ $V^W=0$. The two differ by a single constant,
+the ``prefactor'' $(1+\eta)/(1-\sigma)$. The code currently uses (ii); this note shows the
+algebra, that (ii) is an artefact of the discarded 5-state model (where $V^U=0$ gave the zero a
+meaning), that it makes the median worker want to supply only $846$ of her observed $1872$
+annual hours, and that the grounded choice is (i). It closes with the concrete fix.
+\end{abstract}
+
+\section{The worker's program and her FOC}
+
+A wage-only worker chooses hours $h$ to solve
+\[
+\max_{h}\ \; u(c)-\psi(h),\qquad
+c=w\,h,\quad
+u(c)=\frac{c^{1-\sigma}}{1-\sigma},\quad
+\psi(h)=a\,\frac{h^{1+\eta}}{1+\eta},
+\]
+where $\sigma$ is risk aversion, $\eta\equiv\eta_{w1}$ the hours-disutility curvature, and $a>0$
+the scale we must set. The first-order condition equates the marginal utility of the income from
+an extra hour to the marginal disutility of that hour:
+\begin{equation}
+\underbrace{w\,c^{-\sigma}}_{\text{MU of an hour's income}}
+=\underbrace{a\,h^{\eta}}_{\text{MD of an hour}}
+\quad\Longleftrightarrow\quad
+w^{1-\sigma}h^{-\sigma}=a\,h^{\eta}.
+\label{eq:foc}
+\end{equation}
+Solving \eqref{eq:foc} for the optimal hours,
+\begin{equation}
+h^\star(a)=\Big(\tfrac{w^{1-\sigma}}{a}\Big)^{\!1/(\sigma+\eta)} .
+\label{eq:hstar}
+\end{equation}
+\textbf{This is the ``program solved by the worker.''} Nothing here pins $V^W$ to any value;
+$V^W$ is simply the resulting indirect utility. The only thing left undetermined is the level of
+$a$, which sets \emph{how many} hours the worker chooses.
+
+\section{Two ways to pin $a$}
+
+\paragraph{(i) Hours-matching (the worker's own FOC).}
+Choose $a$ so that the median worker's \emph{optimal} hours equal her \emph{observed} hours
+$\hobs$. Set $h^\star=\hobs$ in \eqref{eq:foc}:
+\begin{equation}
+\boxed{\,a_{\text{FOC}}=w^{1-\sigma}\,\hobs^{-\sigma-\eta}
+=\frac{(\wbar\hobs)^{1-\sigma}}{\hobs^{\,1+\eta}}\,}.
+\label{eq:afoc}
+\end{equation}
+(The second form just uses $\cbar=\wbar\hobs$.) Interpretation: $a$ is the value of leisure that
+makes the model \emph{reproduce observed labour supply}. This is the textbook intensive-margin
+calibration; $V^W$ comes out strictly positive, as it should.
+
+\paragraph{(ii) Indifference, $V^W=0$.}
+Choose $a$ so that the median worker's utility \emph{at her observed hours} is zero,
+$u(\cbar)=\psi(\hobs)$:
+\[
+\frac{\cbar^{\,1-\sigma}}{1-\sigma}=a\,\frac{\hobs^{\,1+\eta}}{1+\eta}
+\quad\Longrightarrow\quad
+\boxed{\,a_{V0}=\frac{1+\eta}{1-\sigma}\,\frac{(\wbar\hobs)^{1-\sigma}}{\hobs^{\,1+\eta}}\,}.
+\]
+
+\paragraph{The prefactor.} Comparing the two boxed expressions,
+\begin{equation}
+\boxed{\,a_{V0}=\frac{1+\eta}{1-\sigma}\;a_{\text{FOC}}\,}.
+\label{eq:prefactor}
+\end{equation}
+The constant $(1+\eta)/(1-\sigma)$ is \emph{the prefactor}. It is exactly the factor that turns
+the hours-matching scale into the indifference scale; its presence in the code is the signature
+that the calibration is imposing $V^W=0$ rather than matching hours. At
+$\sigma=0.7,\ \eta=2.330$ it equals
+\[
+\frac{1+\eta}{1-\sigma}=\frac{3.330}{0.300}=11.1 .
+\]
+
+\section{What we currently have}
+
+The calibration block (\texttt{step1\_2\_modal\_shares\_v2.R}) computes
+\[
+\texttt{a\_scale}=\frac{1+\eta_{w1}}{1-\sigma}\cdot\frac{(w\_1\_P50\cdot h\_med\_P50)^{1-\sigma}}{h\_med\_P50^{\,1+\eta_{w1}}},
+\]
+i.e.\ option (ii) \emph{with} the prefactor. With $\wbar=12.70$, $\hobs=1872$, this gives the
+value in the calibration file. The consequence, via \eqref{eq:hstar}, is that the median worker's
+\emph{optimal} hours fall well below her observed hours:
+
+\begin{table}[h]\centering
+\begin{tabular}{lccc}
+\toprule
+calibration & formula & $a$ & median worker's optimal $h^\star$\\
+\midrule
+(i) hours-matching & $w^{1-\sigma}\hobs^{-\sigma-\eta}$ & $2.60\times10^{-10}$ & $1872$ \;(= observed)\\
+(ii) $V^W=0$ \;\textbf{(current)} & $\frac{1+\eta}{1-\sigma}\,w^{1-\sigma}\hobs^{-\sigma-\eta}$ & $2.89\times10^{-9}$ & $846$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Because $a_{V0}=11.1\,a_{\text{FOC}}$, equation \eqref{eq:hstar} gives
+$h^\star=\hobs\cdot 11.1^{-1/(\sigma+\eta)}=1872\times0.451=846$. So under the current scale a
+median worker who optimises her own program would choose $846$ annual hours, not the $1872$ we
+observe. The disutility is over-weighted by the prefactor.
+
+\section{Why this is a problem}
+
+\paragraph{$V^W=0$ has no anchor in the 4-state model.} An indifference condition is only
+meaningful relative to a state whose value is the reference. In the original \textbf{5-state}
+model that reference was unemployment, $V^U=0$: setting $V^W=0$ meant ``the median wage worker is
+indifferent between working and being unemployed'' --- a genuine participation/reservation
+condition that legitimately pins the disutility scale. When $U$ was removed in the 4-state
+restructure, $V^U=0$ disappeared, so the zero no longer refers to anything. The same formula kept
+running but lost its economic meaning: it now imposes an arbitrary level on $V^W$ that happens to
+inflate $a$ by the factor $11.1$. This is, I believe, the source of the ``$a$ is impossible to
+interpret'' problem --- it is a 5-state leftover.
+
+\paragraph{Even with $U$, the median is the wrong worker.} A participation condition should bind
+at the \emph{margin}, not the median. Calibrating $V^W=0$ at the median worker implies the median
+worker is indifferent about working at all, i.e.\ roughly half the wage-employed would rather be
+unemployed --- far too much non-employment. The marginal (low-percentile) worker, or a target
+non-employment share, is the right anchor.
+
+\section{What I suggest}
+
+\paragraph{Now (with $U$ still out): use hours-matching, \eqref{eq:afoc}.} Drop the prefactor.
+Then $a=2.60\times10^{-10}$ and the median worker's optimal hours equal the observed $1872$ by
+construction. Interpretation becomes clean and standard: \emph{$a$ is the value of leisure that
+reproduces observed labour supply, given the externally calibrated Frisch elasticity $1/\eta$.}
+The alien magnitude ($\sim 10^{-10}$) is purely the annual-hours unit; in fraction-of-time units
+$\tilde h=h/T$ it is an $O(1)$ number. This is a one-line change to the calibration block.
+
+\paragraph{When $U$ is restored: split the two scalars, one moment each.} The indifference idea
+returns, but anchored correctly. Pin
+\[
+a \;\longleftarrow\; \text{intensive margin (median optimal hours} =\text{observed)},
+\qquad
+\bar u_U \;\longleftarrow\; \text{non-employment share},
+\]
+where $\bar u_U=V^U$ is the (homogeneous) value of non-employment. Each scalar is identified by
+its own moment: $a$ by hours, $\bar u_U$ by the participation rate. This is cleaner than the
+current single $V^W=0$ condition, which conflates the intensive margin and participation into one
+equation evaluated at the wrong (median) worker.
+
+\paragraph{Caveat (honest).} Hours-matching makes $a$ \emph{smaller} ($2.6\times10^{-10}$ vs
+$2.9\times10^{-9}$). By the optimum identity $\psi/u=(1-\sigma)/(1+\eta)$, the \emph{weight} of
+disutility relative to consumption at the optimum is governed by $\sigma$ and $\eta$, not by $a$,
+so this change does not by itself make the preferences more pivotal --- that remains the role of
+$\sigma$ (compressing income-utility gaps) and the logit scale. What the change \emph{does} fix is
+the thing you flagged: it gives $a$ a correct, transparent economic meaning and removes the
+spurious $11.1\times$ inflation that currently makes the median worker under-supply hours.
+
+\section*{One-line summary}
+The current calibration multiplies the hours-matching scale by the prefactor
+$(1+\eta)/(1-\sigma)=11.1$, which is algebraically the condition $V^W=0$ --- a meaningful
+participation condition in the old 5-state model but an unanchored artefact once $U$ was removed.
+Dropping the prefactor (option (i)) restores ``the worker solves her program and $a$ is set so her
+optimal hours match the data,'' which is what you intended and what makes $a$ interpretable.
+\end{document}

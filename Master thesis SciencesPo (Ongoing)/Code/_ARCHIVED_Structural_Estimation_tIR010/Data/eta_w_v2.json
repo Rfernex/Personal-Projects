@@ -1,0 +1,47 @@
+{
+  "spec": "external_calibration_eta_w_1_GMM_eta_w_2",
+  "eta_w_1": {
+    "baseline_value": 2.33,
+    "baseline_sigma": 0.7,
+    "epsilon_H_Chetty": 0.33,
+    "source": "Chetty (2012) Econometrica 80(3), Table I p. 1003, unified bounds with delta = 1 percent optimisation frictions. Hicksian-to-Hicksian mapping with eta_w_1 = 1/epsilon_H_Chetty - sigma.",
+    "sigma_propagation": {
+      "0.5": 2.53,
+      "0.6": 2.43,
+      "0.7": 2.33,
+      "0.8": 2.23,
+      "0.9": 2.13,
+      "1.0": 2.03
+    },
+    "chetty_bounds_at_baseline_sigma": {
+      "low": 1.15,
+      "high": 2.87,
+      "epsilon_H_low": 0.54,
+      "epsilon_H_high": 0.28
+    }
+  },
+  "eta_w_2": {
+    "status": "estimated_in_gmm",
+    "gmm_bounds": {
+      "lower": 0.05,
+      "upper": 5
+    },
+    "rationale": "Wide bounds accommodate both Chetty (2012) general-labor range and Renna-Oaxaca high-elasticity secondary-job range. The data selects within these bounds via the variance of log secondary hours among constrained WW workers moment.",
+    "previous_regression_diagnostics_for_record": {
+      "lagged_epsilon": -0.099,
+      "lagged_epsilon_se": 0.057,
+      "lagged_sample_n": 578,
+      "note": "Lagged regression abandoned due to insufficient identification. eta_w_2 now estimated jointly with other preference parameters in Step 7."
+    }
+  },
+  "sigma_used": 0.7,
+  "previous_step4_outputs_for_record": {
+    "eta_w_1_lagged_regression": {
+      "beta_1": 0.0034,
+      "beta_1_se": 0.0052,
+      "sample_n": 32898,
+      "share_at_35h_wave6": 0.31,
+      "note": "Lagged regression abandoned due to insufficient identification. eta_w_1 now externally calibrated from Chetty (2012)."
+    }
+  }
+}

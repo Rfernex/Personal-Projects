@@ -1,0 +1,761 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,mathtools,booktabs,array,xcolor,enumitem}
+\usepackage{listings}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!55!black,citecolor=blue!50!black}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\eps}{\varepsilon}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.18}
+\definecolor{codebg}{gray}{0.96}
+\lstset{basicstyle=\footnotesize\ttfamily,breaklines=true,columns=fullflexible,
+  commentstyle=\color{blue!45!black}\itshape,keywordstyle=\color{black},language=R,
+  frame=single,framesep=4pt,xleftmargin=6pt,backgroundcolor=\color{codebg},
+  showstringspaces=false,aboveskip=6pt,belowskip=4pt}
+
+\title{\textbf{The model revisions, explained plainly}\\[2pt]
+\large What each piece is, how it differs from the old model, how it is identified\\
+(with commented code), the value used, the tradeoff, the maths, and the literature}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+\vspace{-2.2em}
+
+\hrule
+\begin{quote}\small
+\textbf{How to read this.} There are six revisions we keep, all reported at the converged fit
+(weighted objective $=1729$; model shares $W=0.887$, dual $=0.030$, SE $=0.082$ vs.\ data
+$0.890/0.026/0.084$). Three change the \emph{economics} (the additive dual-job cost $\gamma_{MH}$,
+the disutility scale $\chi$, the curvature $\sigma$); three are \emph{reduced-form devices} that
+reconcile a clean model with survey data (logit scale $\lambda_L$, the SE selection shift
+$\delta_{sel}$, and non-employment $U$). Each is taken through the same questions: \textbf{(1)} what
+it is; \textbf{(2)} vs.\ the old model; \textbf{(3)} how it is identified, \emph{with the commented
+code that computes it}; \textbf{(4)} the value used; \textbf{(5)} the tradeoff; \textbf{(6)} the
+maths; \textbf{(7)} the literature, quoted to support a specific claim, with the caveats stated (no
+cherry-picking).
+
+\textbf{Two devices we deliberately leave out.} \emph{(i)} An imputation ``temperature''
+$\lambda_{\mathrm{imp}}$ (tempered-posterior weights) --- written off; it added machinery for no gain
+(boxed note, \S7). \emph{(ii)} A hours measurement-error correction $\sigma_{me}$ --- we do \emph{not}
+include one: we set $\sigma_{me}=0$ and accept the two hours-variance moments ($m_4,m_5$) as misses,
+keeping the model as simple as the question allows.
+\end{quote}
+\hrule
+
+\section*{0. Every parameter, its value, and what identifies it}
+\begin{center}\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l l r l l l}
+\toprule
+parameter & symbol & value & unit & status & identified by \\
+\midrule
+risk aversion / curvature & $\sigma$ & $0.90$ & dimensionless & calib. & Chetty06 $[0.5,1.25]$ \\
+wage disutility curv.\ (primary) & $\eta_{w1}$ & $2.13$ & dimensionless & calib. & $1/0.33-\sigma$ \\
+wage disutility curv.\ (second.) & $\eta_{w2}$ & $1.68$ & dimensionless & est. & dual hours level \\
+SE effort curvature & $\eta_{se}$ & $1.95$ & dimensionless & est. & SE hours \\
+disutility scale (norm.\ hours) & $\chi$ & $\approx 26$ & utils & calib. & hours-match \\
+\quad code coeff.\ (raw hours) & $a$ & $1.56\!\times\!10^{-10}$ & utils$\cdot$h$^{-(1+\eta)}$ & calib. & $a=\chi/T^{1+\eta}$ \\
+SE effort scale & $\gamma_{se}$ & $1.21$ & utils & est. & SE hours level \\
+additive dual-job cost & $\gamma_{MH}$ & $10.18$ & utils & est. & dual share $m_2$ \\
+$WW$/$WSE$ variety split & $\phi$ & $0.75$ & dimensionless & est. & dual comp.\ $m_3$ \\
+SE setup cost (low / high) & $S_L,S_H$ & $169 / 326$ & hours/yr & est. & SE share, sector \\
+micro-regime premium & $\tau$ & $0.27$ & dimensionless & est. & $m_8$--$m_{10}$ \\
+logit scale & $\lambda_L$ & $2.13$ & utils & est. & shares $m_1$--$m_3$ \\
+SE selection shift & $\delta_{sel}$ & $-0.53$ & log points & est. & earnings $m_{11}$ \\
+non-employment flow value & $\bar u$ & $21.5$ & utils & calib. & $U$ share $=0.09$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\footnotesize ``Calib.'' = fixed to a target/external value, consumes no degree of freedom in the
+GMM. ``Est.'' = chosen by the GMM to fit the moments. There are \textbf{10 estimated parameters}
+($\gamma_{se},\gamma_{MH},\phi,\eta_{w2},\eta_{se},S_L,S_H,\tau,\lambda_L,\delta_{sel}$) against
+\textbf{11 moments}, so the Hansen $J$-test has $\mathrm{df}=11-10=1$. There is no hours
+measurement-error parameter (we set $\sigma_{me}=0$).
+
+\textbf{Units.} \emph{Utils} are the CRRA utility of \emph{euro} consumption, $u(c)=c^{1-\sigma}/(1-\sigma)$
+with $c$ in annual euros; at the median ($c\approx$ EUR\,$24{,}000$) $u\approx 27$ utils --- so utils
+are anchored to the euro scale, not arbitrary, and $\chi,\gamma_{se},\gamma_{MH},\lambda_L,\bar u$ are
+all directly comparable to that $\approx 27$. \emph{Log points} = the SD or shift of a log variable
+($\approx$ a fractional/percentage change). \emph{Hours} are annual; the time endowment is
+$T=3848$ h/yr and the median wage EUR\,$12.70$/h. $S$ enters the SE effort cost as an hours-equivalent,
+$(h+S)^{\eta_{se}}$, hence its unit is hours.\normalsize
+
+\subsection*{0.1\quad What the utility-scale numbers mean in plain units}
+``Utils'' are still abstract, so here are the utility-scale parameters converted to hours and money
+(median wage worker: $c\approx$ EUR\,$24{,}000$/yr, $u(c)=27.4$ utils, and \emph{at the margin} $1$ util
+$\approx$ EUR\,$8{,}754$).
+\begin{center}\footnotesize
+\begin{tabular}{l r l l}
+\toprule
+parameter & utils & hours-equivalent (disutility) & money-metric \\
+\midrule
+dual-job cost $\gamma_{MH}$ & $10.18$ & $4{,}106$ h $\approx 1.07\times$ endowment & $\approx99\%$ of consumption$^\dagger$ \\
+taste-shock SD ($\lambda_L\pi/\sqrt6$) & $2.73$ & $2{,}695$ h $\approx 0.70\times$ endowment & $\approx10\%$ of $u$(median) \\
+non-employment value $\bar u$ & $21.5$ & --- (a value, not a cost) & $\equiv$ living on EUR\,$2{,}154$/yr ($9\%$ of earnings) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{How to read these.} The \emph{hours-equivalent} answers ``how many hours of primary work carry
+the same disutility as this cost?'' (solve $\psi(h/T)=\text{cost}$). The \emph{money-metric} for
+$\bar u$ is clean --- it is a utility \emph{level}, so we just invert $u(c)=\bar u$ to get the
+consumption it is worth (non-employment $\approx$ living on EUR\,$2{,}154$/yr).
+
+\textbf{$^\dagger$ Why the euro figure for $\gamma_{MH}$ looks absurd, and why we lead with hours.}
+Because $\sigma=0.9<1$, utility is very flat at high consumption, so a marginal euro buys almost no
+utility ($1$ util $\approx$ EUR\,$8{,}754$ at the margin) and any utility-\emph{side} cost translates
+into a huge consumption-equivalent. The ``$99\%$ of consumption'' and the matching compensating-wage
+differential ($\approx\!+2000\%$) are \emph{curvature artifacts}, not literal willingness-to-pay. The
+\emph{hours-equivalent} is the honest, robust lens for a disutility-side cost: $\gamma_{MH}$ is worth
+the disutility of working \emph{flat-out for slightly more than the entire $3{,}848$-h endowment}.
+
+\textbf{Honest flag on the magnitude.} That is a \emph{large} fixed cost --- but it is exactly what
+rare dual-holding requires: with taste shocks of SD $2.73$ utils, suppressing the dual share to the
+observed $\approx$3\% needs a deterministic penalty of several utils. $\gamma_{MH}=10.18$ should be read
+as ``dual-holding is strongly discouraged unless the second activity is very lucrative,'' not as a
+literal hassle anyone would pay $99\%$ of income to avoid.
+
+\subsection*{0.2\quad How well the model fits}
+The fit is \emph{strong on the targets we trust most and weak on the down-weighted ones}, which is the
+honest summary. The headline occupational shares and the level of SE earnings match almost exactly; the
+model misses --- by construction --- on hours \emph{dispersion} (it makes hours nearly inelastic, so it
+predicts almost no scatter) and is only fair on the within-SE sector composition.
+\begin{center}\footnotesize
+\begin{tabular}{l l r r l}
+\toprule
+\# & moment & model & data & verdict \\
+\midrule
+$m_1$ & solo SE share & $0.082$ & $0.084$ & \textbf{excellent} \\
+$m_2$ & dual-activity share ($WW{+}WSE$) & $0.030$ & $0.026$ & \textbf{good} \\
+$m_3$ & hybrid ($WSE$) share of dual & $0.255$ & $0.161$ & fair (over-predicts $WSE$) \\
+$m_4$ & var.\ log 2nd-job hours (constr.\ $WW$) & $0.079$ & $0.809$ & miss (hours dispersion) \\
+$m_5$ & var.\ log SE hours & $0.003$ & $0.277$ & miss (hours dispersion) \\
+$m_6$ & mean log SE hours, micro regime & $7.79$ & $7.26$ & fair (over-predicts level) \\
+$m_7$ & mean log SE hours, réel regime & $7.76$ & $7.79$ & \textbf{good} \\
+$m_8$ & micro share: goods sales (71\%) & $0.00$ & $0.23$ & miss --- see note$^\ddagger$ \\
+$m_9$ & micro share: services (50\%) & $0.36$ & $0.26$ & fair (over-predicts) \\
+$m_{10}$ & micro share: liberal/BNC (34\%) & $0.36$ & $0.22$ & fair (over-predicts) \\
+$m_{11}$ & mean log SE earnings & $1.97$ & $1.93$ & \textbf{good} \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\footnotesize\emph{Glossary.} States: $W$ wage-only, $WW$ two wage jobs, $WSE$ wage $+$
+self-employment, $SE$ solo self-employment. The three ``micro share'' moments ($m_8$--$m_{10}$) are the
+fraction of self-employed in each \textbf{micro-entrepreneur sector} --- goods sales, services,
+liberal/BNC, with allowance rates $71/50/34\%$ --- who are taxed under the \emph{micro} rather than the
+\emph{réel} regime. ``Var/mean log hours'' and ``log SE earnings'' are computed over the indicated
+group.\par}
+
+{\footnotesize $^\ddagger$\,\textbf{The goods-sales micro corner ($m_8$).} The model predicts
+$\approx$0\% micro for goods sales, versus $23\%$ in the data. The micro-vs-réel choice is a
+\emph{deterministic} max, and for goods réel's net-income share ($0.10$) is more than double micro's
+($0.04$): micro social contributions fall on \emph{gross turnover}, which punishes thin-margin resale,
+whereas réel taxes \emph{profit}. So réel wins for nearly all goods-sellers and the regime corners at
+zero. The data's $23\%$ reflects \emph{within-sector margin heterogeneity} (high-markup goods sellers
+for whom micro pays) and micro's administrative simplicity, both of which the model's homogeneous
+per-sector returns abstract from. We deliberately do \emph{not} patch this with a sector-specific
+premium $\tau_{\text{goods}}$: matching $m_8$ that way would require an economically implausible value
+(a $\approx$150--200\% micro bonus for goods alone) and would push the parameter count back above the
+moment count, so it would trade an honest miss for a meaningless parameter.\par}
+\textbf{Overall.} Weighted objective $=1729$ ($1962$ under the earlier estimated-ME specification;
+$1729$ once that was removed). With $10$ estimated parameters against $11$ moments the
+over-identification test is \emph{defined} ($\mathrm{df}=1$): the (diagonal-weight) Hansen statistic is
+$J\approx1.7\times10^{3}$, far above $\chi^2_{0.95}(1)=3.84$, so the model \textbf{formally rejects}.
+That is expected and not disqualifying --- at this sample size essentially any structural model rejects
+$J$, and here the rejection is driven almost entirely by the down-weighted hours-variance ($m_4,m_5$)
+and sector-share ($m_8$--$m_{10}$) moments, \emph{not} by the occupational shares or SE earnings that
+the model is built to explain. (The statistic uses the diagonal bootstrap weight, not the full
+efficient weight, so it is an approximate $J$; the qualitative verdict --- good on shares/earnings,
+poor on hours dispersion --- is what matters.)
+
+\section{The additive dual-job cost $\gamma_{MH}$ \quad\small[value: $10.18$ utils]}
+
+\textbf{(1) What it is.} A fixed utility penalty paid the moment a worker holds two activities at
+once (a primary job \emph{and} a secondary wage job $WW$, or a primary job \emph{and} a side venture
+$WSE$). It is a flat subtraction from the value of any dual state; its size does not depend on hours.
+
+\textbf{(2) Versus the old model.} The dual friction used to enter \emph{multiplicatively}, scaling
+the second job's marginal product and so taxing each secondary hour. That tangled two margins ---
+``hold two jobs?'' and ``how many hours in each?'' --- and made $\gamma_{MH}$ and the composition
+parameter $\phi$ fight over the same variation. The additive form separates them.
+
+\textbf{(3) Identification.} The total dual share $m_2$ pins $\gamma_{MH}$ (the wedge that equalises
+the best dual state and the best single state at the observed dual rate); the dual \emph{composition}
+$m_3$ pins $\phi$ separately. Because $\gamma_{MH}$ is an additive constant in $V_{WW},V_{WSE}$, it is
+absent from the hours FOCs (it cannot move $m_4$); it moves only the discrete dual margin:
+\begin{lstlisting}
+V_WW  <- (solved hours sub-problem: u(c) - psi(h1) - psi(h2)) - gamma_MH   # additive, post-FOC
+V_WSE <- pmax(br_m$V, br_r$V) - gamma_MH                                   # same constant
+coef_g <- g_ * phi   # phi (not gamma_MH) governs the WW-vs-WSE return -> identifies composition
+\end{lstlisting}
+
+\textbf{(4) Value used.} $\gamma_{MH}=10.18$ utils. \emph{In plain units} (\S0.1): the disutility of
+working flat-out for $\approx\!1.07\times$ the full time endowment ($\sim$4{,}106 h). For scale: a
+worker's best-minus-second-best value gap has weighted median $\approx 5.7$ utils, so the dual penalty
+is about twice a typical decision margin --- large enough to keep dual-holding rare ($\approx$3\%), as
+in the data.
+
+\textbf{(5) Tradeoff.} We assume the second-job burden is a fixed overhead, not a per-hour tax. If the
+true cost rises with secondary hours, the additive form will mis-state how dual hours respond to
+wages. We accept this because the commitment to retain the primary employer is plausibly fixed, and
+residual \emph{monetary} returns are already carried by $\tau$.
+
+\textbf{(6) Maths.} With $V_{WW}=\max_{h_1,h_2}[u(c)-\psi(\tilde h_1)-\psi(\tilde h_2)]-\gamma_{MH}$,
+the constant drops from every FOC: $\partial V_{WW}/\partial h_2=0\Rightarrow w_2u'(c)=\chi\tilde
+h_2^{\eta}/T$, with no $\gamma_{MH}$. So hours are chosen as if there were no dual cost, and
+$\gamma_{MH}$ shifts only the level $V_{WW}$. The old multiplicative form had
+$w_2u'(c)=(1+\gamma_{MH})\chi\tilde h_2^{\eta}/T$, bending hours.
+
+\textbf{(7) Literature.} \'Etienne Lal\'e, ``Search and Multiple Jobholding'' (IZA DP~12294 / Upjohn
+WP~19-305, 2019; \emph{Economic Theory}, 2025). \textbf{What he actually shows:} in a search model,
+``taking on a second job entails a commitment to hold onto the primary employer, enabling the worker
+to use the primary job as her outside option.'' \textbf{How we use it:} we borrow only the
+\emph{commitment} idea and operationalise it as a fixed cost in a static choice model. This is an
+adaptation, not an import --- Lal\'e does not estimate an additive utility cost, and we do not claim
+his magnitude. \href{https://research.upjohn.org/up_workingpapers/305/}{[Upjohn 19-305]}~%
+\href{https://www.iza.org/publications/dp/12294/search-and-multiple-jobholding}{[IZA 12294]}
+
+\section{The disutility scale $\chi$ \quad\small[value: $\chi\approx26$ utils; code $a=1.56\times10^{-10}$ utils$\cdot$h$^{-(1+\eta)}$]}
+
+\textbf{(1) What it is.} The overall weight on the disutility of working, multiplying the shape
+$\tilde h^{1+\eta}/(1+\eta)$ with $\tilde h=h/T$ (hours as a fraction of the time endowment
+$T=3848$). Bigger $\chi$ $\Rightarrow$ fewer desired hours.
+
+\textbf{(2) Versus the old model.} Two changes. (i) The old code calibrated the scale by imposing
+$V^W=0$ --- forcing the wage-only value to zero. That is a leftover normalisation from the 5-state
+setup with \emph{no behavioural content} (it pins a utility level, not a choice), and it carried a
+spurious prefactor $(1+\eta)/(1-\sigma)\approx 11$ that inflated the scale. (ii) We replaced it with
+\emph{hours-matching}: pick the scale so the median-wage worker's \emph{optimal} hours equal the
+observed median.
+
+\textbf{(3) Identification.} Calibrated, not estimated. The representative worker is a single
+hypothetical worker defined only by facing the median primary wage $w_{P50}=12.70$ EUR/h; we choose the
+scale so his optimal hours equal the data median $h_{\mathrm{med}}=1872$ h/yr. The curvature $\eta_{w1}$ is
+pinned by the implied wage elasticity of hours $1/(\sigma+\eta)$, set to Chetty's $0.33$:
+\begin{lstlisting}
+ext_sigma <- function(sig){
+  eta <- 1/0.33 - sig   # Chetty (2012): intensive Hicksian elasticity 1/(sig+eta) = 0.33 -> eta_w1
+  list(sigma = sig, eta_w_1 = eta, T = Tend,
+       # hours-match FOC, solved for the scale a on RAW hours:  w*MU(w*h) = a*h^eta /...  at the median
+       a = w1P50^(1-sig) * hmedP50^(-(sig+eta)),   # = chi / T^(1+eta);  chi (normalised) = a*T^(1+eta)
+       ...) }
+\end{lstlisting}
+Uniqueness: marginal disutility is strictly increasing in the scale while marginal utility of hours
+is not, so $h^\star(w_{P50};\cdot)$ is strictly monotone in the scale --- exactly one value hits
+$h_{\mathrm{med}}$.
+
+\textbf{(4) Value used.} The solver runs on \emph{raw} hours with coefficient $a=1.56\times10^{-10}$
+utils$\cdot$h$^{-(1+\eta)}$ (tiny because $1872^{1+\eta}$ is astronomically large). The
+\emph{interpretable} value, in normalised hours $\tilde h=h/T$, is $\chi=a\,T^{1+\eta}\approx 26$ utils. Both describe the same preferences; we report
+$\chi\approx26$ in the text and keep $a$ in code.
+
+\textbf{(5) Tradeoff.} Hours-matching ties the scale to one moment (median hours of wage workers); it
+does not discipline the \emph{spread} of hours (left to $\eta,\sigma,\sigma_{me}$). And the
+\emph{level} of $\chi$ is not what makes preferences pivotal: at the optimum
+$\psi/u=(1-\sigma)/(1+\eta)$, independent of $\chi$. Getting $\chi$ sane is about credibility and
+numerics, not about flipping the economics.
+
+\textbf{(6) Maths.} The wage worker solves $\max_h u(wh)-\chi\tilde h^{1+\eta}/(1+\eta)$. The FOC
+$w^{1-\sigma}h^{-\sigma}=\chi T^{-(1+\eta)}h^{\eta}$ gives
+$\chi=T^{1+\eta}w_{P50}^{1-\sigma}h_{\mathrm{med}}^{-(\sigma+\eta)}$. The old $V^W=0$ rule instead set
+$u=\psi$, giving $\chi^{\text{old}}=\frac{1+\eta}{1-\sigma}w^{1-\sigma}h^{-(1+\eta)}$ --- a level, not
+a marginal, condition, inflated by $(1+\eta)/(1-\sigma)\approx 11$. Log-differentiating the FOC gives
+the elasticity $1/(\sigma+\eta)$ used to fix $\eta_{w1}$.
+
+\textbf{(7) Literature.} Raj Chetty, ``Bounds on Elasticities With Optimization Frictions,''
+\emph{Econometrica} 80(3):969--1018, 2012. \textbf{What he actually shows:} after accounting for
+optimization frictions, micro and macro estimates are reconciled at a Hicksian intensive elasticity of
+$0.33$ (and $0.25$ extensive). \textbf{Honest caveat:} $0.33$ is Chetty's friction-\emph{adjusted}
+central estimate, not a raw consensus point --- unadjusted micro estimates are often lower, and the
+paper's contribution is a \emph{bound}, so our use of $0.33$ is a defensible midpoint, not a hard
+fact. \href{https://onlinelibrary.wiley.com/doi/abs/10.3982/ECTA9043}{[Econometrica 80(3):969--1018]}
+
+\section{The curvature $\sigma$ \quad\small[value: $0.90$, dimensionless]}
+
+\textbf{(1) What it is.} $\sigma$ is the curvature of utility in consumption --- how fast each extra
+euro is worth less than the last. It is simultaneously the coefficient of relative risk aversion (how
+much people dislike income gambles) and the inverse of the elasticity of intertemporal substitution. A
+higher $\sigma$ means a stronger desire to smooth consumption and a sharper aversion to the income
+\emph{risk} that self-employment carries.
+
+\textbf{(2) Versus the old model, and why $\sigma<1$ matters here.} The model effectively sat near
+$\sigma\approx0.7$; we move it to $0.90$, deliberately keeping it \emph{below} $1$. The threshold
+$\sigma=1$ (log utility) is a genuine watershed, not a cosmetic choice. Below $1$, utility is positive
+and the ``income-dilution'' algebra that governs entry into entrepreneurship behaves smoothly (the
+relevant terms scale as $(w_1h_1)^{\sigma}$); at and above $1$ signs flip and several closed forms
+break. Raising $\sigma$ toward $0.9$ both strengthens consumption smoothing (so volatile SE income is
+taken more seriously) and lets genuine preference heterogeneity --- not just the logit taste shocks ---
+shape who chooses what.
+
+\textbf{(3) Identification.} $\sigma$ is \emph{calibrated}, not estimated. It is not separately
+identified from hours, because hours depend on $\sigma$ and $\eta$ only through the combination
+$\sigma+\eta$ (the elasticity is $1/(\sigma+\eta)$, Appendix~A.7); the moments pin that sum but not the
+split. We fix $\sigma$ from external evidence and let $\eta$ absorb the rest.
+
+\textbf{(4) Value used.} $\sigma=0.90$ (dimensionless), inside Chetty's band; combined with the
+elasticity calibration this gives $\eta_{w1}=1/0.33-0.90=2.13$.
+
+\textbf{(5) Tradeoff.} Calibration buys comparability with a large literature \emph{and} the
+identification of $\eta$ (otherwise tangled with $\sigma$), at the cost of not letting our own data move
+$\sigma$. The honest risk is that the true curvature for this population differs; we mitigate by taking
+a central value and checking the qualitative results hold across the admissible band.
+
+\textbf{(6) Maths.} For $u(c)=c^{1-\sigma}/(1-\sigma)$, $u'(c)=c^{-\sigma}$ and relative risk aversion
+$-c\,u''/u'=\sigma$ (constant --- ``CRRA,'' Appendix~A.4); as $\sigma\to1$ it tends to $u=\ln c$ by
+L'H\^opital.
+
+\textbf{(7) Literature.} Raj Chetty, ``A New Method of Estimating Risk Aversion,'' \emph{AER}
+96(5):1821--1834, 2006. \textbf{What it shows:} Chetty infers risk aversion from how strongly labour
+supply responds to wages and shows the two are tightly linked, concluding that consistency with
+observed labour-supply elasticities bounds relative risk aversion to roughly $[0.5,1.25]$.
+\textbf{Caveat:} the bound is conditional on expected-utility/separability assumptions, so $0.90$ is a
+defensible within-band choice, not a free-standing point estimate.
+
+\section{The logit scale $\lambda_L$ \quad\small[value: $2.13$ utils]}
+
+\subsection*{4.1\quad The problem it solves}
+Our model computes, for each worker, a deterministic value for each option: $V_W$ (be a pure
+employee), $V_{WW}$ (hold two wage jobs), $V_{WSE}$ (employee $+$ side venture), $V_{SE}$ (full
+self-employment). A purely \emph{deterministic} model then says: each worker picks the single option
+with the highest $V$. That rule has a fatal problem against real data. Take two workers who look
+\emph{identical to us} --- same wage, same education, same ability draws --- so the model assigns them
+the \emph{same} $V_W,V_{WW},V_{WSE},V_{SE}$. A deterministic rule forces them to make the
+\emph{identical} choice. But in the data, observably-identical people routinely choose differently:
+one stays salaried, the other opens a business. A deterministic model literally cannot reproduce this
+--- it predicts, e.g., ``100\% of workers of this type are employees,'' never ``92\% employees, 8\%
+self-employed.''
+
+There are two (compatible) reasons identical-looking people differ, and both point to the same fix.
+\emph{First}, we do not observe everything that matters: a taste for being one's own boss, risk
+tolerance, a spouse's situation, a local business opportunity, and --- importantly --- our wage and
+ability measures are themselves noisy. \emph{Second}, choice may have a genuinely idiosyncratic
+component. We bundle all of this into an additive random ``taste shock'' $\eps_j$ attached to each
+option, and $\lambda_L$ is the \emph{size} (scale) of that shock. It is the single number that controls
+how much of choice is driven by the values we compute versus by everything we don't.
+
+\subsection*{4.2\quad The fix: a random-utility model, and where the formula comes from}
+We assume each worker's \emph{realised} payoff in option $j$ is the deterministic value plus a private
+shock,
+\[
+U_{ij} \;=\; V_{ij} \;+\; \eps_{ij},
+\]
+and the worker picks the option with the highest realised payoff, $j^\star=\argmax_j U_{ij}$. This is a
+\emph{random utility model} (RUM). The shocks $\eps_{ij}$ are assumed i.i.d.\ across options with a
+\emph{Gumbel} (Type-I Extreme Value) distribution of scale $\lambda_L$ --- a bell-ish but
+right-skewed distribution that is the standard choice because it delivers a clean closed form (see
+Appendix~A.1 for what the Gumbel is and why it is used). With that assumption, the probability the
+worker chooses option $j$ is the \emph{scaled softmax}:
+\[
+\boxed{\;P_{ij}\;=\;\dfrac{\exp(V_{ij}/\lambda_L)}{\sum_{k}\exp(V_{ik}/\lambda_L)}\;}
+\]
+The full derivation is in \S4.7. In code this is exactly one division followed by a softmax:
+\begin{lstlisting}
+rescaleP <- function(o, lamL=1, uU=NULL){
+  Vm <- cbind(o$V_W, o$V_WW, o$V_WSE, o$V_SE); if(!is.null(uU)) Vm <- cbind(Vm, uU)
+  Vm <- Vm / lamL                                   # divide every value by the logit scale
+  vmax <- apply(Vm,1,max); P <- exp(Vm - vmax)      # softmax over (V_j / lambda_L); -vmax = numerical guard
+  P <- P / rowSums(P); ... }                         # lamL -> 0 : argmax (deterministic); lamL large : uniform
+\end{lstlisting}
+
+\subsection*{4.3\quad What $\lambda_L$ does to behaviour --- a worked example}
+Take one worker with values (utils) $V_W=27.0,\ V_{WW}=24.5,\ V_{WSE}=23.0,\ V_{SE}=22.0$ --- so $W$
+is best, by a $2.5$-util margin over the runner-up. The table shows the choice probabilities the
+formula returns at three scales:
+\begin{center}\footnotesize
+\begin{tabular}{l cccc l}
+\toprule
+& $P_W$ & $P_{WW}$ & $P_{WSE}$ & $P_{SE}$ & interpretation \\
+\midrule
+$\lambda_L\to0$ (deterministic) & $1.00$ & $0.00$ & $0.00$ & $0.00$ & winner takes all \\
+$\lambda_L=2.13$ (our estimate) & $0.65$ & $0.20$ & $0.10$ & $0.06$ & values dominate, with a real fringe \\
+$\lambda_L=10$ (very noisy)     & $0.33$ & $0.26$ & $0.22$ & $0.20$ & drifting toward uniform $0.25$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The cleanest intuition is the two-option case: between any two options the favourite is chosen with
+probability $1/(1+e^{-\Delta V/\lambda_L})$, a logistic curve in the value gap $\Delta V$. With the
+data's typical best-vs-second gap $\Delta V\approx 5.7$ and $\lambda_L=2.13$, that is
+$1/(1+e^{-5.7/2.13})=0.94$ --- the favourite wins $94\%$ of the time, the runner-up $6\%$. Smaller
+$\lambda_L$ pushes this toward $100/0$; larger $\lambda_L$ toward $50/50$.
+
+\subsection*{4.4\quad How $\lambda_L$ is identified}
+$\lambda_L$ is pinned by \emph{how sharp observed choices are relative to how far apart the computed
+values are}. Concretely: feed the estimated values $V_{ij}$ through the formula and ask which
+$\lambda_L$ reproduces the observed population shares $m_1$--$m_3$ ($W\,89\%$, dual $\,3\%$, SE $\,8\%$).
+If choices in the data look very sharp (almost everyone in one state) given the value spread, the data
+want a small $\lambda_L$; if choices are spread across states even though the values are far apart, they
+want a large $\lambda_L$. So $\lambda_L$ loads on the \emph{shares}. (This is also why the old
+near-deterministic solver failed: with $\lambda_L\to0$, the many workers whose $V_{WW}$ barely exceeded
+$V_W$ were \emph{all} forced into $WW$, flooding the dual share; a positive $\lambda_L$ lets those
+barely-decided workers split, pulling the aggregate back to the observed coexistence.)
+
+One subtlety matters for interpretation: \textbf{only the ratio $V_j/\lambda_L$ is identified}, never
+$V_j$ and $\lambda_L$ separately. If you doubled every value \emph{and} doubled $\lambda_L$, all
+probabilities would be unchanged. This is why we must \emph{fix the units of utility} elsewhere --- the
+calibrations of $\sigma$ and $\chi$ do that --- and then read $\lambda_L$ off the dispersion of choices.
+Without that normalisation $\lambda_L$ would be meaningless.
+
+\subsection*{4.5\quad The value, and how big it is}
+$\lambda_L=2.13$ utils. Because Gumbel shocks of scale $\lambda_L$ have standard deviation
+$\lambda_L\pi/\sqrt6$, the typical private taste is $2.13\times1.283 = 2.73$ utils. Set that against
+the deterministic side, measured at the estimate: the best-minus-second value gap has weighted median
+$5.69$ utils (IQR $4.5$--$6.9$), and the full range across the four states is $10.1$ utils. So the
+taste-shock SD is about \emph{half} a typical decision margin. The consequences:
+\begin{itemize}[leftmargin=1.4em,topsep=2pt,itemsep=1pt]
+\item the logit puts, on average, $88.7\%$ of probability on the option the deterministic model would
+pick (the $\argmax$);
+\item $59\%$ of workers put $>0.9$ on their top option (nearly decided);
+\item only $0.2\%$ are near a coin-flip ($<0.5$ on their top option).
+\end{itemize}
+\emph{Reading:} roughly \textbf{one choice in nine is taste-driven} rather than value-driven --- a
+real but minority force. \emph{In plain units} (\S0.1): a $2.73$-util taste shock is worth the
+disutility of $\approx\!2{,}700$ hours of work, or about $10\%$ of a median worker's consumption
+utility. This is the regime we wanted: far from the old knife-edge (where microscopic value
+differences dictated everything), but not so noisy that the structural values stop mattering.
+
+\subsection*{4.6\quad Tradeoffs}
+\textbf{It is a catch-all.} $\lambda_L$ does not measure ``taste'' cleanly; it absorbs \emph{everything}
+the deterministic values get wrong --- genuine idiosyncratic taste, but also omitted state variables,
+mismeasured wages, and any model misspecification. So $2.73$ utils is an \emph{upper bound} on real
+taste dispersion, not an estimate of it. A large $\lambda_L$ should be read as ``the structural values
+explain only part of who chooses what.''
+
+\textbf{It damps counterfactuals.} The sensitivity of a share to a value change is
+$\partial P_j/\partial V_j = P_j(1-P_j)/\lambda_L$ (differentiate the softmax). At the SE share
+$P_{SE}=0.082$, a reform that raises $V_{SE}$ by one util moves the SE share by only
+$0.082\times0.918/2.13 \approx 0.035$, i.e.\ $3.5$ percentage points per util. The larger $\lambda_L$
+is, the smaller this response: noise mutes how strongly shares react to the policy. With
+$\lambda_L\to0$ the same value change would move shares discontinuously (the knife-edge). So our
+estimate buys realism in the cross-section at the price of a more muted, smoother reform response ---
+something to keep in mind when reading the counterfactual.
+
+\textbf{It carries IIA.} The softmax embeds Independence of Irrelevant Alternatives: adding or removing
+an option rescales the others \emph{proportionally} (Appendix~A.3). That is convenient (it is why
+restoring $U$ in \S6 does not disturb the employed fit) but restrictive --- it cannot capture, e.g.,
+$U$ substituting more with SE than with $W$.
+
+\subsection*{4.7\quad Full derivation of the choice probability}
+We want $P_j=\Pr\{\,U_j\ge U_k\ \forall k\,\}$ with $U_k=V_k+\eps_k$ and each $\eps_k$ i.i.d.\ Gumbel
+of scale $\lambda_L$, i.e.\ CDF $F(\eps)=\exp(-e^{-\eps/\lambda_L})$ and density
+$f(\eps)=\tfrac1{\lambda_L}e^{-\eps/\lambda_L}\exp(-e^{-\eps/\lambda_L})$. Condition on the value of
+option $j$'s shock, $\eps_j=\eps$. For $j$ to win, every other $k$ must satisfy
+$\eps_k\le \eps+V_j-V_k$, which (independence) happens with probability
+$\prod_{k\neq j}F(\eps+V_j-V_k)=\prod_{k\neq j}\exp\!\big(-e^{-(\eps+V_j-V_k)/\lambda_L}\big)$.
+Integrate over $\eps$:
+\[
+P_j=\int_{-\infty}^{\infty}\frac{1}{\lambda_L}e^{-\eps/\lambda_L}\exp\!\Big(-e^{-\eps/\lambda_L}\textstyle\sum_{k}e^{-(V_j-V_k)/\lambda_L}\Big)\,d\eps .
+\]
+Substitute $t=e^{-\eps/\lambda_L}$ (so $dt=-\tfrac1{\lambda_L}e^{-\eps/\lambda_L}d\eps$); the integral
+becomes $\int_0^\infty \exp(-t\,S)\,dt = 1/S$ with $S=\sum_k e^{-(V_j-V_k)/\lambda_L}$. Hence
+$P_j=1/\sum_k e^{-(V_j-V_k)/\lambda_L}=e^{V_j/\lambda_L}/\sum_k e^{V_k/\lambda_L}$, the boxed formula.
+\emph{Limits:} as $\lambda_L\to0$ the largest $V_j$ dominates the exponentials, so $P_j\to$ the
+indicator of the $\argmax$ (deterministic); as $\lambda_L\to\infty$ all exponents $\to0$ and
+$P_j\to 1/K$ (uniform over the $K$ options).
+
+\subsection*{4.8\quad Literature}
+Kenneth Train, \emph{Discrete Choice Methods with Simulation}, 2nd ed., CUP 2009, ch.~3 (``Logit''),
+pp.~34--75. \textbf{What it states} (p.~39): ``only differences in utility matter \ldots\ the overall
+scale of utility is set by normalizing the variance of the error terms.'' That is exactly the
+non-identification of \S4.4: we cannot estimate the level of utility and the noise scale separately, so
+we fix utility units and read $\lambda_L$ off choice dispersion. The original closed-form logit result
+is Daniel McFadden, ``Conditional Logit Analysis of Qualitative Choice Behavior,'' in P.~Zarembka
+(ed.), \emph{Frontiers in Econometrics}, Academic Press 1974, pp.~105--142.
+\href{https://eml.berkeley.edu/books/choice2.html}{[Train 2009, free PDF]}
+
+\section{The SE selection shift $\delta_{sel}$ \quad\small[value: $-0.53$ log points]}
+
+\textbf{(1) What it is.} We observe earnings only for those who \emph{chose} SE, and they chose partly
+\emph{because} they expected to earn well --- so observed SE earnings are positively selected.
+$\delta_{sel}$ is a constant that shifts the latent SE-ability location \emph{down} to undo that bias.
+
+\textbf{(2) Versus the old model.} The old model fed the observed (selected) SE mean into everyone's
+entry calculation, making SE look too good and \emph{inverting the sorting}. The shift removes the
+inflation from the object that drives entry.
+
+\textbf{(3) Identification --- the cleanest part once written out.} $\delta_{sel}$ is the \emph{only}
+parameter entering the SE-earnings moment $m_{11}$, and it enters additively:
+\begin{lstlisting}
+# m11 = selection(P_SE)-weighted mean of latent SE log-ability, shifted by delta_sel:
+m11 <- sum(w * o$P_SE * (meta$log_aSE + delta_sel), na.rm=TRUE) / sum(w * o$P_SE, na.rm=TRUE)
+#     = ( E_model[ log_aSE | weighted by P_SE ] )  +  delta_sel
+# => delta_sel = m11_data  -  (model's selection-weighted ability mean).
+# Crucially delta_sel ALSO shifts log_aSE inside V_SE (entry), so it cannot freely fit m11:
+#   it must simultaneously reproduce the SE share m1 and the sorting. THAT joint tension identifies it.
+\end{lstlisting}
+The logic is recursive and clean: the other ten moments pin the selection \emph{pattern} (who enters
+SE, the shape of $P_{SE}$); given that pattern, $m_{11}$ pins the \emph{level} via $\delta_{sel}$.
+What it \emph{cannot} identify is the \emph{slope} of selection (how bias varies across ability) --- a
+single scalar fixes only the mean.
+
+\textbf{(4) Value used.} $\delta_{sel}=-0.53$: observed SE ability is shifted down by $0.53$ log
+points ($\approx$41\%) before it enters the entry decision. (It moved from $-0.28$ to $-0.53$ once the
+hours-ME parameters were dropped and the other parameters re-estimated --- a reminder that $\delta_{sel}$
+is the parameter doing the de-selection work, and it had been partly tangled with the ME sink.)
+
+\textbf{(5) Tradeoff.} A constant cannot capture that selection bias varies across the distribution
+(the inverse-Mills term is larger for marginal entrants). It corrects the mean, not the slope. We use
+the constant because the full Heckman correction needs a credible exclusion restriction --- the
+subject of \S5.1 below.
+
+\textbf{(6) Maths.} Roy/Heckman: with $\log a^{SE}=\mu+\eps$, entry when an index $I_i=z_i'\beta+u_i>0$,
+$\Cov(\eps,u)=\rho_{u,s}\sigma_{SE}$,
+\[
+\E[\log a^{SE}\mid I_i>0]=\mu+\rho_{u,s}\sigma_{SE}\frac{\phi(z_i'\beta)}{\Phi(z_i'\beta)}
+=\mu+\rho_{u,s}\sigma_{SE}\,\lambda(z_i).
+\]
+We replace the heterogeneous Mills term by its constant approximation:
+$\log a^{SE}\mapsto\log a^{SE}+\delta_{sel}$ with
+$\delta_{sel}\approx-\E[\rho_{u,s}\sigma_{SE}\lambda(z_i)]$.
+
+\textbf{(7) Literature.} Roy, \emph{Oxford Economic Papers} 3(2):135--146, 1951 (selection on
+comparative advantage); Heckman, \emph{Econometrica} 47(1):153--161, 1979 (the Mills correction:
+selection bias ``may be viewed as an ordinary \ldots\ omitted variables bias,'' the omission being the
+conditional mean of the error). \href{https://www.jstor.org/stable/1912352}{[Econometrica 47(1)]}
+
+\subsection{Can we do a real Heckman? Concrete instrument leads that meet all three conditions}
+
+A credible Heckman needs an \textbf{exclusion restriction}: a variable $Z$ that (1) \emph{predicts
+entry} into SE (relevance, $\Cov(Z,\text{enter})\neq0$); (2) is \emph{absent from the earnings
+equation} (exclusion, no direct effect on SE earnings); (3) is \emph{uncorrelated with the SE-ability
+shock} (exogeneity). Below are three genuine leads, each scored honestly, plus how to \emph{test}
+validity rather than assert it.
+
+\textbf{Lead A --- Parental self-employment (strongest; needs a data supplement).}
+\begin{itemize}[leftmargin=1.4em,topsep=2pt,itemsep=2pt]
+\item \emph{Relevance:} very strong and directly testable in a first-stage entry probit --- parental
+entrepreneurship raises a child's entry probability by $\approx$60\% (Lindquist--Sol--Van Praag).
+\item \emph{Exclusion:} this is the crux, and the evidence is favourable. Lindquist, Sol \& Van Praag
+(2015) use Swedish adoptees to separate nature from nurture and find the link is overwhelmingly a
+\emph{role-model} effect with ``little evidence \ldots\ due to \ldots\ inheriting the family business
+or access to wealth.'' If transmission is taste/role-model rather than productivity, then parental SE
+shifts \emph{entry} without shifting SE \emph{earnings} --- exactly the exclusion we need. The residual
+threat (inherited sector-specific capital/networks) is mitigated by controlling for parental
+education and dropping inherited-firm cases.
+\item \emph{Exogeneity:} parental status is predetermined (fixed before the child's choices),
+conditional on parental education/migration controls.
+\item \emph{Availability (honest):} parental occupation/self-employment is \emph{not} in the core
+French EEC. It is in \textbf{EU-SILC 2011} (the ``intergenerational transmission of disadvantages''
+module, retrospective parental occupation incl.\ self-employment for respondents $>24$) and in INSEE's
+\textbf{FQP} survey. Using it requires linking/supplementing, not the EEC alone.
+\end{itemize}
+
+\textbf{Lead B --- Spouse is a tenured civil servant (EEC-native).}
+\begin{itemize}[leftmargin=1.4em,topsep=2pt,itemsep=2pt]
+\item \emph{Relevance:} a partner with a guaranteed lifetime income floor (\emph{fonctionnaire})
+sharply lowers the household's exposure to SE income risk $\Rightarrow$ higher SE entry, especially
+for the risk-averse. Testable; the spouse's public/private sector and tenure status \emph{are} in the
+core EEC household roster.
+\item \emph{Exclusion:} the mechanism is risk-sharing (an entry shifter), not own productivity. The
+threat is assortative mating on unobserved ability --- but matching on public-sector \emph{status} is
+far weaker than on income \emph{level}, and conditioning on own and spouse education/occupation
+absorbs most of it.
+\item \emph{Exogeneity:} plausible conditional on those controls; weaker than Lead A.
+\end{itemize}
+
+\textbf{Lead C --- Inheritance/gift receipt (classic, contested; needs a wealth supplement).}
+\begin{itemize}[leftmargin=1.4em,topsep=2pt,itemsep=2pt]
+\item \emph{Relevance:} Blanchflower \& Oswald (1998) find inheritances/gifts raise the probability of
+self-employment (a liquidity-constraint channel).
+\item \emph{Exclusion/exogeneity --- and the counter-evidence (no cherry-picking):} Hurst \& Lusardi
+(2004) show the wealth--entry relationship is flat except at the very top, casting doubt on the
+liquidity story and hence on inheritance as a clean instrument (it may proxy family background, i.e.\
+ability). We list it for completeness and as an \emph{overidentification partner}, not as a clean
+solo instrument; it is also not in the EEC.
+\end{itemize}
+
+\textbf{How to validate rather than assert (this is what makes it credible).}
+\begin{enumerate}[leftmargin=1.5em,topsep=2pt,itemsep=2pt]
+\item \emph{Relevance:} report the first-stage probit and its $F$/partial-$F$; require a strong first
+stage (e.g.\ $F\gtrsim10$).
+\item \emph{Overidentification:} with \emph{two} valid instruments (A and B, or A and C), run a
+Hansen/Sargan $J$-test --- a non-rejection is evidence (not proof) of joint exclusion.
+\item \emph{Reduced-form placebo:} within a sub-sample where selection is plausibly homogeneous, the
+instrument should \emph{not} predict SE earnings; a near-zero reduced-form coefficient supports
+exclusion.
+\end{enumerate}
+\textbf{Bottom line:} a real Heckman is \emph{feasible} with Lead A (parental SE, via SILC/FQP) as the
+primary instrument and Lead B (spouse civil-servant, EEC-native) as the overidentifying partner ---
+provided the data are linked and the three checks above pass. Absent that linkage, $\delta_{sel}$ (the
+constant) remains the defensible mean-correction. Note also that the leading US instrument --- spousal
+\emph{employer-provided health insurance} (Fairlie--Kapur--Gates 2011, ``entrepreneurship lock'') ---
+\emph{does not transfer to France}, where health coverage is universal and not employer-tied, so it
+has no first-stage relevance here.
+
+\section{Restoring non-employment $U$ \quad\small[value: $\bar u=21.5$ utils]}
+
+\textbf{(1) What it is.} $U$ is being out of formal work; $\bar u$ its flow value. It gives the model
+a margin for moving into/out of employment, which the reform can act on.
+
+\textbf{(2) Versus the old model.} The fit had been run on the four employed states only. Adding $U$
+does not disturb it, by IIA.
+
+\textbf{(3) Identification --- one parameter, exactly one moment.} By IIA, $\bar u$ has \emph{zero}
+content in the eleven employed moments (the employment-conditional probs are free of $\bar u$). It
+moves \emph{only} the level of $P_U$, monotonically --- so it is calibrated by bisection to the
+non-employment share, not estimated:
+\begin{lstlisting}
+Ushare <- function(uU){ o5 <- rescaleP(o, lamL, uU=uU); weighted.mean(o5$P_U, meta$extri) }
+lo <- -300; hi <- max(c(o$V_W,o$V_WW,o$V_WSE,o$V_SE), na.rm=TRUE) + 50   # bracket: U never .. U always
+for(k in 1:80){ mid <- (lo+hi)/2; if(Ushare(mid) > U_TARGET) hi <- mid else lo <- mid }
+ubar <- (lo+hi)/2          # P_U strictly increasing in u_bar => unique root; 80 halvings => exact
+# IIA check: max| moments(stage4) - moments(stage3) | ~ 1e-16  -> employed fit unchanged
+\end{lstlisting}
+
+\textbf{(4) Value used.} $\bar u=21.5$ utils (comparable to the $\approx27$-util consumption value of
+the median employed worker), the value that puts $9\%$ in non-employment (the data rate). \emph{In plain
+units} (\S0.1): non-employment is valued like \emph{living on EUR\,$2{,}154$/yr} ($\approx$9\% of median
+earnings) with no work disutility --- a reasonable residual value of home production net of search.
+
+\textbf{(5) Tradeoff.} The same IIA that makes $\bar u$ calibratable means it sets only the
+\emph{level} of non-employment, never its \emph{composition} --- it cannot capture $U$ substituting
+disproportionately with SE vs.\ $W$. Its job is solely the reform entry margin.
+
+\textbf{(6) Maths.} $P_U=e^{\bar u/\lambda_L}/(e^{\bar u/\lambda_L}+\sum_{k\in\text{emp}}e^{V_k/\lambda_L})$;
+for employed $i,j$, $P_i/P_j=e^{(V_i-V_j)/\lambda_L}$ has no $\bar u$, so
+$P_j/(1-P_U)$ equals the four-state probability for every $\bar u$.
+
+\textbf{(7) Literature.} McFadden (1974) for the IIA property; Train (2009, ch.~3--4) on when to relax
+it (nested logit). We keep flat logit because the reform works through the SE entry margin, not
+through differential substitution with $U$.
+
+\section*{7. A note on imputation --- and the parameter we removed}
+\begin{center}\fbox{\parbox{0.95\textwidth}{\small
+We previously imputed the latent state with weights $\omega\propto L_i(\ell)^{\lambda_{\mathrm{imp}}}$
+and discussed tuning the ``temperature'' $\lambda_{\mathrm{imp}}$ (a tempered/fractional posterior).
+\textbf{We have written this off.} We fix $\lambda_{\mathrm{imp}}=1$, which is just the \emph{ordinary
+Bayesian posterior} (weight $\propto$ likelihood $\times$ prior) --- no temperature, no new parameter,
+no degree of freedom, nothing to explain about ``how we picked it.'' Two facts justify dropping it
+entirely: \textbf{(i)} we verified it is \emph{inert} on every conditional moment $m_4$--$m_{11}$
+(they are bit-for-bit identical for $\lambda_{\mathrm{imp}}\in\{0,0.5,1,2\}$, because within an
+observed-SE person all draws carry the same $\log a^{SE}$, hours and regime, so reweighting them
+changes nothing); \textbf{(ii)} the only place it could leak --- the share moments --- is closed by
+enforcing the scope boundary (shares use the unconditional $1/R$ weighting, never the posterior). With
+that boundary enforced, $\lambda_{\mathrm{imp}}$ affects nothing and is not a model parameter. The
+tempered-posterior literature (Gr\"unwald \& van Ommen 2017; Bissiri, Holmes \& Walker 2016) is no
+longer needed to justify anything here; it would only matter if one \emph{chose} $\lambda_{\mathrm{imp}}<1$
+for robustness, which we do not.
+}}\end{center}
+
+\section*{Consolidated literature list}
+\begin{center}\footnotesize
+\begin{tabular}{p{3.5cm} p{5.0cm} p{4.8cm}}
+\toprule
+revision & source (full) & what it backs (and caveat) \\
+\midrule
+additive $\gamma_{MH}$ & Lal\'e, IZA 12294 / Upjohn 19-305 (2019), \emph{Econ.\ Theory} 2025 & commitment idea; \emph{we adapt}, not import \\
+$\chi$, $\eta_{w1}$ & Chetty, \emph{Econometrica} 80(3):969--1018 (2012) & intensive elasticity $0.33$; friction-\emph{adjusted}, a bound \\
+$\sigma$ band & Chetty, \emph{AER} 96(5):1821--1834 (2006) & RA $\in[0.5,1.25]$; conditional on EU assumptions \\
+$\lambda_L$ & Train (2009) ch.~3; McFadden (1974) & Gumbel softmax; scale non-identification \\
+hours ME (not used) & Bound, Brown \& Mathiowetz, \emph{HoE} 5:3705--3843 (2001) & survey hours error often non-classical; $\sigma_{me}$ set to $0$ \\
+$\delta_{sel}$ & Roy (1951); Heckman, \emph{Econometrica} 47(1):153--161 (1979) & inverse-Mills selection bias \\
+Heckman instruments & Lindquist, Sol \& Van Praag, \emph{JOLE} 33(2):269--296 (2015) & parental SE is role-model, not transmitted ability $\Rightarrow$ excludable \\
+ & Blanchflower \& Oswald, \emph{JOLE} 16(1):26--60 (1998) \emph{vs.}\ Hurst \& Lusardi, \emph{JPE} 112(2):319--347 (2004) & inheritance instrument --- \emph{contested} \\
+ & Fairlie, Kapur \& Gates, \emph{JHE} 30(1):146--162 (2011) & US health-insurance instrument; void in France \\
+ & Puhani, \emph{J.\ Econ.\ Surveys} 14(1):53--68 (2000) & no-exclusion Heckman is collinear/fragile \\
+$U$ / IIA & McFadden (1974); Train (2009) ch.~3--4 & IIA invariance of conditional shares \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Appendix A --- The concepts used here, explained}
+Short, self-contained explanations of every technical idea this document leans on, in the order they
+first appear.
+
+\textbf{A.1\quad Gumbel (Type-I Extreme Value) shocks --- and why discrete choice uses them.} The
+Gumbel is a right-skewed bell-ish distribution with CDF $F(x)=\exp(-e^{-(x-\mu)/\lambda})$, mean
+$\mu+\lambda\gamma$ ($\gamma\approx0.577$, Euler--Mascheroni), and standard deviation
+$\lambda\pi/\sqrt6\approx1.283\,\lambda$ --- so its scale $\lambda$ \emph{is} (up to $1.283$) its SD.
+We attach one such shock to each option to represent ``all the private reasons we don't observe.''
+Three properties make it the standard choice, none of which a normal (probit) shock shares: \emph{(i)}
+the difference of two independent Gumbels is \emph{logistic}, which is what gives binary choice its
+S-shaped probability curve $1/(1+e^{-\Delta V/\lambda})$; \emph{(ii)} the maximum of several Gumbels is
+itself Gumbel (``max-stability''), which is exactly why the choice probabilities collapse to the
+closed-form softmax with \emph{no integral left to evaluate} (the derivation in \S4.7); \emph{(iii)} it
+is the limiting distribution of the maximum of many small shocks --- a natural model for ``the best of
+many unobserved considerations.'' Probit (normal shocks) has to be simulated; logit does not.
+
+\textbf{A.2\quad Random utility model (RUM) and the softmax/logit.} A RUM says realised payoff
+$=$ deterministic value $+$ shock, $U_j=V_j+\eps_j$, and the agent picks the largest. With Gumbel
+shocks of scale $\lambda$ this yields the multinomial-logit (``softmax'') probability
+$P_j=e^{V_j/\lambda}/\sum_k e^{V_k/\lambda}$. ``Softmax'' because as $\lambda\to0$ it becomes a hard
+$\max$ (deterministic argmax) and as $\lambda$ grows it softens toward the uniform distribution.
+
+\textbf{A.3\quad IIA (Independence of Irrelevant Alternatives).} In a logit the odds between two
+options, $P_i/P_j=e^{(V_i-V_j)/\lambda}$, depend only on $i$ and $j$ --- not on what other options
+exist. So adding or removing an option rescales every other share \emph{proportionally}. The textbook
+failure is the ``red-bus/blue-bus'' problem: if car and red-bus each have $50\%$, introducing an
+identical blue bus \emph{should} give $50/25/25$, but logit forces $33/33/33$ because it treats the
+blue bus as a genuinely new alternative. Here IIA is what lets us add non-employment $U$ without
+disturbing the relative shares of the four employed states (\S6).
+
+\textbf{A.4\quad CRRA utility and relative risk aversion.} $u(c)=c^{1-\sigma}/(1-\sigma)$ has constant
+relative risk aversion $-c\,u''/u'=\sigma$: the rate at which extra euros lose value. $\sigma=0$ is
+risk-neutral (linear); $\sigma\to1$ is the log limit $u=\ln c$; $\sigma>1$ is more concave. Marginal
+utility is $u'(c)=c^{-\sigma}$. With $\sigma<1$ utility keeps rising with $c$ but is very \emph{flat} at
+high consumption (tiny marginal utility), which is exactly why converting utils to euros explodes
+(\S0.1).
+
+\textbf{A.5\quad Classical vs.\ non-classical measurement error.} \emph{Classical}: observed $=$ true
+$+$ noise, with the noise mean-zero and \emph{independent of the truth}. Then variances add
+($\Var_{\text{obs}}=\Var_{\text{true}}+\sigma_{me}^2$) and, in a regression, slopes are attenuated
+toward zero. \emph{Non-classical}: the error is correlated with the true value --- e.g.\ \emph{heaping}
+(everyone rounds hours to $35/40$, so a true $37$ is reported as $40$) or ``usual-hours'' reporting,
+which is mean-reverting. Non-classical error can bias either way and is \emph{not} removed by
+subtracting a constant variance.
+
+\textbf{A.6\quad Inverse Mills ratio and the Heckman correction.} For a standard normal, the inverse
+Mills ratio $\lambda(z)=\phi(z)/\Phi(z)$ (density over CDF) is the average of a normal variable
+\emph{conditional on it exceeding a threshold}. In a selection model it equals the average unobserved
+earnings shock among those who \emph{selected in} --- precisely the omitted variable that biases naive
+estimates on selected samples. Heckman's two-step adds it as a regressor; pinning its coefficient
+cleanly (rather than off functional form) needs an exclusion restriction (\S5.1).
+
+\textbf{A.7\quad Isoelastic disutility and labour-supply elasticities.} $\psi(\tilde
+h)=\chi\,\tilde h^{1+\eta}/(1+\eta)$ is ``isoelastic'' because the elasticity of \emph{marginal}
+disutility with respect to hours is the constant $\eta$. Paired with CRRA consumption utility, the
+hours FOC implies a compensated (Hicksian) wage-elasticity of hours of $1/(\sigma+\eta)$; the Frisch
+elasticity (holding the marginal utility of wealth fixed) is $1/\eta$. Larger $\eta$ $\Rightarrow$ more
+rigid hours --- and a small elasticity leaves almost no behavioural hours dispersion.
+
+\textbf{A.8\quad Posterior imputation weights (SNIS).} When the latent state is imputed from $R$ draws
+per person, draw $r$ gets weight $\omega_r=L_r/\sum_{r'}L_{r'}$, where $L_r$ is the model's probability
+of the person's \emph{observed} state under draw $r$ (self-normalised importance sampling). This is
+just Bayes' rule --- weight each candidate by how well it explains what we see. We fixed the
+``temperature'' on these weights to $1$ (ordinary Bayes); see \S7.
+
+\textbf{A.9\quad GMM, the weight matrix, and the Hansen $J$-test.} Generalised Method of Moments
+chooses parameters $\theta$ to make model moments $m(\theta)$ match data moments $\hat m$, minimising
+the weighted distance $(m(\theta)-\hat m)'W(m(\theta)-\hat m)$. We use a \emph{diagonal} $W=$ inverse
+bootstrap variances, so noisily-measured moments count for less. With \emph{more moments than
+parameters} the match cannot be exact; the leftover weighted distance is the \emph{Hansen
+$J$-statistic}, distributed $\chi^2$ with $\mathrm{df}=\#\text{moments}-\#\text{parameters}$ under
+correct specification (with the efficient weight). If $\mathrm{df}\le0$ (as many or more parameters
+than moments) there is \emph{nothing to test} --- the reason we keep the parameter count strictly below
+the number of moments (e.g.\ by not adding hours measurement-error parameters).
+
+\textbf{A.10\quad Money-metric of utility (compensating variation / consumption-equivalent).} To read a
+utility number in euros we either divide by the marginal utility of consumption (a \emph{marginal}
+compensating variation, $\Delta c=\Delta u/u'(c)$) or invert $u(c)=\text{value}$ to get the consumption
+that delivers it (a \emph{level} consumption-equivalent). Under $\sigma<1$ the marginal version
+explodes at high $c$; \S0.1 explains why we lead with hours-equivalents instead.
+
+\textbf{A.11\quad Bisection.} To solve $f(x)=\text{target}$ for a monotone $f$, hold a bracket
+$[\text{lo},\text{hi}]$ known to contain the root, evaluate the midpoint, and discard the half that
+cannot contain it. Each step halves the interval, so $80$ steps reach machine precision. We use it to
+calibrate $\bar u$ to the $9\%$ non-employment target (\S6).
+
+\vfill
+\footnotesize\emph{Values are the converged fit with no hours measurement-error correction
+($\sigma_{me}=0$; objective $1729$; $10$ estimated parameters, $11$ moments, $\mathrm{df}=1$). Code
+excerpts are verbatim (lightly commented) from \texttt{est\_common.R} (\texttt{ext\_sigma},
+\texttt{rescaleP}, \texttt{model\_moments\_cc}), \texttt{step12\_lever4\_U.R}, and
+\texttt{step12\_lever5\_dropME.R}. This guide supersedes the explanatory content of
+\texttt{reduced\_form\_devices\_detailed.tex} and \texttt{choice\_consistent\_derivation.tex}.}
+
+\end{document}

@@ -1,0 +1,281 @@
+Loading required package: pacman
+========================================
+Step 7: two-step GMM  [config = real]
+start: 2026-06-11 14:30:40
+========================================
+
+[7.1] external: a=2.887e-09  eta_w_1=2.330  T=3848  underline_h=468  (w_1_P50=12.704 h_med_P50=1872)
+[7.1] 11 data moments (m11 = mean log y_SE among observed SE):
+ [1] 0.0838 0.0263 0.1610 0.8093 0.2772 7.2611 7.7860 0.2326 0.2561 0.2235
+[11] 1.9309
+[7.2] solver sample: 3,000 workers, 75,000 rows
+Warning message:
+In randtoolbox::sobol(cfg$K1, dim = 9, scrambling = 1, seed = 20260514) :
+  scrambling is currently disabled.
+[CHK b] external a = 2.887e-09 (> 0, finite) — applies to all starts.
+[7.1c] bootstrap weight matrix (B=500 data-moment resamples)...
+[7.1c] bootstrap SE of the 10 data moments:
+  0.001297  0.0007457  0.009604  0.06604  0.01478  0.02244  0.006408  0.01385  0.009345  0.01135  0.01907 
+[7.1c] diagonal stage-1 weights 1/SE^2:
+  5.945e+05  1.798e+06  1.084e+04  229.3  4578  1986  2.435e+04  5214  1.145e+04  7767  2751 
+[7.1c] moment-scale spread (max/min weight) = 7844  (was 1 under identity)
+[7.1c] cond(S_hat)=4.5e+03
+[7.2] 16 Sobol starts; Nelder-Mead maxit=200, diagonal stage-1 weight...
+    [14:31:28] stage=stage1  eval=20  elapsed=0.8 min  best_obj=4.2849e+05
+    [14:31:45] stage=stage1  eval=40  elapsed=1.1 min  best_obj=4.2849e+05
+    [14:32:10] stage=stage1  eval=60  elapsed=1.5 min  best_obj=3.9191e+05
+    [14:33:22] stage=stage1  eval=80  elapsed=2.7 min  best_obj=3.3309e+05
+    [14:34:35] stage=stage1  eval=100  elapsed=3.9 min  best_obj=2.5026e+05
+    [14:35:33] stage=stage1  eval=120  elapsed=4.9 min  best_obj=1.9919e+05
+    [14:36:41] stage=stage1  eval=140  elapsed=6.0 min  best_obj=1.8175e+05
+    [14:37:30] stage=stage1  eval=160  elapsed=6.8 min  best_obj=1.6405e+05
+    [14:38:24] stage=stage1  eval=180  elapsed=7.7 min  best_obj=1.6405e+05
+    [14:39:10] stage=stage1  eval=200  elapsed=8.5 min  best_obj=1.6101e+05
+   start  1: obj=1.6101e+05  theta=[1.682 0.667 0.961 4.179 2.152 130.736 325.460 0.011 -1.999]
+    [14:39:30] stage=stage1  eval=220  elapsed=8.8 min  best_obj=1.6101e+05
+    [14:39:41] stage=stage1  eval=240  elapsed=9.0 min  best_obj=1.6101e+05
+    [14:40:04] stage=stage1  eval=260  elapsed=9.4 min  best_obj=1.6101e+05
+    [14:40:50] stage=stage1  eval=280  elapsed=10.2 min  best_obj=1.6101e+05
+    [14:42:05] stage=stage1  eval=300  elapsed=11.4 min  best_obj=1.6101e+05
+    [14:43:24] stage=stage1  eval=320  elapsed=12.7 min  best_obj=1.6101e+05
+    [14:44:43] stage=stage1  eval=340  elapsed=14.1 min  best_obj=1.6101e+05
+    [14:45:56] stage=stage1  eval=360  elapsed=15.3 min  best_obj=1.6101e+05
+    [14:46:59] stage=stage1  eval=380  elapsed=16.3 min  best_obj=1.6101e+05
+    [14:48:13] stage=stage1  eval=400  elapsed=17.5 min  best_obj=1.6101e+05
+   start  2: obj=2.7e+05  theta=[1.861 0.259 0.988 3.507 1.918 50.016 463.175 0.230 -1.269]
+    [14:48:30] stage=stage1  eval=420  elapsed=17.8 min  best_obj=1.6101e+05
+    [14:48:41] stage=stage1  eval=440  elapsed=18.0 min  best_obj=1.6101e+05
+    [14:49:04] stage=stage1  eval=460  elapsed=18.4 min  best_obj=1.6101e+05
+   start  3: obj=3.4704e+05  theta=[1.275 0.819 0.394 3.832 2.569 150.069 217.569 0.819 0.319]
+    [14:49:51] stage=stage1  eval=480  elapsed=19.2 min  best_obj=1.6101e+05
+    [14:49:58] stage=stage1  eval=500  elapsed=19.3 min  best_obj=1.6101e+05
+    [14:50:17] stage=stage1  eval=520  elapsed=19.6 min  best_obj=1.6101e+05
+    [14:50:42] stage=stage1  eval=540  elapsed=20.0 min  best_obj=1.6101e+05
+    [14:51:32] stage=stage1  eval=560  elapsed=20.9 min  best_obj=1.6101e+05
+   start  4: obj=6.6732e+05  theta=[0.875 0.375 0.662 2.778 3.125 175.000 236.250 0.625 -0.922]
+    [14:51:52] stage=stage1  eval=580  elapsed=21.2 min  best_obj=1.6101e+05
+    [14:52:04] stage=stage1  eval=600  elapsed=21.4 min  best_obj=1.6101e+05
+    [14:52:19] stage=stage1  eval=620  elapsed=21.7 min  best_obj=1.6101e+05
+    [14:53:11] stage=stage1  eval=640  elapsed=22.5 min  best_obj=1.6101e+05
+    [14:54:20] stage=stage1  eval=660  elapsed=23.7 min  best_obj=1.6101e+05
+    [14:55:35] stage=stage1  eval=680  elapsed=24.9 min  best_obj=1.6101e+05
+    [14:56:42] stage=stage1  eval=700  elapsed=26.0 min  best_obj=1.6101e+05
+    [14:57:27] stage=stage1  eval=720  elapsed=26.8 min  best_obj=1.6101e+05
+    [14:58:18] stage=stage1  eval=740  elapsed=27.6 min  best_obj=1.6101e+05
+    [14:59:03] stage=stage1  eval=760  elapsed=28.4 min  best_obj=1.6101e+05
+   start  5: obj=2.3246e+05  theta=[1.396 0.983 0.986 3.494 1.890 75.445 432.697 0.254 -1.907]
+    [14:59:25] stage=stage1  eval=780  elapsed=28.7 min  best_obj=1.6101e+05
+    [14:59:32] stage=stage1  eval=800  elapsed=28.9 min  best_obj=1.6101e+05
+    [14:59:47] stage=stage1  eval=820  elapsed=29.1 min  best_obj=1.6101e+05
+    [15:00:28] stage=stage1  eval=840  elapsed=29.8 min  best_obj=1.6101e+05
+    [15:01:31] stage=stage1  eval=860  elapsed=30.8 min  best_obj=1.6101e+05
+    [15:02:47] stage=stage1  eval=880  elapsed=32.1 min  best_obj=1.6101e+05
+    [15:03:51] stage=stage1  eval=900  elapsed=33.2 min  best_obj=1.6101e+05
+    [15:04:39] stage=stage1  eval=920  elapsed=34.0 min  best_obj=1.6101e+05
+    [15:05:21] stage=stage1  eval=940  elapsed=34.7 min  best_obj=1.6101e+05
+    [15:06:13] stage=stage1  eval=960  elapsed=35.6 min  best_obj=1.6101e+05
+   start  6: obj=2.3134e+05  theta=[0.964 0.964 0.407 2.817 2.015 125.038 531.334 0.471 -1.999]
+    [15:06:40] stage=stage1  eval=980  elapsed=36.0 min  best_obj=1.6101e+05
+    [15:06:55] stage=stage1  eval=1000  elapsed=36.2 min  best_obj=1.6101e+05
+    [15:07:09] stage=stage1  eval=1020  elapsed=36.5 min  best_obj=1.6101e+05
+    [15:07:48] stage=stage1  eval=1040  elapsed=37.1 min  best_obj=1.6101e+05
+    [15:08:48] stage=stage1  eval=1060  elapsed=38.1 min  best_obj=1.6101e+05
+    [15:09:54] stage=stage1  eval=1080  elapsed=39.2 min  best_obj=1.6101e+05
+    [15:10:57] stage=stage1  eval=1100  elapsed=40.3 min  best_obj=1.6101e+05
+    [15:12:10] stage=stage1  eval=1120  elapsed=41.5 min  best_obj=1.6101e+05
+    [15:13:14] stage=stage1  eval=1140  elapsed=42.6 min  best_obj=1.6101e+05
+    [15:14:19] stage=stage1  eval=1160  elapsed=43.7 min  best_obj=1.6101e+05
+   start  7: obj=2.7191e+05  theta=[0.737 0.915 0.972 4.528 2.224 51.199 256.881 0.250 -1.012]
+    [15:14:44] stage=stage1  eval=1180  elapsed=44.1 min  best_obj=1.6101e+05
+    [15:14:55] stage=stage1  eval=1200  elapsed=44.3 min  best_obj=1.6101e+05
+    [15:15:42] stage=stage1  eval=1220  elapsed=45.0 min  best_obj=1.6101e+05
+   start  8: obj=3.2023e+05  theta=[0.568 0.586 0.959 3.484 2.218 38.624 91.905 0.968 -1.407]
+    [15:16:04] stage=stage1  eval=1240  elapsed=45.4 min  best_obj=1.6101e+05
+    [15:16:19] stage=stage1  eval=1260  elapsed=45.6 min  best_obj=1.6101e+05
+    [15:16:44] stage=stage1  eval=1280  elapsed=46.1 min  best_obj=1.6101e+05
+    [15:17:20] stage=stage1  eval=1300  elapsed=46.7 min  best_obj=1.6101e+05
+   start  9: obj=6.988e+05  theta=[1.577 0.599 0.710 2.958 0.983 137.795 359.670 0.733 -0.953]
+    [15:18:14] stage=stage1  eval=1320  elapsed=47.6 min  best_obj=1.6101e+05
+    [15:18:37] stage=stage1  eval=1340  elapsed=48.0 min  best_obj=1.6101e+05
+    [15:18:50] stage=stage1  eval=1360  elapsed=48.2 min  best_obj=1.6101e+05
+    [15:19:13] stage=stage1  eval=1380  elapsed=48.5 min  best_obj=1.6101e+05
+    [15:19:57] stage=stage1  eval=1400  elapsed=49.3 min  best_obj=1.6101e+05
+    [15:20:56] stage=stage1  eval=1420  elapsed=50.3 min  best_obj=1.6101e+05
+    [15:21:58] stage=stage1  eval=1440  elapsed=51.3 min  best_obj=1.6101e+05
+    [15:22:55] stage=stage1  eval=1460  elapsed=52.2 min  best_obj=1.6101e+05
+    [15:23:48] stage=stage1  eval=1480  elapsed=53.1 min  best_obj=1.6101e+05
+    [15:24:44] stage=stage1  eval=1500  elapsed=54.1 min  best_obj=1.6101e+05
+   start 10: obj=1.974e+05  theta=[1.740 0.609 0.879 4.910 1.892 131.254 502.900 0.001 -1.958]
+    [15:25:16] stage=stage1  eval=1520  elapsed=54.6 min  best_obj=1.6101e+05
+    [15:25:23] stage=stage1  eval=1540  elapsed=54.7 min  best_obj=1.6101e+05
+    [15:25:38] stage=stage1  eval=1560  elapsed=55.0 min  best_obj=1.6101e+05
+    [15:26:11] stage=stage1  eval=1580  elapsed=55.5 min  best_obj=1.6101e+05
+   start 11: obj=3.8973e+05  theta=[0.988 0.562 0.527 2.958 2.938 188.984 249.375 0.559 0.500]
+    [15:26:47] stage=stage1  eval=1600  elapsed=56.1 min  best_obj=1.6101e+05
+    [15:26:59] stage=stage1  eval=1620  elapsed=56.3 min  best_obj=1.6101e+05
+    [15:27:14] stage=stage1  eval=1640  elapsed=56.6 min  best_obj=1.6101e+05
+    [15:28:01] stage=stage1  eval=1660  elapsed=57.4 min  best_obj=1.6101e+05
+   start 12: obj=1.7273e+05  theta=[0.762 0.188 0.944 3.498 2.477 165.156 229.766 0.312 -1.812]
+    [15:28:23] stage=stage1  eval=1680  elapsed=57.7 min  best_obj=1.6101e+05
+    [15:28:32] stage=stage1  eval=1700  elapsed=57.9 min  best_obj=1.6101e+05
+    [15:28:57] stage=stage1  eval=1720  elapsed=58.3 min  best_obj=1.6101e+05
+    [15:29:31] stage=stage1  eval=1740  elapsed=58.9 min  best_obj=1.6101e+05
+    [15:30:25] stage=stage1  eval=1760  elapsed=59.8 min  best_obj=1.6101e+05
+    [15:31:37] stage=stage1  eval=1780  elapsed=60.9 min  best_obj=1.6101e+05
+    [15:32:51] stage=stage1  eval=1800  elapsed=62.2 min  best_obj=1.6101e+05
+    [15:34:13] stage=stage1  eval=1820  elapsed=63.5 min  best_obj=1.6101e+05
+    [15:35:22] stage=stage1  eval=1840  elapsed=64.7 min  best_obj=1.6101e+05
+    [15:36:02] stage=stage1  eval=1860  elapsed=65.4 min  best_obj=1.6101e+05
+   start 13: obj=2.6119e+05  theta=[1.456 0.889 0.657 3.634 2.019 63.297 428.711 0.009 -1.025]
+    [15:36:21] stage=stage1  eval=1880  elapsed=65.7 min  best_obj=1.6101e+05
+    [15:36:35] stage=stage1  eval=1900  elapsed=65.9 min  best_obj=1.6101e+05
+    [15:36:50] stage=stage1  eval=1920  elapsed=66.2 min  best_obj=1.6101e+05
+    [15:37:19] stage=stage1  eval=1940  elapsed=66.7 min  best_obj=1.6101e+05
+    [15:38:14] stage=stage1  eval=1960  elapsed=67.6 min  best_obj=1.6101e+05
+    [15:39:30] stage=stage1  eval=1980  elapsed=68.8 min  best_obj=1.6101e+05
+    [15:40:38] stage=stage1  eval=2000  elapsed=70.0 min  best_obj=1.6101e+05
+    [15:41:14] stage=stage1  eval=2020  elapsed=70.6 min  best_obj=1.6101e+05
+    [15:41:54] stage=stage1  eval=2040  elapsed=71.2 min  best_obj=1.4619e+05
+    [15:42:34] stage=stage1  eval=2060  elapsed=71.9 min  best_obj=1.4283e+05
+   start 14: obj=1.4283e+05  theta=[0.201 0.836 0.621 3.731 2.345 168.464 567.186 0.453 -1.909]
+    [15:43:01] stage=stage1  eval=2080  elapsed=72.3 min  best_obj=1.417e+05
+    [15:43:15] stage=stage1  eval=2100  elapsed=72.6 min  best_obj=1.417e+05
+    [15:43:33] stage=stage1  eval=2120  elapsed=72.9 min  best_obj=1.417e+05
+    [15:44:09] stage=stage1  eval=2140  elapsed=73.5 min  best_obj=1.417e+05
+    [15:45:06] stage=stage1  eval=2160  elapsed=74.4 min  best_obj=1.417e+05
+    [15:46:09] stage=stage1  eval=2180  elapsed=75.5 min  best_obj=1.417e+05
+    [15:47:04] stage=stage1  eval=2200  elapsed=76.4 min  best_obj=1.417e+05
+    [15:47:49] stage=stage1  eval=2220  elapsed=77.1 min  best_obj=1.417e+05
+    [15:48:46] stage=stage1  eval=2240  elapsed=78.1 min  best_obj=1.417e+05
+    [15:49:40] stage=stage1  eval=2260  elapsed=79.0 min  best_obj=1.417e+05
+   start 15: obj=4.1283e+05  theta=[0.204 0.981 0.903 2.753 1.883 12.468 317.981 0.335 0.409]
+    [15:50:09] stage=stage1  eval=2280  elapsed=79.5 min  best_obj=1.417e+05
+    [15:50:25] stage=stage1  eval=2300  elapsed=79.7 min  best_obj=1.417e+05
+    [15:50:43] stage=stage1  eval=2320  elapsed=80.0 min  best_obj=1.417e+05
+    [15:51:20] stage=stage1  eval=2340  elapsed=80.7 min  best_obj=1.417e+05
+    [15:52:15] stage=stage1  eval=2360  elapsed=81.6 min  best_obj=1.417e+05
+    [15:53:27] stage=stage1  eval=2380  elapsed=82.8 min  best_obj=1.417e+05
+    [15:54:42] stage=stage1  eval=2400  elapsed=84.0 min  best_obj=1.417e+05
+    [15:55:32] stage=stage1  eval=2420  elapsed=84.9 min  best_obj=1.417e+05
+    [15:56:25] stage=stage1  eval=2440  elapsed=85.8 min  best_obj=1.417e+05
+    [15:57:22] stage=stage1  eval=2460  elapsed=86.7 min  best_obj=1.417e+05
+   start 16: obj=2.5564e+05  theta=[0.441 0.855 0.888 3.542 2.204 69.257 375.009 0.012 -0.712]
+[7.2] start-objective distribution: min=1.4283e+05 median=2.6559e+05 max=6.988e+05 (spread=4.89)
+[7.2] top-3 theta (param x rank):
+          [,1]     [,2]     [,3]
+ [1,]   0.2009   1.6817   0.7625
+ [2,]   0.8359   0.6666   0.1875
+ [3,]   0.6212   0.9612   0.9438
+ [4,]   3.7314   4.1788   3.4984
+ [5,]   2.3454   2.1520   2.4766
+ [6,] 168.4640 130.7360 165.1562
+ [7,] 567.1860 325.4602 229.7656
+ [8,]   0.4528   0.0111   0.3125
+ [9,]  -1.9085  -1.9987  -1.8125
+[7.2] theta_hat_1: stage1-obj(W_diag)=1.4283e+05 ; identity SSQ=8.107 (prev run approx 5.1)
+[7.4] second-stage GMM (optimal W)...
+    [15:57:44] stage=stage2  eval=2480  elapsed=87.1 min  best_obj=1.417e+05
+    [15:58:00] stage=stage2  eval=2500  elapsed=87.3 min  best_obj=1.417e+05
+    [15:58:15] stage=stage2  eval=2520  elapsed=87.6 min  best_obj=1.417e+05
+    [15:58:46] stage=stage2  eval=2540  elapsed=88.1 min  best_obj=1.417e+05
+    [15:59:57] stage=stage2  eval=2560  elapsed=89.3 min  best_obj=1.417e+05
+    [16:00:34] stage=stage2  eval=2580  elapsed=89.9 min  best_obj=1.417e+05
+    [16:01:31] stage=stage2  eval=2600  elapsed=90.9 min  best_obj=1.417e+05
+    [16:02:27] stage=stage2  eval=2620  elapsed=91.8 min  best_obj=1.3463e+05
+    [16:03:15] stage=stage2  eval=2640  elapsed=92.6 min  best_obj=1.304e+05
+    [16:03:57] stage=stage2  eval=2660  elapsed=93.3 min  best_obj=1.2823e+05
+    [16:04:23] stage=stage2  eval=2680  elapsed=93.7 min  best_obj=1.2699e+05
+    [16:04:35] stage=stage2  eval=2700  elapsed=93.9 min  best_obj=1.2699e+05
+    [16:04:50] stage=stage2  eval=2720  elapsed=94.2 min  best_obj=1.2699e+05
+    [16:05:16] stage=stage2  eval=2740  elapsed=94.6 min  best_obj=1.2699e+05
+    [16:06:12] stage=stage2  eval=2760  elapsed=95.5 min  best_obj=1.2699e+05
+    [16:07:09] stage=stage2  eval=2780  elapsed=96.5 min  best_obj=1.2699e+05
+    [16:08:11] stage=stage2  eval=2800  elapsed=97.5 min  best_obj=1.2699e+05
+    [16:08:57] stage=stage2  eval=2820  elapsed=98.3 min  best_obj=1.2699e+05
+[7.4] theta_hat obj=1.27e+05
+[7.4] corner WW share=63.9%  WSE=37.4%  a_hat=2.887e-09
+[7.5] G'WG near-singular (rcond=0.00e+00) -> Moore-Penrose pseudo-inverse; SEs unreliable for weak directions.
+[CHK c] scope boundary OK: share moments m1-m3 are unreweighted prior shares.
+
+
+==================== FINAL REPORT [config = real] ====================
+
+(1) theta_hat (point estimate +/- sandwich SE):
+    gamma     =      0.20677   SE = 0.00014525    [0.2, 2]
+    gamma_MH  =      0.82401   SE = 0.0010894     [0, 1]
+    phi       =      0.90769   SE = 0.00050387    [0.1, 1]
+    eta_w_2   =       3.9037   SE = 0             [0.05, 5]
+    eta_se    =        2.174   SE = 9.6428e-05    [0.5, 3.5]
+    S_L       =       196.66   SE = 2.5015e-05    [0, 200]
+    S_H       =       567.32   SE = 6.4e-05       [50, 600]
+    tau       =     0.057725   SE = 2.0646e-05    [0, 1]
+    delta_SE  =      -1.9253   SE = 2.9131e-06    [-2, 0.5]
+
+(2) Moment fit (data, model, residual, 95% sandwich CI on residual):
+    #   moment                        data     model     resid               95% CI flag
+    1   solo SE share              0.08378    0.2686   -0.1848  [ -0.1874, -0.1823]  ** (|resid|>2SE)
+    2   dual share                 0.02631    0.1779   -0.1516  [ -0.1531, -0.1502]  ** (|resid|>2SE)
+    3   WSE within dual              0.161         1    -0.839  [ -0.8578, -0.8202]  ** (|resid|>2SE)
+    4   var log h_sec (cons WW)     0.8093  1.08e-27    0.8093  [  0.6799,  0.9388]  ** (|resid|>2SE)
+    5   var log h (SE)              0.2772   0.06135    0.2158  [  0.1868,  0.2448]  ** (|resid|>2SE)
+    6   mean log h micro             7.261      7.08    0.1812  [  0.1372,  0.2252]  ** (|resid|>2SE)
+    7   mean log h reel              7.786     6.791     0.995  [  0.9825,   1.008]  ** (|resid|>2SE)
+    8   micro share sec1            0.2326   0.02962     0.203  [  0.1758,  0.2301]  ** (|resid|>2SE)
+    9   micro share sec2            0.2561    0.4642   -0.2081  [ -0.2265, -0.1898]  ** (|resid|>2SE)
+    10  micro share sec3            0.2235    0.7123   -0.4888  [  -0.511, -0.4665]  ** (|resid|>2SE)
+    11  mean log y_SE (obs SE)       1.931    0.2603     1.671  [   1.633,   1.708]  ** (|resid|>2SE)
+    -> poorly-fit moments (>2 SE): 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+
+(1b) delta_SE = -1.9253  SE = 2.913e-06  [bounds -2.00, 0.50]  (interior)
+
+(4) external disutility scale a = 2.887e-09  [IN expected range 1e-10..1e-6]
+
+(5) J-statistic = 4.747e+12   df = 2 (11 moments - 9 params)   p-value = 0
+
+(6) Sensitivity matrix dG/dtheta (rows = 9 params, cols = 11 moments):
+                     m1       m2       m3       m4       m5       m6       m7       m8       m9      m10      m11
+    gamma      -3.8e-02 -1.6e-03  0.0e+00  0.0e+00  1.1e-01 -1.9e+00 -2.4e+00  0.0e+00  2.8e-13 -4.4e-12 -8.1e-05
+    gamma_MH    2.4e-04 -4.0e-02  0.0e+00  0.0e+00  3.8e-13 -6.2e-11  1.3e-11 -3.5e-14 -4.4e-12 -5.0e-12  4.7e-04
+    phi         4.9e-05 -1.5e-02  0.0e+00  0.0e+00 -4.5e-13  0.0e+00 -5.3e-11  1.9e-13 -3.9e-12  1.7e-12  9.6e-05
+    eta_w_2     0.0e+00  0.0e+00  0.0e+00  0.0e+00  0.0e+00  0.0e+00  0.0e+00  0.0e+00  0.0e+00  0.0e+00  0.0e+00
+    eta_se     -5.3e-02 -5.3e-01  0.0e+00  0.0e+00  1.5e-01 -2.8e+00 -3.6e+00  8.0e-14 -2.0e-12  1.5e-12  6.1e-04
+    S_L        -3.0e-06 -1.5e-03  0.0e+00  0.0e+00 -6.9e-05 -6.2e-04 -6.3e-13  7.1e-16  0.0e+00 -1.1e-14  5.1e-06
+    S_H        -1.2e-05 -1.1e-06  0.0e+00  0.0e+00  1.4e-04  0.0e+00 -7.5e-04  6.1e-17  1.5e-15 -3.9e-15 -3.7e-07
+    tau         4.1e-03  1.8e-02  0.0e+00  0.0e+00  1.5e-02  1.1e-01  7.1e-11 -6.9e-14  5.6e-12 -1.1e-12 -3.7e-03
+    delta_SE    1.7e-02  1.3e-01  0.0e+00  0.0e+00 -6.9e-03  1.2e-01  1.5e-01  1.8e-14 -5.8e-12  4.6e-12  1.0e+00
+
+(7) WEAKLY IDENTIFIED (max|sens| < 1e-3): eta_w_2, S_H
+
+(8) corner share in V^WW = 63.9% (interior 36.1%)
+    corner WW share > 5% -> by cell (top 10):
+           cell corner_share    n
+1   55-64|low|M    0.8095238 1050
+2  55-64|high|M    0.7971014 1725
+3   55-64|mid|M    0.7821782 2525
+4  45-54|high|M    0.7686567 3350
+5   55-64|low|F    0.7656250 1600
+6   55-64|mid|F    0.7529412 2125
+7   45-54|low|M    0.7375000 2000
+8  35-44|high|F    0.7101449 5175
+9  55-64|high|F    0.7090909 1375
+10 45-54|high|F    0.6904762 3150
+
+(9) estimation runtime = 1.66 hours
+(10) median ESS of posterior weights at theta_hat = 1.7 / 25  (< 5: reweighting starving)
+(11) post-run P^SE: median for observed W workers = 0.000 (v2: 0.322, want DOWN <0.15)
+     post-run P^SE: median for observed SE workers = 0.000 (v2: 0.002, want UP >0.30)
+
+---- CHECKPOINTS ----
+    [!]  (e) HALT: corner WW share 63.9% > 10% (something is wrong) 
+    [!]  (f) weakly identified fixed cost(s): S_H 
+    [!]  (SE) G'WG singular -> sandwich SEs via pseudo-inverse; unreliable for weakly-identified params 
+    [!]  (3a) stage-1 best obj=1.43e+05 not < 1.0 (identity SSQ=8.11 vs prev ~5.1) 
+    [!]  (3b) top-3 starts disagree (multiple basins) on: gamma, gamma_MH, S_H 
+    [!]  (b) WARNING median ESS=1.7 < 5 at theta_hat: importance reweighting starving; conditional moments noisy (raise R) 
+=================================================================
+
+[SAVE] theta_hat_real_v3.json written.
+========================================
+Step 7 complete.
+========================================
+Rscript exited with status 0

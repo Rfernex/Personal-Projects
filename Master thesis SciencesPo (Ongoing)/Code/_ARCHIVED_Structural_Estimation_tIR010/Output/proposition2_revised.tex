@@ -1,0 +1,205 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\hse}{h_{se}}
+\newcommand{\mbar}{\bar m}
+\newcommand{\rhom}{\rho^{m}}
+\newcommand{\Vse}{V^{SE}}
+\newcommand{\Vwse}{V^{WSE}}
+\newcommand{\cse}{c_{se}}
+\newcommand{\cwse}{c_{wse}}
+\newcommand{\Bse}{\mathcal{B}_{SE}}
+\newcommand{\Bwse}{\mathcal{B}_{WSE}}
+
+\title{\textbf{Proposition 2 under the re-specified $\gamma_{MH}$}\\[3pt]
+\large Does the reform still benefit solo self-employment more than hybrid?}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+\vspace{-2.2em}
+
+\begin{abstract}\noindent
+Under the original (multiplier) specification, Proposition~2 held \emph{unconditionally}: a
+rise in the micro-regime ceiling $M$ raised the value of pure self-employment ($SE$) more than
+that of hybrid entrepreneurship ($WSE$). Re-specifying $\gamma_{MH}$ as an additive fixed cost
+removes the term that made hybrid entrepreneurial hours \emph{more} costly, leaving only the
+variety preference $\phi$, which makes them \emph{less} costly. The proposition therefore becomes
+\textbf{conditional}: it holds if and only if the wage-buffer effect dominates the variety
+discount. We give the exact condition, show it reduces to a single monotone wage threshold,
+prove the original conclusion survives unconditionally when $\phi=1$, and argue that the relevant
+population (hybrids are positively selected, Stylized Fact~2) lies on the side where it holds.
+\end{abstract}
+
+\section{Set-up: the two value derivatives at the ceiling}
+
+Consider a worker who operates under the micro regime and \emph{bunches at the turnover ceiling}
+in both the $SE$ and the $WSE$ programs, i.e.\ her interior optimum exceeds the cap so that the
+selected entrepreneurial hours equal $\mbar \equiv M/\mu_y$ in each state. The reform raises $M$
+and hence relaxes $\mbar$, with $\partial \mbar/\partial M = 1/\mu_y$.
+
+Recall the inner objectives (constrained model, micro branch; the additive cost $\gamma_{MH}$ and
+the primary-wage disutility are constants in $M$ and drop from the derivatives):
+\begin{align}
+\Vse  &= \mathcal{R}^m\frac{\hse^{1-\sigma}}{1-\sigma}-a\,\gamma\,\frac{(\hse+S_L)^{1+\eta_{se}}}{1+\eta_{se}},\\[2pt]
+\Vwse &= \E_{\tilde y}\!\Big[u\big(w_1\bar h+(1+\tau)\rhom\,\tilde y\,\hse\big)\Big]
+        -a\,\gamma\phi\,\frac{(\hse+S_L)^{1+\eta_{se}}}{1+\eta_{se}}\;-\;\psi^{W}(\bar h)-\gamma_{MH},
+\end{align}
+where the only change from the original model is the entrepreneurial-disutility coefficient
+of $WSE$: it was $(\gamma_{MH}+\gamma\phi)$ and is now $\gamma\phi$. Evaluating the envelope
+derivative at $\hse=\mbar$,
+\begin{align}
+\frac{\partial \Vse}{\partial M}
+   &= \frac{1}{\mu_y}\Big[\underbrace{\mathcal{R}^m\,\mbar^{-\sigma}}_{\Bse}
+      -\underbrace{a\gamma(\mbar+S_L)^{\eta_{se}}}_{D_{SE}}\Big],\label{eq:dVSE}\\
+\frac{\partial \Vwse}{\partial M}
+   &= \frac{1}{\mu_y}\Big[\underbrace{\E\!\big[\tilde y(1+\tau)\rhom(\cwse)^{-\sigma}\big]}_{\Bwse}
+      -\underbrace{a\gamma\phi(\mbar+S_L)^{\eta_{se}}}_{D_{WSE}}\Big],\label{eq:dVWSE}
+\end{align}
+with the consumption levels
+\[
+\cse=(1+\tau)\rhom\,\tilde y\,\mbar,\qquad \cwse=w_1\bar h+(1+\tau)\rhom\,\tilde y\,\mbar=\cse+w_1\bar h .
+\]
+Note $\Bse=\mathcal{R}^m\mbar^{-\sigma}=\E[\tilde y(1+\tau)\rhom(\cse)^{-\sigma}]$, so $\Bse$ and
+$\Bwse$ differ only by replacing $\cse$ with $\cwse$ in the marginal utility.
+
+\section{The marginal-benefit gap}
+
+\begin{lemma}[Wage-buffer gap]\label{lem:buffer}
+$\Bse-\Bwse>0$: the marginal benefit of relaxing the ceiling is strictly larger for the pure
+entrepreneur than for the hybrid.
+\end{lemma}
+\begin{proof}
+For every realisation $\tilde y>0$, $\cwse=\cse+w_1\bar h>\cse$ because $w_1\bar h>0$. Since
+$x\mapsto x^{-\sigma}$ is strictly decreasing for $\sigma>0$, $(\cwse)^{-\sigma}<(\cse)^{-\sigma}$.
+Multiplying by $\tilde y(1+\tau)\rhom>0$ and taking expectations,
+$\Bwse=\E[\tilde y(1+\tau)\rhom(\cwse)^{-\sigma}]<\E[\tilde y(1+\tau)\rhom(\cse)^{-\sigma}]=\Bse$. \end{proof}
+
+The wage buffer $w_1\bar h$ raises the hybrid's consumption base and so lowers the marginal
+utility of an extra euro of entrepreneurial income: the pure entrepreneur is ``hungrier'' and
+values a higher ceiling more. This is the force that survives unchanged from the original proof.
+
+\section{Proposition 2, revised}
+
+Subtracting \eqref{eq:dVWSE} from \eqref{eq:dVSE},
+\begin{equation}
+\mu_y\left(\frac{\partial \Vse}{\partial M}-\frac{\partial \Vwse}{\partial M}\right)
+=\underbrace{\big(\Bse-\Bwse\big)}_{\text{wage buffer }>0}
+-\underbrace{a\gamma(1-\phi)(\mbar+S_L)^{\eta_{se}}}_{\text{variety discount }>0}.
+\label{eq:diff}
+\end{equation}
+
+\begin{proposition}[Reform incidence on solo vs.\ hybrid]\label{prop:2}
+For a ceiling-bunching micro operator,
+\[
+\frac{\partial \Vse}{\partial M}>\frac{\partial \Vwse}{\partial M}
+\quad\Longleftrightarrow\quad
+\Bse-\Bwse \;>\; a\gamma(1-\phi)(\mbar+S_L)^{\eta_{se}} .
+\]
+That is, the reform raises the value of solo self-employment more than that of hybrid
+entrepreneurship \emph{if and only if the wage-buffer gap exceeds the variety discount}. In
+particular $\partial\Delta^{WSE,SE}/\partial M<0$ holds under this same condition.
+\end{proposition}
+
+This replaces the old unconditional inequality. The change is entirely due to the disutility
+term: the old coefficient gap was $D_{SE}-D_{WSE}=a\big(\gamma-(\gamma_{MH}+\gamma\phi)\big)(\cdot)$,
+which the multiple-jobholding penalty $\gamma_{MH}$ could render \emph{negative} (hybrid hours
+more costly, reinforcing the inequality); the new gap is
+$D_{SE}-D_{WSE}=a\gamma(1-\phi)(\cdot)>0$ (hybrid hours \emph{cheaper}, opposing the inequality).
+
+\section{The condition is a single wage threshold}
+
+\begin{corollary}[Monotone threshold in the wage]\label{cor:threshold}
+Hold all else fixed and vary the primary wage $w_1$. Then $\Bse$ is independent of $w_1$, while
+$\Bwse=\Bwse(w_1)$ is strictly decreasing in $w_1$ with $\Bwse(0)=\Bse$ and $\Bwse(\infty)=0$.
+Hence the gap $\Bse-\Bwse(w_1)$ increases from $0$ to $\Bse$, and there is a unique threshold
+$w_1^\ast\in(0,\infty)$ such that
+\[
+\frac{\partial \Vse}{\partial M}\;\gtrless\;\frac{\partial \Vwse}{\partial M}
+\quad\text{as}\quad w_1\;\gtrless\;w_1^\ast .
+\]
+The threshold $w_1^\ast$ solves $\Bse-\Bwse(w_1^\ast)=a\gamma(1-\phi)(\mbar+S_L)^{\eta_{se}}$, and
+is increasing in the variety preference's strength (decreasing in $\phi$): a stronger taste for
+variety (lower $\phi$) widens the region in which \emph{hybrid} gains more.
+\end{corollary}
+\begin{proof}
+$\Bse$ contains no wage term. For $\Bwse$, $\partial \cwse/\partial w_1=\bar h>0$ pointwise, and
+$\partial[\tilde y(1+\tau)\rhom(\cwse)^{-\sigma}]/\partial w_1=-\sigma\bar h\,\tilde y(1+\tau)\rhom(\cwse)^{-\sigma-1}<0$;
+taking expectations, $\Bwse$ is strictly decreasing in $w_1$. As $w_1\downarrow0$, $\cwse\to\cse$
+so $\Bwse\to\Bse$; as $w_1\to\infty$, $\cwse\to\infty$ so $(\cwse)^{-\sigma}\to0$ and $\Bwse\to0$.
+The left-hand side of \eqref{eq:diff} is therefore continuous and strictly increasing in $w_1$,
+crossing the (positive, $w_1$-independent) right-hand side exactly once. Monotonicity in $\phi$ is
+immediate since the right-hand side $a\gamma(1-\phi)(\cdot)$ is decreasing in $\phi$. To see the
+crossing is interior: at $w_1\to\infty$, the left-hand side $\to \Bse$; bunching implies the SE
+envelope is still rising at the cap, $\Bse>D_{SE}=a\gamma(\mbar+S_L)^{\eta_{se}}>a\gamma(1-\phi)(\mbar+S_L)^{\eta_{se}}$,
+so the inequality holds for large $w_1$; at $w_1=0$ the left-hand side is $0<$ the right-hand side.
+\end{proof}
+
+\begin{corollary}[The case $\phi=1$]\label{cor:phi1}
+If $\phi=1$ (no variety preference), the variety discount vanishes and
+$\partial \Vse/\partial M>\partial \Vwse/\partial M$ holds \emph{unconditionally} (for every
+$w_1>0$): the original Proposition~2 is recovered exactly. The flip can occur only when $\phi<1$.
+\end{corollary}
+\begin{proof}
+At $\phi=1$ the right-hand side of \eqref{eq:diff} is $0$, and Lemma~\ref{lem:buffer} gives
+$\Bse-\Bwse>0$. \end{proof}
+
+\section{Economic reading}
+
+The reform's relative pull on solo versus hybrid is now \emph{heterogeneous in the wage level},
+through two channels that pull against each other:
+\begin{itemize}\itemsep2pt
+\item \textbf{Wage buffer (favours $SE$).} A hybrid's stable wage income cushions her
+consumption, so her marginal entrepreneurial euro is worth less; the pure entrepreneur, with no
+cushion, gains more from a higher ceiling. Strongest for high-wage hybrids.
+\item \textbf{Variety discount (favours $WSE$).} Under the re-specification, hybrid
+entrepreneurial hours are intrinsically cheaper ($\gamma\phi<\gamma$) because combining two
+different activities is valued for its own sake. A higher ceiling lets the hybrid expand those
+cheap hours; strongest when the taste for variety is strong ($\phi$ small).
+\end{itemize}
+For \emph{low-wage} hybrids with a \emph{strong} variety taste, the second channel can dominate
+and the reform helps hybrids more; for \emph{high-wage} hybrids (or weak variety taste), the
+first channel dominates and the original conclusion holds.
+
+\begin{remark}[Why the data still point the original way]
+Stylized Fact~2 documents that hybrid entrepreneurs are the \emph{most positively selected}
+group---better educated and higher-paid than other jobholders, including single jobholders. By
+Corollary~\ref{cor:threshold} the high wage buffer of the relevant hybrid population places it on
+the $w_1>w_1^\ast$ side, where $\partial \Vse/\partial M>\partial \Vwse/\partial M$. So although
+the proposition is no longer a theorem for \emph{all} types, the empirically relevant types are
+precisely those for which it continues to hold. The re-specification thus turns an unconditional
+claim into one whose truth is tied to a feature of the data the model already captures.
+\end{remark}
+
+\begin{remark}[From values to shares]
+Proposition~\ref{prop:2} concerns the per-worker value sensitivities $\partial V^j/\partial M$.
+The \emph{aggregate} reform incidence (does the solo-micro share rise more than the hybrid-micro
+share?) further depends on how many workers sit at the relevant margins and on the logit
+translation. Even where $\partial \Vwse/\partial M>\partial \Vse/\partial M$ for some low-wage
+types, the population-weighted share response can still favour $SE$ if those types are few or
+deep inside their basins. This should be verified numerically at the estimated parameters: solve
+the model pre- and post-reform and compare the induced changes in the solo- and hybrid-micro
+shares, rather than relying on the sign of a single worker's derivative.
+\end{remark}
+
+\section*{Summary}
+Re-specifying $\gamma_{MH}$ as an additive fixed cost converts Proposition~2 from an
+unconditional inequality into the condition
+$\Bse-\Bwse>a\gamma(1-\phi)(\mbar+S_L)^{\eta_{se}}$ (Proposition~\ref{prop:2}): the reform favours
+solo over hybrid iff the wage-buffer gap beats the variety discount. This reduces to a single
+monotone wage threshold $w_1^\ast$ (Corollary~\ref{cor:threshold}), holds unconditionally when
+$\phi=1$ (Corollary~\ref{cor:phi1}), and---because hybrids are positively selected and hence
+high-wage (Stylized Fact~2)---continues to hold for the empirically relevant population, now as a
+data-contingent rather than automatic result.
+\end{document}

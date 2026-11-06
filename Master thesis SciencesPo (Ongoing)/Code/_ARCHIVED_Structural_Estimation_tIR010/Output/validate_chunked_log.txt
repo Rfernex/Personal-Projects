@@ -1,0 +1,6 @@
+[est_common] loaded. data SE=0.084 dual=0.026 W=0.890 m11=1.931 ; 2000 workers in solver sample
+[CORRECTNESS] rows=75000  max|chunked-unchunked| over V_W,V_WW,V_WSE,V_SE,h_se_in_SE = 0.000e+00  regime agreement=1.00000
+              VERDICT: EXACT MATCH (chunking is safe)
+[FULL] building full-sample dat + pre ...
+[FULL] chunked solve 1/2 COMPLETED in 118.8s  (rows=1603700)
+[FULL] chunked solve 2/2 COMPLETED in 128.2s  (rows=1603700)

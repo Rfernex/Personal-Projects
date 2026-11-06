@@ -1,0 +1,167 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
+\newtheorem{proposition}{Proposition}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\hse}{h_{se}}
+\newcommand{\hwone}{h_{w,1}}
+\newcommand{\hwtwo}{h_{w,2}}
+\newcommand{\rhom}{\rho^{m}}
+\newcommand{\Vt}[1]{\widetilde{V}^{#1}}
+\newcommand{\old}[1]{{\color{gray}#1}}
+
+\title{\textbf{Re-specifying $\gamma_{MH}$ as an additive fixed cost of dual jobholding}\\[2pt]
+\large Revised value functions, FOCs, propositions, and identification}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+\vspace{-2.2em}
+
+\begin{abstract}\noindent
+Diagnostics establish that $\gamma_{MH}$, as a \emph{multiplier} on marginal-hours
+disutility, has no authority over the dual-jobholding share: over its whole range it moves
+the dual share by $\approx 0.6$ pp while $\approx 60$ pp of correction is needed. The cause
+is structural---at the optimum the entire disutility is a fraction $(1-\sigma)/(1+\eta)$ of
+consumption utility, so a bounded multiplier on it is invisible against the income gain of a
+second job. We therefore re-specify $\gamma_{MH}$ as what it was always meant to be (Lal\'e's
+flow cost of a second job): an \textbf{additive fixed utility cost} levied on the two dual
+states $WW$ and $WSE$. Notation and identifying moment are unchanged; only the derivations and
+the interpretation change. This note states the revised specification and its consequences.
+\end{abstract}
+
+\section{The change}
+Let $a$ be the calibrated disutility scale, $\eta_{w2},\eta_{se}$ the curvatures, $\gamma$ the
+relative entrepreneurial disutility, and $\phi\in(0,1]$ the variety preference. The
+hours-disutility kernels become \emph{free of} $\gamma_{MH}$, and $\gamma_{MH}$ re-enters as a
+flat cost on the dual states:
+\begin{align}
+\text{\old{old:}}\quad
+&\psi^{WW}(h)=a(1+\gamma_{MH})\tfrac{h^{1+\eta_{w2}}}{1+\eta_{w2}},
+&&\psi^{WSE}_g(h)=a(\gamma_{MH}+\gamma\phi)\tfrac{(h+S_g)^{1+\eta_{se}}}{1+\eta_{se}};\\[2pt]
+\text{\textbf{new:}}\quad
+&\boxed{\psi^{WW}(h)=a\,\tfrac{h^{1+\eta_{w2}}}{1+\eta_{w2}}},
+&&\boxed{\psi^{WSE}_g(h)=a\,\gamma\phi\,\tfrac{(h+S_g)^{1+\eta_{se}}}{1+\eta_{se}}},
+\end{align}
+and the indirect utilities of the two dual states carry an additive penalty $\gamma_{MH}\ge 0$
+(in consumption-utils):
+\begin{align}
+\Vt{WW}_i &= u(w_{1i}\hwone+w_{2i}\hwtwo)-\psi^{W}(\hwone)-\psi^{WW}(\hwtwo)\;-\;\boxed{\gamma_{MH}},\\
+\Vt{WSE}_i &= \E_{\tilde y}\!\big[u(\cdot)\big]-\psi^{W}(\hwone)-\psi^{WSE}_g(\hse)\;-\;\boxed{\gamma_{MH}}.
+\end{align}
+The single-job states $W$, $SE$ and the value $V^{U}$ are unchanged. Economically, the cost of
+\emph{holding} two jobs (coordination, scheduling, mental load) is a per-period \emph{fixed}
+cost paid once for being dual, not a tax on each entrepreneurial hour; the per-hour entrepreneurial
+disutility in $WSE$ is now governed by the variety preference alone ($\gamma\phi$), as it should be.
+
+\section{First-order conditions ($\gamma_{MH}$ drops out)}
+Because $\gamma_{MH}$ is an additive constant, it vanishes from every FOC; only the hours-kernel
+coefficients change.
+\begin{align}
+\text{($WW$)}\quad & w_2\,(w_1\bar h+w_2\hwtwo)^{-\sigma}=a\,\hwtwo^{\eta_{w2}},
+   &&\text{\old{was } } a(1+\gamma_{MH})\hwtwo^{\eta_{w2}};\\
+\text{($WSE$, micro)}\quad &
+   \E\!\big[\tilde y(1+\tau)\rhom\,(w_1\bar h+(1+\tau)\rhom\tilde y\hse)^{-\sigma}\big]
+   =a\,\gamma\phi\,(\hse+S_L)^{\eta_{se}},
+   &&\text{\old{was } } a(\gamma_{MH}+\gamma\phi)(\cdot).
+\end{align}
+\textbf{Behavioural consequence.} Secondary wage hours now solve as a stand-alone second job
+(no penalty on the margin), and hybrid entrepreneurial hours are \emph{cheaper} at the margin
+($\gamma\phi<\gamma$ since $\phi<1$, whereas the old coefficient $\gamma_{MH}+\gamma\phi$ could
+exceed $\gamma$). Dual workers therefore supply (weakly) more hours; the dual-job burden is felt
+only as a level penalty on whether to be dual at all. Concavity and uniqueness of each inner
+problem are unaffected (the dropped term was order-preserving; the Hessians below stay negative
+definite).
+
+\section{Propositions: what changes}
+
+\paragraph{Proposition 8 (composition of dual employment) --- now clean.}
+With $\gamma_{MH}$ common to both dual states it \emph{cancels} from the within-dual comparison:
+\[
+\frac{\partial \Delta^{WSE,WW}}{\partial \gamma_{MH}}
+=\frac{\partial \Vt{WSE}}{\partial\gamma_{MH}}-\frac{\partial \Vt{WW}}{\partial\gamma_{MH}}
+=(-1)-(-1)=0,
+\qquad
+\frac{\partial \Delta^{WSE,WW}}{\partial \phi}=-a\gamma\frac{(\hse^\ast+S_g)^{1+\eta_{se}}}{1+\eta_{se}}<0 .
+\]
+So $\phi$ \emph{alone} governs the $WW$-vs-$WSE$ split, while $\gamma_{MH}$ governs only the
+dual-vs-single margin:
+\[
+\frac{\partial \Delta^{WW,W}}{\partial\gamma_{MH}}
+=\frac{\partial \Delta^{WSE,W}}{\partial\gamma_{MH}}=-1<0 .
+\]
+This is strictly cleaner than the old Proposition 8, in which $\gamma_{MH}$ entered both margins
+and its net effect was ambiguous (it depended on relative hours). The two channels are now
+orthogonal: $\gamma_{MH}\!\to\!$ extensive (dual vs.\ single), $\phi\!\to\!$ composition.
+
+\paragraph{Proposition 2 (does the reform help $SE$ more than $WSE$?) --- now conditional.}
+For a ceiling-bunching micro operator,
+\[
+\frac{\partial V^{SE}}{\partial M}=\frac{\mathcal R^m \bar m^{-\sigma}-a\gamma(\bar m+S_L)^{\eta_{se}}}{\mu_y},
+\quad
+\frac{\partial V^{WSE}}{\partial M}=\frac{\E[\tilde y(1+\tau)\rhom(w_1\bar h+(1+\tau)\rhom\tilde y\bar m)^{-\sigma}]-a\,\gamma\phi\,(\bar m+S_L)^{\eta_{se}}}{\mu_y}.
+\]
+Two forces now \emph{oppose}. The wage buffer still lowers the $WSE$ marginal-utility term
+($c_{wse}>c_{se}\Rightarrow c_{wse}^{-\sigma}<c_{se}^{-\sigma}$), pushing $\partial V^{WSE}/\partial M$
+\emph{down} relative to $SE$. But the disutility term is now \emph{smaller} for $WSE$ ($\gamma\phi<\gamma$,
+where the old $\gamma_{MH}+\gamma\phi$ made it larger), pushing it \emph{up}. Hence
+$\partial V^{SE}/\partial M>\partial V^{WSE}/\partial M$ is \textbf{no longer guaranteed}: it holds iff the
+wage-buffer effect dominates the variety-discount effect. This is a genuine substantive change ---
+the empirical regularity (the reform favours solo over hybrid) is now a \emph{quantitative}
+prediction resting on the size of the wage buffer $w_1\bar h$, not an automatic corollary. We
+flag this explicitly; it should be checked numerically post-estimation.
+
+\paragraph{Propositions 1, 3, 4, 7 --- coefficient substitution, conclusions intact.}
+Wherever the old $WSE$ disutility coefficient $(\gamma_{MH}+\gamma\phi)$ appears, replace it by
+$\gamma\phi$; the additive $\gamma_{MH}$ does not enter any derivative with respect to
+$M,\tau,\mu_y,\sigma_y^2,\phi$. Concretely:
+\begin{itemize}\itemsep2pt
+\item \textbf{Prop 1} (reform raises $V^{SE},V^{WSE}$): the $\partial V^{WSE}/\partial M$ numerator
+becomes $\E[\cdot]-a\gamma\phi(\bar m+S_L)^{\eta_{se}}$; still $>0$ for a bunching operator. Holds.
+\item \textbf{Prop 3} ($\sigma<1$: substitution dominates): the sign rests on the pointwise factor
+$(1-\sigma s_e)$, independent of the disutility coefficient. Holds (coefficient $\gamma\phi$).
+\item \textbf{Prop 4} (risk): the $WSE$ formula's $(\gamma_{MH}+\gamma\phi)$ term becomes $\gamma\phi$;
+the dispersion-vs-mean-correction structure and its ambiguous sign are unchanged.
+\item \textbf{Prop 7} (reallocation in $WSE$): the IFT signs ($\partial \hwone/\partial\tau<0$, etc.)
+come from $(1+\tau)\rhom$ and the cross-effect through the Hessian, not from $\gamma_{MH}$; the
+$\partial/\partial\phi$ result uses the same $G^2_\phi=-a\gamma(\hse+S_L)^{\eta_{se}}<0$. Holds.
+\end{itemize}
+
+\paragraph{Proposition 6 (cross-wage substitution in $WW$) --- factor $(1+\gamma_{MH})\to 1$.}
+The $WW$ Hessian entries and the FOC right-hand side lose the multiplier:
+$e=(1+\gamma_{MH})\eta_{w2}h^{\eta_{w2}-1}\to \eta_{w2}h^{\eta_{w2}-1}$ and
+$w_2c^{-\sigma}=(1+\gamma_{MH})h^{\eta_{w2}}\to h^{\eta_{w2}}$ (times $a$). The determinant stays
+positive and the own/cross-wage signs ($\partial \hwtwo/\partial w_2>0$, $\partial \hwone/\partial w_2<0$)
+are unchanged. Holds.
+
+\section{Identification and interpretation}
+\paragraph{Identification --- same moment, cleaner mapping.} $\gamma_{MH}$ shifts $V^{WW}$ and
+$V^{WSE}$ by the same constant and leaves $V^{W},V^{SE},V^{U}$ untouched, so it maps one-for-one
+onto the \emph{aggregate dual-jobholding share} $s^{WW}+s^{WSE}$ --- the very moment used before.
+It is now a pure extensive-margin shifter (orthogonal to $\phi$, which is identified by the
+within-dual split $s^{WSE}/(s^{WW}+s^{WSE})$), so the two are better separated than under the old
+specification.
+\paragraph{Interpretation.} $\gamma_{MH}$ is the per-period utility cost of holding two jobs at
+once, in consumption-utils --- the structural counterpart of Lal\'e's (2019) flow cost of a
+second job ($\approx 16\text{--}18\%$ of monthly earnings). For the median worker that flow cost
+is $\approx 3\text{--}5$ utils, so the parameter is no longer naturally bounded in $[0,1]$; the
+estimation box should be widened to $\gamma_{MH}\in[0,\bar\kappa]$ with $\bar\kappa\approx 10$.
+\paragraph{Equivalent normalisation (optional).} For portability across $\sigma$ one may write the
+cost as a fraction of a reference consumption utility, $\gamma_{MH}\cdot u(\bar c)$ with $\bar c$
+median earnings, so that $\gamma_{MH}\approx 0.17$ recovers Lal\'e directly; we keep the raw-utils
+form here for simplicity and adjust only the bound.
+
+\section*{Summary}
+The kernels $\psi^{WW},\psi^{WSE}$ lose their $\gamma_{MH}$ dependence; $\gamma_{MH}$ re-enters as a
+flat penalty $-\gamma_{MH}$ on $V^{WW}$ and $V^{WSE}$. It vanishes from all FOCs (intensive margins
+of $WW,WSE$ no longer feel it), it cleanly governs the dual-vs-single margin while $\phi$ governs
+composition (Prop 8 simplifies), Props 1/3/4/6/7 survive with the coefficient substitution
+$(\gamma_{MH}+\gamma\phi)\!\to\!\gamma\phi$ and $(1+\gamma_{MH})\!\to\!1$, and Prop 2 becomes a
+conditional (wage-buffer-dominates) rather than automatic result --- the one place that needs a
+numerical check after estimation. Identification is by the same dual-share moment; the bound widens.
+\end{document}

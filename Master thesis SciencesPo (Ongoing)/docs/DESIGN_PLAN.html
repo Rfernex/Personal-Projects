@@ -1,0 +1,487 @@
+<title>Micro Ceiling Design Plan</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --ink:#1e2227;--muted:#5e6670;--line:#d9d5cb;--bg:#f5f3ee;--panel:#ffffff;--panel2:#f0ede6;--codebg:#ebe7de;
+  --acc:#c0540b;--acc-bg:#fcede0;--ok:#1d7f48;--ok-bg:#e4f3ea;--blue:#2560a3;--blue-bg:#e4edf8;--pur:#7a3fb0;--pur-bg:#f1e9f9;
+  --warn:#946200;--warn-bg:#fff5d8;--bad:#b42318;--bad-bg:#fdeceb;--onacc:#ffffff;--link:#1f63b5;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --ink:#ece9e2;--muted:#a3acb7;--line:#343a44;--bg:#14171c;--panel:#1c2027;--panel2:#242a32;--codebg:#2a3039;
+  --acc:#f08a3c;--acc-bg:#33200f;--ok:#4fc27f;--ok-bg:#163323;--blue:#6aa7e8;--blue-bg:#15283d;--pur:#b98ae8;--pur-bg:#2b1f3e;
+  --warn:#e0b040;--warn-bg:#3a2f10;--bad:#f0857a;--bad-bg:#3d1a17;--onacc:#1a1209;--link:#7db4f0;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --ink:#ece9e2;--muted:#a3acb7;--line:#343a44;--bg:#14171c;--panel:#1c2027;--panel2:#242a32;--codebg:#2a3039;
+  --acc:#f08a3c;--acc-bg:#33200f;--ok:#4fc27f;--ok-bg:#163323;--blue:#6aa7e8;--blue-bg:#15283d;--pur:#b98ae8;--pur-bg:#2b1f3e;
+  --warn:#e0b040;--warn-bg:#3a2f10;--bad:#f0857a;--bad-bg:#3d1a17;--onacc:#1a1209;--link:#7db4f0;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding-block:22px 60px;padding-inline:16px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+h2{font-size:20px;margin:0;text-wrap:balance}
+h3{font-size:16px;margin:18px 0 6px}
+.sub{color:var(--muted);margin:0 0 14px}
+.status{display:inline-block;background:var(--warn-bg);border:1px solid var(--warn);color:var(--warn);border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700;margin-bottom:10px}
+details.sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:12px 0;padding:0 18px}
+details.sec>summary{cursor:pointer;list-style:none;padding:14px 0;display:flex;gap:12px;align-items:center}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"+";margin-left:auto;color:var(--muted);font-size:22px}
+details.sec[open]>summary::after{content:"\2212"}
+.num{flex:none;display:inline-flex;min-width:30px;height:30px;border-radius:999px;background:var(--acc);color:var(--onacc);font-weight:800;align-items:center;justify-content:center;font-size:14px}
+.body{padding:0 0 16px;min-width:0}
+.body p{margin:8px 0}
+.box{border:1px solid var(--acc);background:var(--acc-bg);border-radius:12px;padding:12px 16px;margin:12px 0}
+.box.blue{border-color:var(--blue);background:var(--blue-bg)}
+.box.grey{border-color:var(--line);background:var(--panel2)}
+.box.ok{border-color:var(--ok);background:var(--ok-bg)}
+.box h3{margin-top:0}
+.vis{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel2);margin:10px 0;overflow-x:auto}
+.vis svg{display:block;width:100%;height:auto;min-width:560px}
+.cap{font-size:13px;color:var(--muted);margin-top:4px}
+table.t{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+table.t th,table.t td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wide{overflow-x:auto}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--codebg);padding:0 4px;border-radius:4px;overflow-wrap:anywhere}
+.eq{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;overflow-x:auto;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 9px;border:1px solid;white-space:nowrap}
+.t-ok{color:var(--ok);border-color:var(--ok);background:var(--ok-bg)}
+.t-re{color:var(--pur);border-color:var(--pur);background:var(--pur-bg);border-style:dashed}
+.t-lim{color:var(--muted);border-color:var(--line);background:var(--panel2)}
+.t-A{color:var(--bad);border-color:var(--bad);background:var(--bad-bg)}
+.t-B{color:var(--acc);border-color:var(--acc);background:var(--acc-bg)}
+.t-C{color:var(--blue);border-color:var(--blue);background:var(--blue-bg)}
+.s-strong{color:var(--ok);font-weight:700}.s-mid{color:var(--warn);font-weight:700}.s-weak{color:var(--bad);font-weight:700}
+.ctl{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.ctl button{font:inherit;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+ul,ol{margin:6px 0;padding-left:22px}
+li{margin:3px 0}
+dl.qa{margin:6px 0}
+dl.qa dt{font-weight:700;margin-top:10px}
+dl.qa dd{margin:2px 0 0 0;color:var(--ink)}
+.foot{color:var(--muted);font-size:13px;margin-top:24px}
+a{color:var(--link)}
+/* svg palette */
+.sv-t{fill:var(--ink);font:11px -apple-system,Helvetica,Arial,sans-serif}
+.sv-m{fill:var(--muted);font:10.5px -apple-system,Helvetica,Arial,sans-serif}
+.sv-b{font-weight:700}
+.sv-box{fill:var(--panel);stroke:var(--line);stroke-width:1.2}
+.sv-acc{fill:var(--acc-bg);stroke:var(--acc);stroke-width:1.6}
+.sv-blue{fill:var(--blue-bg);stroke:var(--blue);stroke-width:1.2}
+.sv-ok{fill:var(--ok-bg);stroke:var(--ok);stroke-width:1.2}
+.sv-pur{fill:var(--pur-bg);stroke:var(--pur);stroke-width:1.2}
+.sv-line{stroke:var(--muted);stroke-width:1.4;fill:none}
+.sv-accl{stroke:var(--acc);stroke-width:2;fill:none}
+.sv-bluel{stroke:var(--blue);stroke-width:2;fill:none}
+.sv-fill-acc{fill:var(--acc)}.sv-fill-blue{fill:var(--blue)}.sv-fill-muted{fill:var(--muted)}.sv-fill-line{fill:var(--line)}
+</style>
+
+<div class="wrap">
+<span class="status">Thesis submitted May 2026. Short version (31 pages) October 2026. Re-estimation not run.</span>
+<h1>The 2018 micro ceiling: study design, choices and shortcomings</h1>
+<p class="sub">Romain Fernex, master thesis, Sciences Po. This page explains what the study does, why each choice was made, what each choice costs, and what is still open. Companion pages: <code>PIPELINE.html</code> (switch fixes on and off and see what moves), <code>pipeline_explorer.html</code> (the code and the GMM explained), <code>code_review.md</code> (every issue with file and line).</p>
+
+<details class="sec" open><summary><span class="num">0</span><h2>In four sentences</h2></summary><div class="body">
+<div class="box"><ol style="margin:0;padding-left:20px">
+<li><b>Question.</b> In January 2018 France doubled the turnover ceiling of the micro-entrepreneur regime. Did this change who works as a solo or hybrid micro-entrepreneur, and would a direct subsidy to the regime have done the same thing at a different fiscal cost?</li>
+<li><b>Reduced form.</b> The share of solo micro-entrepreneurs grew four times faster after the reform (0.028 to 0.111 points per quarter) and the share of hybrids six times faster (0.006 to 0.036), with no jump in level. The acceleration survives controls, placebo dates and other window lengths, but the hybrid trend was already speeding up before 2018.</li>
+<li><b>Model.</b> A static choice between one wage job, two wage jobs, wage plus business and business only, with a choice of tax regime, is estimated by GMM on pre-reform data only. Out of sample it predicts about 60% of the solo micro response (the gap is not significant) but gets its source wrong: regime switching in the model, net entry in the data.</li>
+<li><b>Policy.</b> Holding the number of new entrepreneurs fixed, the ceiling draws only the most productive entrants, mostly liberal professions, and raises collected revenue in every specification. A matched subsidy draws from the whole distribution and is roughly revenue-neutral.</li></ol></div>
+<div class="ctl"><button type="button" id="expand">Expand all</button><button type="button" id="collapse">Collapse all</button></div>
+<p class="cap">Numbers are those of the short version, with the fixes of section 9 applied. "Level" of a file means what one row is. "SE" means standard error. Line numbers refer to the scripts in <code>Code/</code>.</p></div></details>
+
+<details class="sec"><summary><span class="num">1</span><h2>What the study claims, and how strongly</h2></summary><div class="body">
+<p>Every claim has a source and a strength. Strong means it survives every check in the package. Medium means it holds but depends on a choice that a referee could contest. Weak means it should be stated with its caveat or not at all.</p>
+<div class="wide"><table class="t">
+<tr><th>Claim</th><th>Evidence</th><th>Strength</th></tr>
+<tr><td>Solo micro-entrepreneurship accelerated after 2018</td><td>Aggregate ITS slope change 0.083 (SE 0.007), individual logits 0.031 to 0.034, placebo in 2016Q1 0.002, rolling placebo never as large</td><td class="s-strong">Strong</td></tr>
+<tr><td>Hybrid micro-entrepreneurship accelerated</td><td>Slope change 0.030 (0.004), but the placebo slope in 2016Q1 is 0.019 (0.003)</td><td class="s-mid">Medium: upper bound</td></tr>
+<tr><td>No jump in level at the reform date</td><td>Micro only jump −0.030 (0.033) once P is coded correctly</td><td class="s-strong">Strong</td></tr>
+<tr><td>Wage-only share falls relative to trend</td><td>Trend break at 2019Q4 −0.012 (0.005)</td><td class="s-mid">Medium: concurrent changes</td></tr>
+<tr><td>A ceiling only reaches businesses held back by it</td><td>Proposition 1 of the model, holds at any parameter value</td><td class="s-strong">Strong (theory)</td></tr>
+<tr><td>Micro regime worth 6.9% more than its statutory rates</td><td>τ = 0.069, SE 0.027, 95% interval 1.7% to 12.2%. Depends on the calibrated cost spread</td><td class="s-mid">Medium</td></tr>
+<tr><td>Model predicts the reform out of sample</td><td>60% of the solo micro response, not significantly different. Wrong source of the increase</td><td class="s-mid">Medium</td></tr>
+<tr><td>Ceiling draws top-productivity entrants, subsidy draws everyone</td><td>Composition: 0/0/100% by tertile against 22/34/44%. Same in every run</td><td class="s-strong">Strong (given the model)</td></tr>
+<tr><td>Ceiling raises revenue</td><td>+29 to +389 M€ across all runs</td><td class="s-mid">Medium: sign robust, size is not</td></tr>
+<tr><td>Ceiling is "6 to 9 times more revenue-efficient"</td><td>Ratio with a near-zero denominator, from −14.7 to 139.5 across runs</td><td class="s-weak">Dropped</td></tr>
+<tr><td>Hybrids value variety (φ)</td><td>φ = 0.758 with SE 55.5 once SEs are corrected. Only the descriptive evidence remains</td><td class="s-weak">Descriptive only</td></tr>
+</table></div>
+</div></details>
+
+<details class="sec"><summary><span class="num">2</span><h2>Data and measurement</h2></summary><div class="body">
+<h3>The survey</h3>
+<p>The Enquête Emploi en Continu (EEC) is the French Labour Force Survey. Each dwelling is interviewed six quarters in a row, and one sixth of the sample is renewed each quarter. Job status, hours and multiple jobholding are asked every quarter. Earnings and the business revenue bracket are asked only in the first and the sixth interview.</p>
+<div class="vis"><svg viewBox="0 0 780 170" role="img" aria-label="Rotation of the EEC: three cohorts over eight quarters, earnings asked in waves one and six">
+<text x="6" y="16" class="sv-m sv-b">QUARTER</text>
+<g id="qh"></g>
+<text x="6" y="58" class="sv-t sv-b">Cohort entering 2017Q1</text>
+<text x="6" y="98" class="sv-t sv-b">Cohort entering 2017Q2</text>
+<text x="6" y="138" class="sv-t sv-b">Cohort entering 2017Q3</text>
+<g id="rot"></g>
+</svg>
+<div class="cap">Orange cells are the interviews with earnings and revenue (waves 1 and 6). Every quarter, five cohorts are being re-interviewed and one is new. A worker’s state in the model is the state they occupy most often over their six interviews.</div></div>
+
+<div class="grid2">
+<div><h3>Samples</h3>
+<table class="t">
+<tr><th>Use</th><th class="n">Size</th></tr>
+<tr><td>Reduced form, employed aged 15 to 64 outside agriculture, 2015Q1 to 2019Q4</td><td class="n">895,740 person-quarters</td></tr>
+<tr><td>Individual ITS logits</td><td class="n">894,374</td></tr>
+<tr><td>Structural sample, spells within 2015Q1 to 2017Q4</td><td class="n">64,148 workers</td></tr>
+<tr><td>of which W / WW / WSE / SE</td><td class="n">56,875 / 1,503 / 275 / 5,495</td></tr>
+</table></div>
+<div><h3>Classification, first rule that matches</h3>
+<table class="t">
+<tr><th>Answers</th><th>Category</th></tr>
+<tr><td>Wage main job, one activity</td><td>Wage only (W)</td></tr>
+<tr><td>Wage main job, second job is wage</td><td>Wage + Wage (WW)</td></tr>
+<tr><td>Wage main job, second activity is micro</td><td>Wage + Micro (WSE micro)</td></tr>
+<tr><td>Wage main job, second activity self-employed, not micro</td><td>Wage + Independent (WSE réel)</td></tr>
+<tr><td>Micro business, one activity</td><td>Micro only (SE micro)</td></tr>
+<tr><td>Self-employed, one activity, not micro</td><td>Independent only (SE réel)</td></tr>
+</table></div>
+</div>
+
+<h3>Two worked conversions</h3>
+<div class="grid2">
+<div class="box grey"><b>Hourly wage.</b> A worker reports 1,700 euros net a month and 35 hours a week. Gross monthly = 1,700 / (1 − 0.2145) = 2,164 euros. Annual hours = 35 × 52 = 1,820. Gross hourly wage = 12 × 2,164 / 1,820 = 14.27 euros.</div>
+<div class="box grey"><b>Business revenue.</b> A respondent ticks bracket H, 35,000 to 50,000 euros a year. The code uses the geometric midpoint √(35,000 × 50,000) = 41,833 euros, then divides by annual business hours. The top bracket is open, so revenue near and above the old ceiling is poorly measured.</div>
+</div>
+
+<h3>Choices and what they cost</h3>
+<div class="wide"><table class="t">
+<tr><th>Choice</th><th>Alternative</th><th>Why this one</th><th>What it costs</th></tr>
+<tr><td>EEC survey</td><td>URSSAF or DGFiP administrative files</td><td>Only source that sees wage jobs and businesses of the same person, so hybrids can be measured</td><td>Revenue in brackets, self-reported micro flag, small number of hybrids (275 in the structural sample)</td></tr>
+<tr><td>Window 2015Q1 to 2019Q4</td><td>Longer pre-period</td><td>Loi Pinel changed the regime in 2015, Covid starts in 2020, micro flag reliable from 2014Q2</td><td>12 quarters before, 8 after. Short series for inference</td></tr>
+<tr><td>Employed as denominator</td><td>Employed plus unemployed</td><td>The question is the composition of work. Both versions are produced</td><td>Participation effects not measured</td></tr>
+<tr><td>Bracket midpoints</td><td>Interval-censored MLE</td><td>Simple, and <code>diag_interval.R</code> shows cell parameters change little</td><td>Little information near the ceiling, which is where the reform acts</td></tr>
+<tr><td>One modal state per worker</td><td>Quarter-level states</td><td>A static model needs one choice per person</td><td>Transitions within the six quarters are averaged out</td></tr>
+<tr><td>Gross wages</td><td>Net wages</td><td>Comparable with business turnover before contributions</td><td>In the model, wages are then untaxed in utility (issue 5)</td></tr>
+</table></div>
+</div></details>
+
+<details class="sec"><summary><span class="num">3</span><h2>Reduced form: interrupted time series</h2></summary><div class="body">
+<h3>Why a time series and not a difference-in-differences</h3>
+<p>The reform reached every eligible business on the same day. Sectors had different ceilings but all were doubled, so no sector serves as an untreated group. The design therefore uses the pre-reform trend as the counterfactual: fit one line to the twelve quarters before 2018Q1 and ask whether the eight quarters after it leave that line.</p>
+<div class="eq">share_t = α + β1·t + β2·D_t + β3·P_t + quarter dummies + ε_t,&nbsp;&nbsp; D_t = 1{t ≥ 13},&nbsp; P_t = D_t·(t − 13)</div>
+<p>β1 is the pre-reform slope, β2 the jump in 2018Q1, β3 the change in slope. OLS on 20 quarterly shares, Newey-West with five lags because a respondent stays six quarters.</p>
+
+<h3>The coding of P, quarter by quarter</h3>
+<div class="vis"><svg viewBox="0 0 780 150" role="img" aria-label="Values of P in the thesis code and in the corrected code around the reform date">
+<g id="pcode"></g>
+</svg>
+<div class="cap">The thesis code sets P = 1 already in 2018Q1, so β2 measured the jump one quarter before the reform, and the jump at 2018Q1 was β2 + β3 = −0.113 + 0.083 = −0.030. The negative "level shift" and the anticipation story came from this coding. Slopes are identical under both codings.</div></div>
+
+<h3>Results that survive</h3>
+<div class="wide"><table class="t">
+<tr><th>Series</th><th class="n">Pre slope β1</th><th class="n">Jump β2</th><th class="n">Slope change β3</th><th class="n">Post slope</th></tr>
+<tr><td>Wage only</td><td class="n">0.004</td><td class="n">−0.327 (0.046)</td><td class="n">−0.111 (0.010)</td><td class="n">−0.107</td></tr>
+<tr><td>Micro only</td><td class="n">0.028</td><td class="n">−0.030 (0.033)</td><td class="n">0.083 (0.007)</td><td class="n">0.111</td></tr>
+<tr><td>Wage + Wage</td><td class="n">−0.027</td><td class="n">0.377 (0.067)</td><td class="n">−0.033 (0.010)</td><td class="n">−0.060</td></tr>
+<tr><td>Wage + Micro</td><td class="n">0.006</td><td class="n">−0.015 (0.015)</td><td class="n">0.030 (0.004)</td><td class="n">0.036</td></tr>
+</table></div>
+<p>Hours of solo micro-entrepreneurs jump by 0.61 hours a week in 2018Q1 (SE 0.21) and then drift down by 0.14 hours per quarter as new entrants, who work less, join the stock. Hybrid hours show no significant change. The reform acted on the extensive margin.</p>
+
+<h3>Threats and how they are handled</h3>
+<div class="wide"><table class="t">
+<tr><th>Threat</th><th>Direction</th><th>What the study does</th><th>What remains</th></tr>
+<tr><td>RSI merged into the general regime, 2018 to 2020</td><td>Unclear</td><td>Gradual, concerns all self-employed, not micro specifically</td><td>Cannot be separated with this design</td></tr>
+<tr><td>CICE becomes a contribution cut, Loi PACTE, 2019</td><td>Favours wage work, so biases β3 down</td><td>Argued in the text</td><td>A reasoned guess, not a bound</td></tr>
+<tr><td>Change in who is surveyed</td><td>Any</td><td>Individual logits with controls: β3 stable at 0.031 to 0.034</td><td>Unobserved composition</td></tr>
+<tr><td>Pre-existing acceleration</td><td>Biases β3 up</td><td>Placebo in 2016Q1 and rolling placebo</td><td>Hybrid placebo significant (0.019): hybrid response is an upper bound</td></tr>
+<tr><td>20 observations, Newey-West</td><td>SEs too small</td><td>Lags 3 and 7 give the same conclusions</td><td>Wild bootstrap not yet run (fix 13)</td></tr>
+<tr><td>Individual SEs clustered by person</td><td>SEs too small for time terms</td><td>Aggregate model treated as the main inference</td><td>Cluster bootstrap by quarter not yet run</td></tr>
+</table></div>
+</div></details>
+
+<details class="sec"><summary><span class="num">4</span><h2>The model, with one worker followed step by step</h2></summary><div class="body">
+<h3>Choices</h3>
+<p>Each worker picks one of four states: one wage job (W), two wage jobs (WW), a wage job plus a business (WSE) or a business only (SE). Anyone with a business also picks a tax regime. Under micro, contributions and income tax are a flat share of turnover and turnover must stay below the ceiling M. Under réel, they are a share of profit and there is no ceiling. Hours are chosen in every state. A logit shock decides between states with close values. Participation is held fixed: there is no unemployment state.</p>
+<div class="eq">utility = c^(1−σ)/(1−σ) − χ·h^(1+η)/(1+η)&nbsp;&nbsp; for business hours: χ·γ·(h + S)^(1+η_se)/(1+η_se),&nbsp; S = S_L (micro) or S_H (réel)</div>
+<div class="eq">micro keeps (1+τ)·ρ_m = (1+τ)·[1 − c − (κ_m + t_IR·(1 − a_s))] per euro, hours capped at m̄ = M / μ_y&nbsp;&nbsp; réel keeps ρ_r = (1 − c)(1 − 0.45)(1 − t_IR)</div>
+
+<h3>Worker B, a liberal professional</h3>
+<p>Wage offer 20 euros an hour. Reported revenue 45 euros per business hour. Costs 30% of turnover. Sector BNC, so κ<sub>m</sub> = 22.2% and a<sub>s</sub> = 34%. Parameters at the estimates, t<sub>IR</sub> = 0.15.</p>
+<div class="vis"><svg viewBox="0 0 780 260" role="img" aria-label="Worker B before and after the reform">
+<g id="wb"></g>
+</svg>
+<div class="cap">Before 2018 the micro cap allows only 953 hours, so B earns more under réel at 2,764 hours. After 2018 the cap allows 2,008 hours, micro becomes better and B switches regime and bunches at the cap. The probability of choosing SE over W rises from 0.379 to 0.421. B is a switcher, not a new entrant: this is the model’s main channel, and the one the data do not show.</div></div>
+<div class="box blue"><b>Where issue 6 bites.</b> μ<sub>y</sub> = 45 × e<sup>0.151 − 0.407</sup> = 34.85 euros includes the selection shift δ<sub>sel</sub> = −0.407. If B is an observed entrepreneur, the shift should not apply: μ<sub>y</sub> = 52.36 and the cap is 634 hours before and 1,337 after. The model places observed micro-entrepreneurs 50% further from the ceiling than they report, which mutes the reform.</div>
+
+<h3>The five propositions in plain words</h3>
+<ol>
+<li><b>Who the ceiling affects.</b> Only micro entrepreneurs who would like to work more hours than the cap allows. Everyone else is untouched. This is why the ceiling selects high-productivity businesses.</li>
+<li><b>Regime choice.</b> Micro wins below a cost cutoff c*. The cutoff rises with the abatement, with τ and with the paperwork gap S<sub>H</sub> − S<sub>L</sub>. At t<sub>IR</sub> = 0.15 the cutoffs at sector means are 0.68 (sales), 0.45 (services) and 0.40 (BNC).</li>
+<li><b>Solo or hybrid.</b> The reform helps SE more than WSE unless the variety discount is large, because a hybrid already has wage income and values extra business income less.</li>
+<li><b>Risk.</b> Revenue risk lowers the value of a business, less so with a wage on the side.</li>
+<li><b>Two margins of dual jobholding.</b> γ<sub>MH</sub> moves WW and WSE together. φ and γ move only WSE, so they move the composition of dual jobholding.</li>
+</ol>
+
+<h3>Modelling choices</h3>
+<div class="wide"><table class="t">
+<tr><th>Choice</th><th>Why</th><th>What it costs</th></tr>
+<tr><td>Static model</td><td>Two waves of earnings per person, no dynamics in the data to discipline</td><td>No option value of trying a business, no learning, no slow growth to the cap</td></tr>
+<tr><td>Homogeneous preferences, one logit scale</td><td>Ten parameters for 13 moments</td><td>Model rejected by J. Heterogeneity is all in abilities and costs</td></tr>
+<tr><td>τ as a residual premium on micro income</td><td>Captures under-reporting and other advantages without modelling them</td><td>τ is identified only together with the calibrated cost spread</td></tr>
+<tr><td>Beta cost dispersion, σ<sub>cost</sub> = 0.07</td><td>With one cost per sector, the mean business in every sector would choose réel</td><td>Calibrated, not estimated. Results conditional on it</td></tr>
+<tr><td>σ = 0.9</td><td>Expected-utility labour supply literature (Chetty 2006)</td><td>Income and substitution effects nearly cancel, so business hours barely vary</td></tr>
+<tr><td>No unemployment state</td><td>Tried (<code>step12_lever4_U.R</code>), not kept</td><td>Participation fixed in every experiment</td></tr>
+</table></div>
+</div></details>
+
+<details class="sec"><summary><span class="num">5</span><h2>Calibration and first-step estimates</h2></summary><div class="body">
+<div class="wide"><table class="t">
+<tr><th>Parameter</th><th class="n">Value</th><th>Source</th><th>If it is wrong</th></tr>
+<tr><td>σ, curvature of consumption</td><td class="n">0.90</td><td>Chetty (2006) range</td><td>Hours dispersion and risk aversion change together</td></tr>
+<tr><td>η<sub>w1</sub>, wage-hours curvature</td><td class="n">2.13</td><td>Hicksian elasticity 1/(η + σ) = 0.33, Chetty (2012)</td><td>Wage hours respond more or less to wages</td></tr>
+<tr><td>χ, disutility scale</td><td class="n">1.56e-10</td><td>Median wage worker (12.70 euros, 1,872 h) at their optimum</td><td>Rescales every value. Must move with fix 5</td></tr>
+<tr><td>t<sub>IR</sub>, average income-tax rate</td><td class="n">0.15</td><td>Average rate of taxed households</td><td>At 0.10 every estimate moves (archive: γ = 1.259, τ = 0.045)</td></tr>
+<tr><td>κ<sup>r</sup>, réel contributions</td><td class="n">0.45</td><td>Effective rate on profit</td><td>Shifts every cost cutoff</td></tr>
+<tr><td>κ<sub>m</sub>, a<sub>s</sub></td><td class="n">by sector</td><td>URSSAF 2018, CGI art. 50-0 and 102 ter</td><td>Statutory, not in doubt</td></tr>
+<tr><td>Cost ratios c̄<sub>s</sub></td><td class="n">0.76 / 0.60 / 0.54</td><td>INSEE Esane 2023, sales / services / BNC</td><td>Moves the share of businesses below the cutoff</td></tr>
+<tr><td>σ<sub>cost</sub></td><td class="n">0.07</td><td>Set to match a micro share of 0.22 among SE</td><td>Trades off with τ and S<sub>H</sub> − S<sub>L</sub>. Sweep at 0.05 and 0.09</td></tr>
+<tr><td>σ<sub>y</sub>², business revenue luck</td><td class="n">0.303</td><td>2.5² × 0.0485, wage volatility × Bhandari et al. (2024) ratio</td><td>Splits revenue dispersion between luck and ability</td></tr>
+<tr><td>ϱ, correlation of abilities</td><td class="n">0.144 and 0.23</td><td>275 hybrids (SE 0.10), and a calibrated 0.23</td><td>Two values used at once (issue 14)</td></tr>
+<tr><td>T, h<sub>min</sub></td><td class="n">3,848 / 468 h</td><td>99th percentile of total hours, 1st percentile of wage hours</td><td>Only binding at the extremes</td></tr>
+</table></div>
+<p>Abilities are lognormal in 22 cells of age, education and sex. Wage abilities are estimated by truncated MLE on W and WSE workers, business revenue per hour on SE workers. Unobserved abilities are drawn 25 times per worker conditional on what is observed, once and for all. The second-job wage is corrected for selection with a Heckman two-step whose correction is large and not significant (issue 16).</p>
+</div></details>
+
+<details class="sec"><summary><span class="num">6</span><h2>GMM: what pins down each parameter</h2></summary><div class="body">
+<div class="vis"><svg viewBox="0 0 780 120" role="img" aria-label="The GMM loop">
+<g id="gmm"></g>
+</svg>
+<div class="cap">Stage 1 uses a diagonal weight. Stage 2 uses Ŝ⁻¹, the inverse covariance of 500 bootstrap draws of the 13 data moments. Each solve covers 64,148 workers × 25 draws = 1.6 million rows and takes about 2 minutes.</div></div>
+
+<h3>Moments, parameters and corrected standard errors</h3>
+<div class="wide"><table class="t">
+<tr><th>Parameter</th><th>Main moment</th><th class="n">Sensitivity</th><th class="n">Estimate</th><th class="n">SE</th><th>Reading</th></tr>
+<tr><td>η<sub>se</sub></td><td>Variance of log SE hours</td><td class="n">3.12</td><td class="n">1.898</td><td class="n">0.032</td><td>Precise</td></tr>
+<tr><td>τ</td><td>Micro shares by sector and turnover</td><td class="n">1.52</td><td class="n">0.069</td><td class="n">0.027</td><td>Significant, t = 2.6</td></tr>
+<tr><td>δ<sub>sel</sub></td><td>Mean log business revenue</td><td class="n">0.99</td><td class="n">−0.407</td><td class="n">0.021</td><td>Precise</td></tr>
+<tr><td>γ</td><td>Solo SE share</td><td class="n">0.26</td><td class="n">1.491</td><td class="n">0.224</td><td>Precise, absorbs the tax wedge</td></tr>
+<tr><td>η<sub>w2</sub></td><td>Variance of log second-job hours</td><td class="n">0.21</td><td class="n">1.849</td><td class="n">2.54</td><td>Not identified</td></tr>
+<tr><td>λ<sub>L</sub></td><td>Spread of all shares</td><td class="n">0.15</td><td class="n">2.298</td><td class="n">0.067</td><td>Precise</td></tr>
+<tr><td>φ</td><td>WSE share among dual jobholders</td><td class="n">0.010</td><td class="n">0.758</td><td class="n">55.5</td><td>Not identified</td></tr>
+<tr><td>γ<sub>MH</sub></td><td>Dual jobholding share</td><td class="n">0.008</td><td class="n">11.62</td><td class="n">6.44</td><td>Weak</td></tr>
+<tr><td>S<sub>L</sub>, S<sub>H</sub></td><td>Mean log hours, micro and réel</td><td class="n">0.0006</td><td class="n">195, 360</td><td class="n">325, 337</td><td>Not identified</td></tr>
+</table></div>
+<p class="cap">Sensitivity is the largest absolute derivative of any moment with respect to the parameter. J = 2,085 with 3 degrees of freedom (5% critical value 7.8): the model is rejected as a full description of the data, as expected for a static model with homogeneous preferences on 64,148 workers.</p>
+
+<h3>Three design details worth explaining in an interview</h3>
+<div class="grid2">
+<div class="box grey"><b>Common random numbers.</b> The 25 draws are made once. When θ changes, or when the ceiling changes, every worker keeps the same draws, so the objective is smooth and every policy comparison changes only the policy.</div>
+<div class="box grey"><b>Choice-consistent weights.</b> A draw that gives an observed entrepreneur P(SE) = 0.30 gets six times the weight of one that gives 0.05. Sensible for hours of observed entrepreneurs. Not for population shares, where it uses the outcome it predicts (issue 9).</div>
+</div>
+<div class="box grey"><b>Why the standard errors were wrong.</b> Each bootstrap draw recomputes the moments on a full-size resample, so Ŝ is already the variance of the moment estimates and contains the 1/N. Dividing the sandwich by N again shrinks every SE by √64,148 = 253. The J statistic was N times too large for the same reason.</div>
+
+<h3>Fit</h3>
+<p>12 of 13 moments miss by more than 5 bootstrap SDs. The model matches the ordering of the main shares but not their levels. Its two main failures matter: micro entrepreneurs work about 2,600 hours a year in the model against 1,420 in the data, and the model’s micro share does not fall with turnover (0.21 and 0.22) while the data’s does (0.37 and 0.11). Part of the second failure is a definition mismatch (issue 7).</p>
+</div></details>
+
+<details class="sec"><summary><span class="num">7</span><h2>Validation on the real reform</h2></summary><div class="body">
+<p>The model never sees post-2018 data, so its prediction of the reform is an out-of-sample test. The experiment raises M to 70,000 euros (services, BNC) and 170,000 (sales), which multiplies each cap m̄ by 2.108 and 2.053, and keeps every parameter, draw and cost fixed.</p>
+<h3>Choosing the right target</h3>
+<p>The thesis compared the model with the fitted 2019Q4 share minus the mean pre-reform share. That difference contains eight quarters of growth the old trend would have produced anyway. The model changes only M, so the fair target is the departure from trend at 2019Q4, β2 + 7β3, with its delta-method SE.</p>
+<div class="vis"><svg viewBox="0 0 780 230" role="img" aria-label="Model prediction against the trend break, with 95 percent intervals">
+<g id="val"></g>
+</svg>
+<div class="cap">Bars are the trend break at 2019Q4 with 95% intervals. Dots are the model’s prediction. Shares of employed workers, in points × 100.</div></div>
+<div class="grid2">
+<div><h3>What the model gets right</h3><ul><li>The sign of the solo micro effect, and about 60% of its size. The gap is not significant.</li><li>Solo responds more than hybrid.</li></ul></div>
+<div><h3>What it gets wrong</h3><ul><li>The source: réel entrepreneurs switching to micro in the model, net entry in the data (the réel share does not fall).</li><li>No hybrid response at all, where the data show one.</li></ul></div>
+</div>
+<h3>Why the predicted entry is small</h3>
+<ol><li>At the old ceiling only 9.4% of model micro entrepreneurs are at the cap, all in the top productivity tertile (21% of that tertile). Doubling M has few people to act on.</li>
+<li>The selection shift is applied to observed entrepreneurs too, which moves their cap 50% further away (issue 6).</li>
+<li>Revenue is in brackets with an open top, so the survey says little about the businesses near the ceiling.</li>
+<li>The model is static: no value of trying a business while keeping a wage job, which is the likely force behind the hybrid response.</li></ol>
+</div></details>
+
+<details class="sec"><summary><span class="num">8</span><h2>Counterfactual: a ceiling or a subsidy?</h2></summary><div class="body">
+<h3>Design</h3>
+<p>Arm A is the reform: double the ceiling. Arm B keeps the old ceiling and raises the micro premium from τ to τ + Δτ. Δτ = 0.0118 is chosen by bisection so that both arms add the same share of entrepreneurs, 0.022 points of employment. Because entry is matched, every difference between the arms comes from who enters and from what happens to existing entrepreneurs.</p>
+<p>Collected revenue is the sum over states of contributions on wages (21.45%) and of contributions and income tax on business income. τ is not counted as a cost to the state, since it stands for advantages such as easier under-reporting, so a subsidy changes revenue only through behaviour.</p>
+<div class="grid2">
+<div><h3>Who enters</h3>
+<table class="t"><tr><th></th><th class="n">Ceiling</th><th class="n">Subsidy</th></tr>
+<tr><td>Productivity tertile low / mid / high</td><td class="n">0 / 0 / 100%</td><td class="n">22 / 34 / 44%</td></tr>
+<tr><td>Sector sales / services / BNC</td><td class="n">3 / 9 / 89%</td><td class="n">15 / 36 / 48%</td></tr>
+<tr><td>Solo rather than hybrid</td><td class="n">99.8%</td><td class="n">99.7%</td></tr></table></div>
+<div><h3>Revenue, million euros a year</h3>
+<table class="t"><tr><th>Run</th><th class="n">Ceiling</th><th class="n">Subsidy</th></tr>
+<tr><td>Baseline</td><td class="n">+319</td><td class="n">+43</td></tr>
+<tr><td>Re-estimated at t<sub>IR</sub> = 0.10</td><td class="n">+149</td><td class="n">+1</td></tr>
+<tr><td>σ<sub>cost</sub> 0.05 / 0.09</td><td class="n">+122 / +164</td><td class="n">+10 / −11</td></tr>
+<tr><td>S over its range</td><td class="n">+232 to +272</td><td class="n">+6 to +10</td></tr>
+<tr><td>t<sub>IR</sub> 0.05 to 0.20 in accounting</td><td class="n">+29 to +389</td><td class="n">−11 to +26</td></tr></table></div>
+</div>
+<div class="box"><b>Why there is no ratio.</b> The thesis reported CPIE<sub>A</sub> / CPIE<sub>B</sub> = 7.39. With entry matched, that ratio is the ratio of the two revenue effects. The subsidy’s effect is a difference of two totals of about 332 billion euros, close to zero, and changes sign across runs, so the ratio runs from −14.7 to 139.5. The robust statement is about signs and composition: the ceiling raises revenue and draws top-productivity entrants, the subsidy is at best neutral and draws everyone.</div>
+<p>The scale-up of micro businesses that were stuck at the old cap accounts for +226 of the ceiling’s +319 million, against +31 for the subsidy. A subsidy leaves the cap unchanged and cannot trigger that channel.</p>
+</div></details>
+
+<details class="sec" open><summary><span class="num">9</span><h2>Shortcomings and their consequences</h2></summary><div class="body">
+<p>All 20 issues of the code review, plus the limitations that come from the design itself. Level A changes a headline claim, B changes how a result must be described, C is wording or hygiene.</p>
+<div class="wide"><table class="t">
+<tr><th>#</th><th>Issue</th><th>Level</th><th>Status</th><th>Consequence for the paper</th></tr>
+<tr><td>1</td><td>GMM SEs √N too small, J N times too large</td><td><span class="tag t-A">A</span></td><td><span class="tag t-ok">fixed</span></td><td>φ, γ<sub>MH</sub>, η<sub>w2</sub>, S<sub>L</sub>, S<sub>H</sub> not significant. τ still significant. Model rejected (J = 2,085)</td></tr>
+<tr><td>2</td><td>Revenue ratio with a near-zero denominator</td><td><span class="tag t-A">A</span></td><td><span class="tag t-ok">fixed</span></td><td>Headline becomes composition plus revenue in levels</td></tr>
+<tr><td>3</td><td>t<sub>IR</sub> = 0.10 in the text, 0.15 in the code</td><td><span class="tag t-A">A</span></td><td><span class="tag t-ok">fixed</span></td><td>0.15 everywhere, 0.10 runs used as sensitivity</td></tr>
+<tr><td>4</td><td>Validation target contains the pre-trend</td><td><span class="tag t-A">A</span></td><td><span class="tag t-ok">fixed</span></td><td>Good news: 60% of the micro response instead of one fiftieth</td></tr>
+<tr><td>5</td><td>Wages untaxed in utility and revenue</td><td><span class="tag t-B">B</span></td><td><span class="tag t-re">re-estimation</span></td><td>γ cannot be read as a preference. Revenue gains of both arms overstated</td></tr>
+<tr><td>6</td><td>δ<sub>sel</sub> applied to observed entrepreneurs</td><td><span class="tag t-B">B</span></td><td><span class="tag t-re">re-estimation</span></td><td>Cap 50% too loose for them, a mechanical cause of the small response</td></tr>
+<tr><td>7</td><td>Turnover moments on two scales</td><td><span class="tag t-B">B</span></td><td><span class="tag t-re">re-estimation</span></td><td>Flat model turnover gradient, weaker identification of τ</td></tr>
+<tr><td>8</td><td>"High turnover" and "top ability" are one variable</td><td><span class="tag t-B">B</span></td><td><span class="tag t-ok">fixed</span></td><td>One productivity row</td></tr>
+<tr><td>9</td><td>Population shares use outcome-based draw weights</td><td><span class="tag t-B">B</span></td><td><span class="tag t-re">re-estimation</span></td><td>Shares pulled toward the data, small in levels</td></tr>
+<tr><td>10</td><td>Fit weaker than the text said</td><td><span class="tag t-B">B</span></td><td><span class="tag t-ok">fixed</span></td><td>"Ordering, not levels"</td></tr>
+<tr><td>11</td><td>Nelder-Mead stopped at 80 to 100 iterations</td><td><span class="tag t-B">B</span></td><td><span class="tag t-re">re-estimation</span></td><td>Estimate is a local point from a warm start</td></tr>
+<tr><td>12</td><td>ITS P coded 1 in 2018Q1</td><td><span class="tag t-B">B</span></td><td><span class="tag t-ok">fixed</span></td><td>No jump at the reform. Anticipation story removed</td></tr>
+<tr><td>13</td><td>ITS inference with 20 quarters</td><td><span class="tag t-B">B</span></td><td><span class="tag t-lim">open</span></td><td>Intervals likely wider. Solo slope should survive</td></tr>
+<tr><td>14</td><td>Two values of ϱ</td><td><span class="tag t-B">B</span></td><td><span class="tag t-re">re-estimation</span></td><td>Footnote now. Promised sensitivity missing</td></tr>
+<tr><td>15</td><td>Text describes an unemployment state the code lacks</td><td><span class="tag t-B">B</span></td><td><span class="tag t-ok">fixed</span></td><td>Four states, participation fixed</td></tr>
+<tr><td>16</td><td>Heckman term not significant but cuts w2 by 66%</td><td><span class="tag t-B">B</span></td><td><span class="tag t-re">re-estimation</span></td><td>Affects γ<sub>MH</sub> and the hybrid share of duals</td></tr>
+<tr><td>17</td><td>Constrained hybrids can exceed T hours</td><td><span class="tag t-C">C</span></td><td><span class="tag t-re">re-estimation</span></td><td>Negligible</td></tr>
+<tr><td>18</td><td>Text mismatches (cells, y<sub>min</sub>, bootstrap, Frisch label)</td><td><span class="tag t-C">C</span></td><td><span class="tag t-ok">fixed</span></td><td>Wording</td></tr>
+<tr><td>19</td><td>Orchestrator could not run end to end</td><td><span class="tag t-C">C</span></td><td><span class="tag t-ok">fixed</span></td><td><code>paths.R</code>, README run order</td></tr>
+<tr><td>20</td><td>Confidential data next to the code</td><td><span class="tag t-C">C</span></td><td><span class="tag t-ok">fixed</span></td><td><code>.gitignore</code></td></tr>
+<tr><td>D1</td><td>Static model, no option value</td><td><span class="tag t-B">B</span></td><td><span class="tag t-lim">limitation</span></td><td>Hybrid response and net entry under-predicted</td></tr>
+<tr><td>D2</td><td>No firm-level cost data</td><td><span class="tag t-B">B</span></td><td><span class="tag t-lim">limitation</span></td><td>τ, σ<sub>cost</sub> and S<sub>H</sub> − S<sub>L</sub> separated only by functional form</td></tr>
+<tr><td>D3</td><td>No untreated group</td><td><span class="tag t-B">B</span></td><td><span class="tag t-lim">limitation</span></td><td>Reduced form is a trend break, not a causal contrast</td></tr>
+<tr><td>D4</td><td>Revenue in brackets</td><td><span class="tag t-B">B</span></td><td><span class="tag t-lim">limitation</span></td><td>Little information near the ceiling</td></tr>
+</table></div>
+</div></details>
+
+<details class="sec"><summary><span class="num">10</span><h2>Open points and decisions</h2></summary><div class="body">
+<h3>Decided</h3>
+<ul><li><b>t<sub>IR</sub> = 0.15</b> everywhere, with the archived 0.10 run as sensitivity.</li>
+<li><b>No revenue ratio.</b> Composition first, revenue effects in levels across every run.</li>
+<li><b>Validation target</b> is the trend break at 2019Q4 with clustered SEs.</li>
+<li><b>Hybrid response</b> reported as an upper bound because of the significant placebo.</li>
+<li><b>Four states</b>, participation held fixed, said once in the model section.</li></ul>
+<h3>To decide before a re-estimation</h3>
+<div class="wide"><table class="t">
+<tr><th>Question</th><th>Options</th><th>Recommendation</th></tr>
+<tr><td>Re-estimate at all?</td><td>Keep the current estimates with their caveats, or run fixes 5, 6, 7, 9, 11 together</td><td>Run them together if a day of computing is available. Fix 6 alone is the most useful for magnitudes</td></tr>
+<tr><td>Which ϱ?</td><td>0.144 estimated (SE 0.10) or 0.23 calibrated</td><td>0.144 with a sweep at 0.03 and 0.43, so the number has a source</td></tr>
+<tr><td>Heckman for w2?</td><td>Keep, drop, or winsorise hours first</td><td>Winsorise secondary hours, report both, estimate with the uncorrected version as baseline if the term stays insignificant</td></tr>
+<tr><td>Starting point</td><td>Lever stage 5 or fixed vectors</td><td>Three fixed starts plus stage 5, report every convergence code</td></tr>
+<tr><td>Unemployment state</td><td>Add U back or keep participation fixed</td><td>Keep fixed. Say so once</td></tr>
+</table></div>
+<h3>What to run, in order</h3>
+<ol><li>Edit <code>step6_inner_solver.R</code> (fixes 5, 6, 17), <code>est_common.R</code> (9), <code>estimation_full.R</code> (1, 7, 11, 14). No run.</li>
+<li><code>step3_heckman_w2.R</code> then <code>step5_draws.R</code> if 14 or 16 is chosen (15 min).</li>
+<li><code>estimation_full.R</code> (4 h, 1 to 2 days with more iterations), then <code>recover_full_se.R</code> (45 min).</li>
+<li><code>build_its_targets.R</code>, <code>validation_real.R</code> (30 min).</li>
+<li><code>counterfactual.R</code>, <code>counterfactual_regime.R</code>, <code>sigma_cost_sweep.R</code> (about 7 h).</li>
+<li>Regenerate Tables 9 to 15 and Figure 5 of the short version.</li></ol>
+<p class="cap"><code>PIPELINE.html</code> builds this list for any combination of fixes.</p>
+<h3>Natural next steps</h3>
+<ul><li><b>Bunching at the ceiling</b> in administrative turnover data (URSSAF): a direct, model-free measure of how many businesses were held back, the key input the survey cannot give.</li>
+<li><b>Intensity design:</b> businesses close to the old ceiling before 2018 are more treated than small ones. With panel turnover data this gives a treated and a control group.</li>
+<li><b>Option value of hybrid entry:</b> a two-period version where a wage job finances an experiment with a business, the most likely source of the hybrid response.</li></ul>
+</div></details>
+
+<details class="sec"><summary><span class="num">11</span><h2>Explaining it: likely questions and short answers</h2></summary><div class="body">
+<dl class="qa">
+<dt>Why not a difference-in-differences?</dt><dd>Every sector was treated on the same day, and every ceiling doubled. There is no untreated group in the survey. The design uses the pre-trend as the counterfactual, checks it with placebo dates, and is honest that the hybrid trend was already speeding up.</dd>
+<dt>The J test rejects your model. Why use it?</dt><dd>With 64,148 workers the moments are very precise, so any static model with homogeneous preferences is rejected. I use the model for one thing it does well: who responds to a ceiling versus a subsidy. That follows from its structure and holds across every run.</dd>
+<dt>What is τ?</dt><dd>The part of the micro regime’s value that statutory rates do not explain, 6.9% of micro income with an interval of 1.7% to 12.2%. It is consistent with the evidence of under-reporting by micro-entrepreneurs (Aghion et al., 2025). It is identified only given the cost spread I calibrate.</dd>
+<dt>Your model predicts too little entry. Why trust the counterfactual?</dt><dd>I do not use its magnitudes as forecasts. The composition result, that a ceiling only reaches businesses held back by it, does not depend on magnitudes. And part of the under-prediction is a coding choice I can fix: the selection shift applied to observed entrepreneurs.</dd>
+<dt>Why match the two arms on entry?</dt><dd>So that they reach the same number of people. Any difference in revenue or composition then comes from who enters, not from how many.</dd>
+<dt>What would you do with more time or better data?</dt><dd>Measure bunching at the ceiling in URSSAF turnover data, use distance to the old ceiling as treatment intensity, and add an option value of hybrid entry.</dd>
+<dt>What did you learn from reviewing your own code?</dt><dd>That the bootstrap covariance already carried the 1/N, so my standard errors were 253 times too small. Correcting it removed the evidence for one of my mechanisms and made the validation better. Both go in the paper.</dd>
+</dl>
+</div></details>
+
+<details class="sec"><summary><span class="num">12</span><h2>Replication status: what was built and tested</h2></summary><div class="body">
+<div class="grid2">
+<div><h3>Built</h3><ul>
+<li><code>Code/paths.R</code> defines every folder once. Every script sources it through <code>THESIS_CODE_ROOT</code>.</li>
+<li>Comments of the 94 scripts of the final pipeline rewritten in one style, with no change to the code.</li>
+<li>README with run order, timings and a result-to-script map.</li>
+<li><code>.gitignore</code> for the EEC files and person-level parquet files.</li>
+<li>Short version of the paper, 31 pages, with the fixes of section 9.</li></ul></div>
+<div><h3>Checked</h3><ul>
+<li>Step 3 re-run on the current input reproduces all 553 numbers of <code>ability_params.json</code>.</li>
+<li>Aggregate ITS re-run reproduces thesis Tables 8 and 9 under the old coding of P, then gives the corrected jumps.</li>
+<li>Corrected SEs and J computed from the saved Jacobian and bootstrap covariance.</li>
+<li>Trend break at 2019Q4 re-estimated with clustered SEs for six series.</li>
+<li>Worker examples solved with the model’s equations and matched to the R solver.</li></ul></div>
+</div>
+<h3>Known problems of the scripts, not fixed</h3>
+<ul><li><code>step0_build_panel.R</code> sources <code>main.R</code> when <code>df_arrow</code> is missing, and <code>main.R</code> sources step 0 again, so step 0 runs twice when launched alone.</li>
+<li><code>apply_cost_dispersion</code> calls <code>set.seed</code> inside the function, which resets the global random state.</li>
+<li>The final estimate depends on stage 5 of the lever sequence through its starting point.</li>
+<li>Thesis Tables 1 and 3 (sample filters, income non-response) have no producing script.</li></ul>
+</div></details>
+
+<p class="foot">Written October 2026 from the code, the saved outputs and the short version. Aggregate numbers only: no person-level data appear on this page.</p>
+</div>
+
+<script>
+(function(){
+var NS='http://www.w3.org/2000/svg';
+function el(tag,a,txt){var e=document.createElementNS(NS,tag);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e;}
+function T(g,x,y,s,cls,anchor){g.appendChild(el('text',{x:x,y:y,'class':cls||'sv-t','text-anchor':anchor||'start'},s));}
+/* expand / collapse */
+document.getElementById('expand').onclick=function(){document.querySelectorAll('details.sec').forEach(function(d){d.open=true;});};
+document.getElementById('collapse').onclick=function(){document.querySelectorAll('details.sec').forEach(function(d){d.open=false;});};
+
+/* EEC rotation */
+(function(){var qh=document.getElementById('qh'),g=document.getElementById('rot');var Q=['17Q1','17Q2','17Q3','17Q4','18Q1','18Q2','18Q3','18Q4'];
+ var x0=170,w=74;Q.forEach(function(q,i){T(qh,x0+i*w+w/2,16,'20'+q,'sv-m sv-b','middle');});
+ for(var c=0;c<3;c++){for(var k=0;k<6;k++){var x=x0+(c+k)*w,y=40+c*40;var earn=(k===0||k===5);
+   g.appendChild(el('rect',{x:x+3,y:y,width:w-6,height:26,rx:5,'class':earn?'sv-acc':'sv-box'}));
+   T(g,x+w/2,y+17,'wave '+(k+1)+(earn?' + €':''),'sv-t','middle');}}})();
+
+/* P coding */
+(function(){var g=document.getElementById('pcode');var Q=['2017Q2','2017Q3','2017Q4','2018Q1','2018Q2','2018Q3','2018Q4','2019Q1'];var t0=10;
+ var x0=170,w=74;T(g,6,20,'Quarter (t)','sv-m sv-b');T(g,6,62,'P in the thesis code','sv-t sv-b');T(g,6,104,'P = D(t − 13), the text','sv-t sv-b');
+ Q.forEach(function(q,i){var t=t0+i,x=x0+i*w;T(g,x+w/2,20,q+' ('+t+')','sv-m','middle');
+  var old=Math.max(0,t-13+1),nw=Math.max(0,t-13);var ref=(t===13);
+  g.appendChild(el('rect',{x:x+3,y:42,width:w-6,height:30,rx:5,'class':ref?'sv-acc':(old>0?'sv-blue':'sv-box')}));T(g,x+w/2,62,String(old),'sv-t sv-b','middle');
+  g.appendChild(el('rect',{x:x+3,y:84,width:w-6,height:30,rx:5,'class':(nw>0?'sv-blue':(ref?'sv-ok':'sv-box'))}));T(g,x+w/2,104,String(nw),'sv-t sv-b','middle');});
+ g.appendChild(el('line',{x1:x0+3*w,x2:x0+3*w,y1:28,y2:122,'class':'sv-accl','stroke-dasharray':'4 3'}));
+ T(g,x0+3*w+4,138,'reform: 1 January 2018','sv-m');})();
+
+/* worker B */
+(function(){var g=document.getElementById('wb');
+ function box(x,y,w,h,cls,lines){g.appendChild(el('rect',{x:x,y:y,width:w,height:h,rx:8,'class':cls}));lines.forEach(function(l,i){T(g,x+w/2,y+20+i*15,l,i===0?'sv-t sv-b':'sv-t','middle');});}
+ function arr(x1,y1,x2,y2){g.appendChild(el('path',{d:'M'+x1+' '+y1+' L'+x2+' '+y2,'class':'sv-line','marker-end':'url(#wa)'}));}
+ var d=el('defs',{});var m=el('marker',{id:'wa',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto'});m.appendChild(el('path',{d:'M0,0 L10,5 L0,10 z','class':'sv-fill-muted'}));d.appendChild(m);g.appendChild(d);
+ T(g,6,14,'1  Inputs','sv-m sv-b');T(g,200,14,'2  Expected revenue per hour','sv-m sv-b');T(g,400,14,'3  Best option per regime','sv-m sv-b');T(g,608,14,'4  Choice','sv-m sv-b');
+ box(6,26,174,96,'sv-box',['Worker B','wage 20 €/h','revenue 45 €/h (reported)','costs 30%, BNC']);
+ box(200,26,180,96,'sv-blue',['μ_y = 34.85 €/h','45 × e^(σ²/2 + δ_sel)','σ²/2 = 0.151','δ_sel = −0.407']);
+ T(g,691,240,'BEFORE 2018, M = 33,200 €','sv-t sv-b','middle');
+ box(400,138,190,52,'sv-box',['Micro: cap 953 h','keeps 0.405 per €, capped']);
+ box(400,196,190,52,'sv-acc',['Réel: 2,764 h','keeps 0.327 per €, no cap']);
+ box(608,160,166,62,'sv-acc',['Réel at 2,764 h','P(SE vs W) = 0.379']);
+ T(g,691,106,'AFTER 2018, M = 70,000 €','sv-t sv-b','middle');
+ box(400,26,190,52,'sv-ok',['Micro: cap 2,008 h','now better than réel']);
+ box(608,26,166,62,'sv-ok',['Micro at the cap','2,008 h, P = 0.421']);
+ arr(180,74,200,74);arr(380,52,400,52);arr(380,96,400,164);arr(380,100,400,222);arr(590,52,608,57);arr(590,222,608,191);
+ T(g,6,240,'The micro share 0.405 = (1 + 0.069) × [1 − 0.30 − (0.222 + 0.15 × 0.66)]','sv-m');T(g,6,254,'The réel share 0.327 = 0.70 × 0.55 × 0.85','sv-m');})();
+
+/* GMM loop */
+(function(){var g=document.getElementById('gmm');var S=[['1  Guess θ','10 parameters'],['2  Solve','1.6 M rows, 2 min'],['3  Moments','13 model statistics'],['4  Distance','Q = g′Wg'],['5  Move','Nelder-Mead']];
+ var d=el('defs',{});var m=el('marker',{id:'ga',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto'});m.appendChild(el('path',{d:'M0,0 L10,5 L0,10 z','class':'sv-fill-muted'}));d.appendChild(m);g.appendChild(d);
+ S.forEach(function(s,i){var x=6+i*155;g.appendChild(el('rect',{x:x,y:14,width:130,height:56,rx:8,'class':i===3?'sv-acc':'sv-box'}));T(g,x+65,38,s[0],'sv-t sv-b','middle');T(g,x+65,55,s[1],'sv-m','middle');
+  if(i<4)g.appendChild(el('path',{d:'M'+(x+130)+' 42 L'+(x+155)+' 42','class':'sv-line','marker-end':'url(#ga)'}));});
+ g.appendChild(el('path',{d:'M'+(6+4*155+65)+' 70 C'+(6+4*155+65)+' 108 '+(6+1*155+65)+' 108 '+(6+1*155+65)+' 72','class':'sv-line','marker-end':'url(#ga)','stroke-dasharray':'5 4'}));
+ T(g,390,112,'repeat until Q stops falling','sv-m','middle');})();
+
+/* validation */
+(function(){var g=document.getElementById('val');var R=[['Solo micro',0.49,0.16,0.29],['Solo réel',0.03,0.28,-0.27],['All solo SE',0.52,0.32,0.02],['Hybrid micro',0.18,0.08,0.00],['All hybrid',0.22,0.09,0.00],['Wage only',-1.21,0.47,-0.02]];
+ var L=120,W=760,lo=-2.2,hi=1.3,xs=function(v){return L+(v-lo)/(hi-lo)*(W-L);};
+ [-2,-1,0,1].forEach(function(v){g.appendChild(el('line',{x1:xs(v),x2:xs(v),y1:6,y2:200,'class':'sv-line','stroke-dasharray':v===0?'':'2 4',opacity:v===0?0.9:0.4}));T(g,xs(v),213,(v>0?'+':'')+v,'sv-m','middle');});
+ R.forEach(function(r,i){var y=20+i*31;T(g,6,y+5,r[0],'sv-t');var a=xs(Math.min(0,r[1])),b=xs(Math.max(0,r[1]));
+  g.appendChild(el('rect',{x:a,y:y-8,width:Math.max(1,b-a),height:16,rx:3,'class':'sv-blue'}));
+  g.appendChild(el('line',{x1:xs(r[1]-1.96*r[2]),x2:xs(r[1]+1.96*r[2]),y1:y,y2:y,'class':'sv-bluel'}));
+  g.appendChild(el('circle',{cx:xs(r[3]),cy:y,r:5.5,'class':'sv-fill-acc'}));});
+ g.appendChild(el('circle',{cx:L+8,cy:224,r:5,'class':'sv-fill-acc'}));T(g,L+18,228,'model','sv-m');
+ g.appendChild(el('rect',{x:L+70,y:219,width:18,height:10,rx:2,'class':'sv-blue'}));T(g,L+94,228,'trend break and 95% interval','sv-m');})();
+})();
+</script>

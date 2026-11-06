@@ -1,0 +1,34 @@
+{
+  "calib": {
+    "sigma": 0.7,
+    "M0_BIC": 82800,
+    "M0_BNC": 33200,
+    "kappa_reel": 0.45,
+    "kappa_vol": 2.5,
+    "rho_corr": 0.12,
+    "t_IR": 0.1,
+    "tau_soc": 0.2145,
+    "cost_ratio_micro_discount": 1,
+    "R_draws": 25,
+    "CRN_seed": 20260514,
+    "T": 3848,
+    "underline_h": 468,
+    "w_1_P50": 12.7043,
+    "h_med_P50": 1872,
+    "eta_w_1": 2.3303,
+    "a": 2.8871e-09
+  },
+  "abatement_rate_map": {
+    "1": 0.71,
+    "2": 0.5,
+    "3": 0.34,
+    "99": null
+  },
+  "kappa_micro_map": {
+    "1": 0.128,
+    "2": 0.22,
+    "3": 0.222,
+    "4": 0.22,
+    "99": null
+  }
+}

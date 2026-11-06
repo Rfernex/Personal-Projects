@@ -1,0 +1,54 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper, landscape, margin=1.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{tabularray}
+\usepackage{siunitx}
+\usepackage{eurosym}
+\begin{document}
+\thispagestyle{empty}
+\begin{table}[H]
+  \centering
+  \caption{Employment-status counts by job type, pre vs post 2018-Q1 reform}
+  \label{tab:emp_status_by_type}
+  \small
+  \begin{tabular}{lcccc cccc}
+    \toprule
+    & \multicolumn{4}{c}{\textit{Pre-reform (2016--17)}} & \multicolumn{4}{c}{\textit{Post-reform (2018--19)}} \\
+    \cmidrule(lr){2-5} \cmidrule(lr){6-9}
+    Category & Under. & Over. & Normal & Total & Under. & Over. & Normal & Total \\
+    \midrule
+    \multicolumn{9}{l}{\textit{Panel A --- micro\_type}} \\
+    \addlinespace[2pt]
+    Wage only & 53,661 & 6,724 & 238,204 & 298,589 & 51,027 & 7,058 & 255,651 & 313,736 \\
+    Micro only & 2,049 & 63 & 4,597 & 6,709 & 2,470 & 106 & 6,596 & 9,172 \\
+    Wage + Wage & 3,273 & 237 & 8,598 & 12,108 & 3,082 & 263 & 9,173 & 12,518 \\
+    Wage + Micro & 335 & 38 & 1,110 & 1,483 & 489 & 33 & 1,406 & 1,928 \\
+    Micro + Wage & 141 & 5 & 255 & 401 & 121 & 6 & 330 & 457 \\
+    Micro + Micro & 63 & 0 & 88 & 151 & 70 & 4 & 151 & 225 \\
+    \addlinespace[4pt]
+    \midrule
+    \multicolumn{9}{l}{\textit{Panel B --- indep\_type}} \\
+    \addlinespace[2pt]
+    Wage only & 53,661 & 6,724 & 238,204 & 298,589 & 51,027 & 7,058 & 255,651 & 313,736 \\
+    Independent only & 3,639 & 946 & 25,089 & 29,674 & 4,176 & 1,038 & 28,375 & 33,589 \\
+    Wage + Wage & 3,273 & 237 & 8,598 & 12,108 & 3,082 & 263 & 9,173 & 12,518 \\
+    Wage + Independent & 461 & 61 & 1,703 & 2,225 & 620 & 57 & 2,092 & 2,769 \\
+    Independent + Wage & 216 & 30 & 686 & 932 & 181 & 28 & 792 & 1,001 \\
+    Independent + Independent & 149 & 22 & 552 & 723 & 127 & 29 & 636 & 792 \\
+    \bottomrule
+  \end{tabular}
+  \begin{minipage}{\linewidth}
+    \vspace{4pt}
+    \footnotesize
+    \textit{Notes:} Unweighted observation counts. Underemployed $=$ \texttt{stplc}~$=1$; Overemployed $=$ \texttt{stmn}~$=1$; Normal $=$ neither (\texttt{stplc} $\in\{2,9,\text{NA}\}$ and \texttt{stmn} $\in\{2,\text{NA}\}$). Precedence Under~$>$~Over; the stplc/stmn overlap is empty. Sample: acteu = 1, age $\geq$ 15, non-AZ, 2016-Q1 to 2019-Q4. Wage only / Wage + Wage rows coincide across panels by construction.
+  \end{minipage}
+\end{table}
+\end{document}

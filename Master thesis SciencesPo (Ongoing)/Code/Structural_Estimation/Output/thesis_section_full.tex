@@ -1,0 +1,999 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,longtable}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black}
+\theoremstyle{plain}\newtheorem{proposition}{Proposition}
+\theoremstyle{remark}\newtheorem{remark}{Remark}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\aW}{a^{W}}\newcommand{\aSE}{a^{SE}}
+\newcommand{\rhom}{\rho^{m}}\newcommand{\rhor}{\rho^{r}}
+\newcommand{\hse}{{h^{se}}}\newcommand{\hwone}{{h^{w,1}}}\newcommand{\hwtwo}{{h^{w,2}}}
+\newcommand{\Vt}[1]{\widetilde{V}^{#1}}\newcommand{\R}{\mathcal{R}}
+\newcommand{\hh}{\tilde h}\newcommand{\mbar}{\overline{m}}
+\newcommand{\proofsketch}[1]{\par\smallskip\noindent\fbox{\begin{minipage}{0.97\linewidth}\footnotesize\textit{Proof sketch.}\ #1\end{minipage}}\par\smallskip}
+\setlength{\parskip}{2pt}
+
+\title{\textbf{A Static Occupational-Choice Model of Hybrid Entrepreneurship,\\ with Selection-Corrected Identification}}
+\author{Romain Fernex}
+\date{\today}
+\begin{document}\maketitle
+
+\begin{abstract}\noindent
+I develop a static model in which workers choose among wage employment, dual wage employment,
+hybrid entrepreneurship, pure entrepreneurship, and non-employment, and use it to give a structural
+interpretation of the 2018 micro-entrepreneur reform. The model isolates the channels through which
+the reform operates: a pecuniary tax discount and a non-pecuniary administrative-simplification
+benefit specific to the micro regime, a taste for occupational flexibility and variety, and an
+income-risk hedging motive unique to hybrid employment. This version of the model differs from a
+first pass in five respects, each dictated by the behaviour of the estimator: the cost of multiple
+jobholding enters as an additive participation cost rather than as a multiplier on the marginal
+disutility of hours; the scale of labour disutility is denominated in normalised hours and pinned
+to observed labour supply; the discrete-choice problem carries an estimated taste-shock scale;
+reported hours are allowed to contain classical measurement error; and the distribution of latent
+entrepreneurial ability is corrected for selection and imputed conditionally on the observed
+occupational choice. I derive the model's first-order conditions and comparative statics, state nine
+propositions characterising how the reform and the structural primitives shape behaviour, and lay
+out the two-step GMM identification strategy in full.
+\end{abstract}
+
+\tableofcontents
+\bigskip
+
+% =====================================================================
+\section{Overall presentation of the model}\label{sec:overview}
+
+Building on the discrete-choice tradition (Train, 2009), I model a worker who, in a given period,
+selects the occupational state delivering the highest utility, as a function of her wage
+opportunities, her hours constraints, her entrepreneurial prospects, and the institutional
+environment. The objective is twofold: to quantify the channels driving self-employment decisions,
+and to evaluate the impact and fiscal cost of the 2018 reform and of an alternative tax-subsidy
+reform. Unlike the transition-oriented dynamic models that dominate the self-employment literature
+(Dillon \& Stanton, 2017; Audoly, 2024), this partial-equilibrium model is designed to match the
+\emph{cross-sectional shares} of each occupational state before and after the reform, rather than
+the few short-run transitions that the rotating panel of the Enqu\^ete Emploi en Continu can
+identify. The high persistence of occupational states documented in Section~5 is precisely what
+motivates a static equilibrium approach over a dynamic one.
+
+I consider four channels through which selection into and out of self-employment operates. First, a
+non-pecuniary channel resting on a taste for occupational \emph{heterogeneity} and a taste for
+\emph{flexibility}, both modelled as multipliers on the disutility of labour. Second, a
+non-pecuniary channel tied to the lower administrative \emph{hassle} of the micro regime, modelled
+as a fixed cost expressed in hour-equivalent units. Third, a pecuniary channel, specific to the
+choice between the micro and the r\'eel regimes, capturing the monetary advantages of micro status
+(including the ease of under-reporting documented by Aghion et al., 2025) net of differences in tax
+base, social-contribution rate, and income tax. Fourth, a risk-hedging channel unique to hybrid
+entrepreneurship, whereby a stable wage income cushions the volatility of entrepreneurial earnings.
+The reform operates primarily through the second and third channels: raising the turnover ceiling
+widens the range of hours over which a worker may operate under the micro regime and so retain its
+lighter fixed cost and its more favourable pecuniary treatment.
+
+To accommodate hours constraints and underemployment, I follow Choe, Oaxaca \& Renna (2018) and work
+with two versions of the model. In the \emph{constrained} model, hours on a primary wage job are
+exogenously fixed at the worker's observed level, which is optimal only by coincidence and otherwise
+generates the underemployment the data display. In the \emph{unconstrained} model, labour supply to
+every job is chosen endogenously. For tractability, and given the absence of a long panel, I assume
+away search frictions and treat agents as static optimisers. This is a meaningful limitation, but it
+still permits me to quantify a wide range of motivations for entrepreneurship, including the two
+distinct portfolio-diversification mechanisms --- activity diversification and risk diversification ---
+that distinguish hybrid entrepreneurs from other dual jobholders.
+
+% =====================================================================
+\section{Environment and heterogeneity}\label{sec:env}
+
+The economy is populated by a continuum of workers indexed by $i$. Each worker chooses one job state
+\[
+j\in\mathcal J\equiv\{\,W,\ WW,\ WSE,\ SE,\ U\,\},
+\]
+namely wage-only, dual wage, hybrid wage-plus-entrepreneurship, pure entrepreneurship, and
+non-employment. Each worker $i$ is characterised by the following primitives.
+\begin{itemize}[nosep,leftmargin=1.5em]
+\item A potential primary wage $w_{1i}=\exp(\log\aW_i)$, derived from a wage ability $\aW_i$, and ---
+in the constrained model --- a fixed primary-hours requirement $\bar h_i$ whenever the chosen state
+includes a primary wage job.
+\item A potential secondary wage $w_{2i}=\exp(\log a^{W2}_i)$, relevant when the worker chooses $WW$.
+\item A two-dimensional ability vector $a_i=(\aW_i,\aSE_i)$ jointly governing wage and
+entrepreneurial opportunities, drawn from the bivariate lognormal law of Section~\ref{sec:ability}.
+\item An individual distribution of entrepreneurial returns $\tilde y_i\sim\text{LN}(\log\mu_{y,i}-\tfrac12\sigma_y^2,\ \sigma_y^2)$,
+where $\mu_{y,i}=\E[\tilde y_i]$ is the mean gross hourly revenue (increasing in $\aSE_i$) and
+$\sigma_y^2$ is a common within-person variance capturing the greater volatility of entrepreneurial
+income.
+\item An operating-cost ratio $c_i\in[0,1)$ --- the share of gross entrepreneurial revenue absorbed
+by real production costs --- known to the worker and drawn from a sector-specific distribution.
+\end{itemize}
+The reform enters through a change in the turnover threshold $M$ governing eligibility for the micro
+regime; the model is estimated separately on the pre- and post-reform cross-sections. As in
+Section~\ref{sec:overview}, the constrained and unconstrained models differ only in the treatment of
+primary wage hours: throughout I write expressions for the constrained model using $\bar h_i$, with
+the understanding that the unconstrained model replaces $\bar h_i$ by a choice variable
+$\hwone\in[\underline h,T]$, where $T$ is the time endowment and $\underline h$ a minimum hours floor.
+
+% =====================================================================
+\section{Preferences}\label{sec:prefs}
+
+\subsection{Consumption and the scale of labour disutility}
+Workers consume all current income; period utility from consumption is constant-relative-risk-aversion,
+\[
+u(c)=\frac{c^{1-\sigma}}{1-\sigma},\qquad \sigma\in(0,1].
+\]
+Disutility from work is state- and activity-specific and isoelastic. A first version of the model
+wrote this disutility as a power of \emph{annual} hours scaled by a free constant. That formulation
+is internally awkward: consumption utility is homogeneous of degree $1-\sigma$ in euros while
+hours-disutility is homogeneous of degree $1+\eta$ in hours, so the constant reconciling the two
+scales carries the units $\text{euros}^{1-\sigma}/\text{hours}^{1+\eta}$ and takes an
+uninterpretable value (of order $10^{-9}$) that is, moreover, an artefact of the choice of annual
+rather than weekly or normalised hours. I therefore denominate hours as a \emph{share of the time
+endowment}, $\hh\equiv h/T\in[0,1]$, and write the disutility with a single, interpretable scale
+$\chi>0$:
+\[
+\psi(\hh)=\chi\,\frac{\hh^{1+\eta}}{1+\eta}.
+\]
+The scale $\chi$ is the marginal rate of substitution between consumption and leisure --- the value of
+an hour of time. It is calibrated, not normalised arbitrarily (Section~\ref{sec:calib}). This is a
+pure reparametrisation: writing $h=T\hh$ recovers the original power of hours with the equivalent
+coefficient $a=\chi\,T^{-(1+\eta)}$, so no equation, comparative static, or choice probability is
+altered; only the scale's value becomes an ordinary number (of order ten), interpretable as ``the
+utility cost of devoting the entire time endowment to work.''
+
+\subsection{State-specific disutilities and the cost of multiple jobholding}
+For primary and secondary wage work and for entrepreneurial work, the disutilities are
+\begin{align}
+\psi^{W}(\hh_{w1})&=\chi\,\frac{\hh_{w1}^{1+\eta_{w1}}}{1+\eta_{w1}}, &
+\psi^{WW}(\hh_{w2})&=\chi\,\frac{\hh_{w2}^{1+\eta_{w2}}}{1+\eta_{w2}}, \label{eq:psiW}\\
+\psi^{SE}_g(\hh_{se})&=\chi\,\gamma\,\frac{(\hh_{se}+S_g)^{1+\eta_{se}}}{1+\eta_{se}}, &
+\psi^{WSE}_g(\hh_{se})&=\chi\,\gamma\phi\,\frac{(\hh_{se}+S_g)^{1+\eta_{se}}}{1+\eta_{se}}, \label{eq:psiSE}
+\end{align}
+where $g\in\{m,r\}$ selects the regime-specific fixed cost $S_g\in\{S_L,S_H\}$ with $S_H>S_L>0$. The
+parameter $\gamma\equiv\gamma_{se}/\gamma_w$ (with $\gamma_w$ normalised inside $\chi$) is the relative
+disutility of entrepreneurial relative to wage hours; $\gamma<1$ indicates that entrepreneurial hours
+are intrinsically less costly, reflecting a taste for the flexibility and autonomy of self-employment
+emphasised by Hurst \& Pugsley (2011) and Lim (2017). The parameter $\phi\in(0,1]$ is a
+preference-for-heterogeneity parameter: when $\phi=1$ the entrepreneurial component of $WSE$ disutility
+equals that of pure $SE$; when $\phi<1$, combining two activities of different nature is intrinsically
+valued, so hybrid entrepreneurial hours carry lower disutility than they would in isolation, in line
+with the strong taste for occupational variety documented for hybrid entrepreneurs in Section~5.
+
+The cost of \emph{holding} two jobs at once --- the coordination of schedules, the mental load of
+multitasking --- enters as a strictly positive \emph{additive} utility penalty $\gamma_{MH}\ge0$
+levied on each dual state:
+\begin{equation}
+\Vt{WW}_i=u(c)-\psi^{W}-\psi^{WW}-\gamma_{MH},\qquad
+\Vt{WSE}_i=\E_{\tilde y}[u(c)]-\psi^{W}-\psi^{WSE}_g-\gamma_{MH}.
+\label{eq:additive}
+\end{equation}
+This is a substantive departure from a first version, in which $\gamma_{MH}$ entered multiplicatively,
+scaling the marginal disutility of the second activity. The change is motivated by both economics and
+identification. Economically, the empirical counterpart of $\gamma_{MH}$ is the flow cost of a second
+job estimated by Lal\'e (2019) at $16$--$18\%$ of monthly earnings: a cost incurred for the fact of
+being a dual jobholder, largely independent of how many hours the second activity absorbs. A fixed
+participation cost is the natural representation of such a flow cost. Identification reinforces the
+point. At any interior optimum the disutility block is the fixed fraction $(1-\sigma)/(1+\eta)$ of
+consumption utility, a quantity of order one-tenth that is governed by $\sigma$ and $\eta$ and is
+invariant to the disutility scale; a bounded multiplier on so small a block cannot offset the
+first-order income gain from a second job, so a multiplicative $\gamma_{MH}$ has essentially no
+authority over the dual-jobholding margin. An additive penalty, by contrast, shifts the value of the
+dual states directly and at the right order of magnitude, and --- because it is a constant ---
+\emph{drops out of every first-order condition}, so it governs the extensive margin without
+distorting the intensive one. As Section~\ref{sec:props} shows, this also disentangles two channels
+that the multiplicative form conflated: under the additive specification, $\gamma_{MH}$ governs only
+the dual-versus-single margin and the variety preference $\phi$ governs only the composition of dual
+employment.
+
+\begin{remark}[The administrative burden is a time cost]
+I retain the administrative simplification of the micro regime as an \emph{hour-equivalent} fixed
+cost $S_g$ inside the convex disutility kernel \eqref{eq:psiSE}, rather than as a money-metric
+amenity. This reflects the economic content of the burden --- the reporting, accounting and filing
+obligations of the r\'eel regime consume \emph{time} --- and ensures that a heavier burden raises the
+marginal cost of every productive hour, so that high-burden entrepreneurs supply fewer hours. The
+residual \emph{pecuniary} advantage of micro status is captured separately by the premium $\tau$ of
+Section~\ref{sec:income}; the two are not redundant.
+\end{remark}
+
+% =====================================================================
+\section{Entrepreneurial regimes and the mapping from revenue to income}\label{sec:income}
+
+I denote by $\tilde y_i$ the gross hourly entrepreneurial revenue, so turnover over the period is
+$\tilde y_i\,\hse$ and expected turnover is $\mu_{y,i}\,\hse$. Real production costs absorb a fraction
+$c_i$ of gross revenue under both regimes. The two regimes differ in how taxable income is computed,
+and therefore in the share of gross revenue the worker ultimately keeps.
+
+Under the \emph{r\'eel} regime, taxable income is actual net profit, $(1-c_i)\tilde y_i\hse$. Under the
+\emph{micro} regime, taxable income is gross revenue net of a statutory flat abatement $a_s$
+depending only on the activity's sector ($71\%$ for retail-BIC, $50\%$ for services-BIC, $34\%$ for
+BNC). Both regimes face the same effective income-tax rate $t^{IR}$ but differ in their
+social-contribution rate $\kappa$. Disposable entrepreneurial income per unit of revenue is therefore
+\begin{equation}
+\rhom_i=1-c_i-\big[\kappa^m_s+t^{IR}(1-a_s)\big],\qquad
+\rhor_i=(1-c_i)(1-\kappa^r_s)(1-t^{IR}).
+\label{eq:rho}
+\end{equation}
+I refer to $\rhom_i$ and $\rhor_i$ as the net-income shares. The flat abatement is favourable only when
+the true cost ratio falls below it: a worker with $c_i<a_s$ shelters more revenue under the abatement
+than she could by deducting her true costs, while a worker with $c_i>a_s$ retains more under the
+r\'eel. As evidenced by Aghion et al.\ (2025), the micro regime carries a residual pecuniary advantage
+beyond its statutory share, stemming from the lighter reporting environment and the consequent ease of
+under-reporting. I capture this in reduced form by a sector-specific premium $\tau\ge0$ scaling the
+micro net-income share multiplicatively, so that effective micro disposable income is
+$(1+\tau)\rhom_i\,\tilde y_i\hse$. The benefit of under-reporting enters through $\tau$ and nowhere else.
+
+\paragraph{The mean-preserving reparametrisation and the effective return.}
+Entrepreneurial earnings follow $\tilde y\sim\text{LN}(\log\mu_y-\tfrac12\sigma_y^2,\ \sigma_y^2)$,
+which ensures $\E[\tilde y]=\mu_y$ regardless of $\sigma_y^2$. This insulates the mean of
+entrepreneurial ability from the earnings risk: without it, varying $\sigma_y^2$ at a fixed log-mean
+would mechanically raise $\E[\tilde y]$ and confound a level effect with a risk effect in every
+comparative static. Under CRRA preferences and the lognormal draw, expected utility from
+entrepreneurial income in the \emph{pure-$SE$} case --- where consumption is multiplicative in
+$\tilde y$ --- collapses, under each regime, into a single effective return:
+\begin{equation}
+\R^m_i=\big[(1+\tau)\rhom_i\big]^{1-\sigma}\mu_{y,i}^{1-\sigma}\exp\!\Big({-}\tfrac12\sigma(1-\sigma)\sigma_y^2\Big),\quad
+\R^r_i=(\rhor_i)^{1-\sigma}\mu_{y,i}^{1-\sigma}\exp\!\Big({-}\tfrac12\sigma(1-\sigma)\sigma_y^2\Big).
+\label{eq:returns}
+\end{equation}
+Each return aggregates the ability level $\mu_{y,i}$, the regime net-income share, the micro premium
+$\tau$, and the risk penalty $\exp(-\tfrac12\sigma(1-\sigma)\sigma_y^2)$ into a sufficient statistic;
+the derivative $\partial\R^m/\partial\sigma_y^2=-\tfrac12\sigma(1-\sigma)\R^m$ is negative for
+$\sigma\in(0,1)$, so risk lowers the return.
+
+\paragraph{The turnover ceiling.}
+The r\'eel regime is available at any scale; the micro regime only while expected turnover does not
+exceed $M$, i.e.\ $\mu_{y,i}\hse\le M$, equivalently $\hse\le\mbar_i\equiv M/\mu_{y,i}$. The threshold is
+evaluated at expected turnover, consistent with hours being chosen before the draw is realised. An
+entrepreneur is thus free to operate under the r\'eel at any scale, or under the micro regime provided
+she keeps hours below $\mbar_i$; conditional on operating, she selects the regime delivering the higher
+indirect utility. Pre- and post-reform environments are indexed by $r\in\{0,1\}$ with $M^{(r)}$; the
+reform raises $M$ and relaxes $\mbar_i$.
+
+% =====================================================================
+\section{Occupational programs}\label{sec:programs}
+
+For each state $j$ the worker first solves the inner hours problem to obtain optimal hours and the
+indirect utility $\Vt{j}_i$.
+
+\paragraph{Wage only ($W$).}
+Constrained: $\Vt{W}_i=u(w_{1i}\bar h_i)-\psi^{W}(\bar h_i)$. Unconstrained:
+$\Vt{W}_i=\max_{\hwone\in[\underline h,T]}u(w_{1i}\hwone)-\psi^{W}(\hwone)$.
+
+\paragraph{Wage--Wage ($WW$).}
+Constrained, choosing $\hwtwo$ given $\hwone=\bar h_i$:
+\[
+\Vt{WW}_i=\max_{\hwtwo}\ u(w_{1i}\bar h_i+w_{2i}\hwtwo)-\psi^{W}(\bar h_i)-\psi^{WW}(\hwtwo)-\gamma_{MH},
+\]
+with, in the unconstrained model, the joint maximisation
+\[
+\Vt{WW}_i=\max_{\hwone,\hwtwo}\ u(w_{1i}\hwone+w_{2i}\hwtwo)-\psi^{W}(\hwone)-\psi^{WW}(\hwtwo)-\gamma_{MH},
+\qquad \hwone+\hwtwo\le T,\ \ \hwone,\hwtwo\ge\underline h,
+\]
+in which both hours margins respond to either wage --- the source of the cross-wage substitution of
+Proposition~\ref{prop:6}, mechanically absent when $\hwone$ is fixed.
+
+\paragraph{Pure entrepreneurship ($SE$).}
+The worker operates only the business and chooses $\hse$ before the draw, solving a micro program
+(capped at $\mbar_i$, return $\R^m$, cost $S_L$) and a r\'eel program (uncapped, return $\R^r$, cost
+$S_H$), and keeping the larger:
+\[
+\Vt{SE,m}_i=\max_{0\le\hse\le\min(\mbar_i,T)}\R^m_i\frac{\hse^{1-\sigma}}{1-\sigma}-\psi^{SE}_m(\hse),\quad
+\Vt{SE,r}_i=\max_{0\le\hse\le T}\R^r_i\frac{\hse^{1-\sigma}}{1-\sigma}-\psi^{SE}_r(\hse),
+\]
+$\Vt{SE}_i=\max\{\Vt{SE,m}_i,\Vt{SE,r}_i\}$. This program is identical in the constrained and
+unconstrained models since it involves no wage job.
+
+\paragraph{Hybrid ($WSE$).}
+The worker keeps a wage job and runs a business, again selecting the better regime. Because the wage
+buffer $w_{1i}\bar h_i$ enters consumption additively, $c=w_{1i}\bar h_i+(1+\tau)\rhom_i\,\tilde y\,\hse$
+is not homogeneous in $\tilde y$ and the expectation does not collapse; I evaluate it by $9$-node
+Gauss--Hermite quadrature. In the constrained model, with $\hse\le\min(\mbar_i,T-\bar h_i)$ under micro,
+\[
+\Vt{WSE,m}_i=\max_{\hse}\ \E_{\tilde y}\!\big[u(w_{1i}\bar h_i+(1+\tau)\rhom_i\,\tilde y\,\hse)\big]
+-\psi^{WSE}_m(\hse)-\psi^{W}(\bar h_i)-\gamma_{MH},
+\]
+and the r\'eel branch replaces $(1+\tau)\rhom_i$ by $\rhor_i$ and $S_L$ by $S_H$;
+$\Vt{WSE}_i=\max\{\Vt{WSE,m}_i,\Vt{WSE,r}_i\}$. In the unconstrained model $\hwone$ is optimised jointly
+with $\hse$ subject to $\hwone+\hse\le T$. I include the primary-wage disutility $\psi^{W}(\bar h_i)$ in
+$WSE$: it is implied by the unconstrained first-order condition and is required for the indirect
+utilities to be comparable in level across states.
+
+\paragraph{Non-employment ($U$).}
+A worker in $U$ receives a value $\Vt{U}_i=\bar u_U$, a homogeneous value of non-employment.
+Non-employment is a reservation state, chosen only when no working state delivers more. I retain $U$
+because the post-reform expansion of micro-entrepreneurship is driven, empirically, by new entrants
+from outside employment (Stylized Fact~5); a model without a non-employment state would lack the entry
+margin through which the reform's extensive-margin effect chiefly operates.
+
+% =====================================================================
+\section{Discrete choice with a scaled multinomial logit}\label{sec:logit}
+
+The systematic indirect utilities $\Vt{j}_i$ are completed by additive idiosyncratic preference shocks
+$\varepsilon^j_i$, drawn i.i.d.\ across states from a Type-I extreme-value distribution with scale
+$\lambda_L>0$. The worker chooses the state maximising $U^j_i=\Vt{j}_i+\varepsilon^j_i$, yielding the
+multinomial logit choice probability
+\[
+P_{ij}=\frac{\exp(\Vt{j}_i/\lambda_L)}{\sum_{k\in\mathcal J}\exp(\Vt{k}_i/\lambda_L)} .
+\]
+The scale $\lambda_L$ governs how sharply systematic utility differences translate into choices and
+serves as a reduced-form representation of unobserved heterogeneity in tastes: with $\lambda_L=1$ the
+logit is the textbook one, while a larger $\lambda_L$ spreads probability across states whose
+systematic utilities differ. I estimate $\lambda_L$ because, with it fixed at one, the implied utility
+gaps between states are large enough that the model behaves almost deterministically and cannot
+reproduce the coexistence of occupational states at the modest shares observed in the data. The
+micro-versus-r\'eel margin is resolved deterministically inside $\Vt{SE}_i$ and $\Vt{WSE}_i$, so the
+logit operates over the five occupational states only.
+
+\begin{remark}[Independence of irrelevant alternatives, $U$, and $\lambda_L$]
+The multinomial logit imposes IIA. Two consequences are worth stating. First, because the estimation
+sample is restricted to the employed, the relevant objects are the employment-conditional
+probabilities $P_{ij}/(1-P_{iU})$; by IIA these equal the four-state probabilities \emph{regardless of}
+$\bar u_U$, so the value of non-employment does not affect the within-employment fit and is identified
+only through the reform counterfactual, not the static moments. Second, $\lambda_L$ rescales all
+systematic utilities by a common factor and so leaves the \emph{sign} of every comparative static in
+Section~\ref{sec:props} unchanged. In the policy experiment, the reform shifts only $\Vt{SE}_i$ and
+$\Vt{WSE}_i$, so reform-driven substitution is governed by the structural utilities rather than by the
+error structure; in the cross-sectional fit, IIA pins the relative weight of each state in the GMM
+moments. The small cell sizes for the dual states and the high state persistence make the within-nest
+correlations of a nested logit difficult to identify, and the degrees of freedom are better spent on
+the structural parameters.
+\end{remark}
+
+% =====================================================================
+\section{The bivariate lognormal ability distribution}\label{sec:ability}
+
+Workers are endowed with a two-dimensional ability vector $a_i=(\aW_i,\aSE_i)$, where $\aW_i$ measures
+efficiency units in wage work and $\aSE_i$ in self-employment. Following the lognormal Roy literature
+(French \& Taber, 2011; Amodio et al., 2025),
+\[
+\log a_i=\begin{pmatrix}\log\aW_i\\ \log\aSE_i\end{pmatrix}\sim\mathcal N(\mu^k,\Sigma),\qquad
+\Sigma=\begin{pmatrix}\sigma_W^2 & \varrho\,\sigma_W\sigma_{SE}\\ \varrho\,\sigma_W\sigma_{SE} & \sigma_{SE}^2\end{pmatrix},
+\]
+with $|\varrho|<1$. The covariance $\Sigma$ is common across demographic cells $k$ and the mean vector
+$\mu^k$ varies across them. I impose $\sigma_{SE}^2>\sigma_W^2$ (entrepreneurial ability is more
+dispersed than wage ability, consistent with the bimodal education profile of single entrepreneurs in
+Section~5). The correlation $\varrho>0$ captures the positive association between wage and
+entrepreneurial potential, while $\varrho<1$ allows imperfect sorting. Cells $k$ are defined by the
+interaction of age, education, and gender. The estimation of $\mu^k$ and $\Sigma$, the
+selection correction applied to $\mu^k_{SE}$, and the imputation of the unobserved ability dimension
+are deferred to Section~\ref{sec:ident}, as they are part of the identification strategy rather than of
+the model's primitives.
+
+% =====================================================================
+\section{Parameter table}\label{sec:partable}
+
+Table~\ref{tab:params} summarises every parameter and its treatment. The estimated vector is
+\[
+\theta=(\gamma,\ \gamma_{MH},\ \phi,\ \eta_{w2},\ \eta_{se},\ S_L,\ S_H,\ \tau,\ \lambda_L,\ \sigma^2_{me,1},\ \sigma^2_{me,2},\ \delta_{sel}),
+\]
+where the last three parameters --- two hours-measurement-error variances and a selection correction ---
+belong to the identification layer of Section~\ref{sec:ident} and are introduced there.
+
+\begin{table}[h]\centering\footnotesize
+\begin{tabular}{lll}\toprule
+Symbol & Description & Treatment\\\midrule
+$\sigma$ & relative risk aversion & Calibrated ($0.9$; grid $[0.5,1.2]$)\\
+$\chi$ & disutility scale (value of leisure) & Calibrated (hours-matching)\\
+$\eta_{w1}$ & curvature of primary-wage disutility & Calibrated (Chetty 2012)\\
+$\gamma$ & relative entrepreneurial disutility & Estimated\\
+$\gamma_{MH}$ & additive multiple-jobholding cost & Estimated\\
+$\phi$ & preference for heterogeneity & Estimated\\
+$\eta_{w2}$ & curvature of secondary-wage disutility & Estimated\\
+$\eta_{se}$ & curvature of entrepreneurial disutility & Estimated\\
+$S_L,S_H$ & fixed costs, micro / r\'eel & Estimated\\
+$\tau$ & residual micro pecuniary premium & Estimated\\
+$\lambda_L$ & multinomial-logit scale & Estimated\\
+$\sigma^2_{me,1},\sigma^2_{me,2}$ & hours measurement-error variances & Estimated\\
+$\delta_{sel}$ & selection correction to $\mu^k_{SE}$ & Estimated\\
+$a_s$ & micro abatement, by sector & Calibrated (statute)\\
+$\kappa^m_s,\kappa^r_s$ & contribution rates, by sector & Calibrated (URSSAF)\\
+$t^{IR}$ & effective income-tax rate & Calibrated\\
+$c_i$ & operating-cost ratio, by sector & Calibrated (ESANE)\\
+$\sigma_y^2$ & within-person revenue variance & Calibrated ($\kappa$-scaling)\\
+$\varrho,\sigma_W^2,\sigma_{SE}^2$ & ability covariance & Estimated / calibrated\\
+$\bar u_U$ & value of non-employment & Calibrated (non-employment share)\\
+$M^{(r)}$ & turnover threshold, by regime & Fixed (policy)\\
+$T,\underline h$ & time endowment, hours floor & Calibrated (data)\\
+\bottomrule
+\end{tabular}
+\caption{Model parameters and their treatment in estimation.}\label{tab:params}
+\end{table}
+
+% =====================================================================
+\section{First-order conditions}\label{sec:focs}
+
+I report the constrained-model first-order conditions; the unconstrained analogues are derived in
+Appendix~\ref{app:uncon}. Each condition equates the marginal benefit of an additional hour of work to
+its marginal disutility. Because the multiple-jobholding cost $\gamma_{MH}$ is additive, it does not
+appear in any condition. To lighten notation I write the disutility derivative as
+$\psi'(\hh)=\chi\,\hh^{\eta}$ in normalised hours, equivalently $a\,h^{\eta}$ with $a=\chi T^{-(1+\eta)}$
+in annual hours.
+
+\paragraph{Wage--Wage.} The worker equates the marginal utility of secondary wage income to the
+marginal disutility of secondary work:
+\begin{equation}
+w_2\,(w_1\bar h+w_2\hwtwo)^{-\sigma}=\chi\,T^{-(1+\eta_{w2})}\,(\hwtwo)^{\eta_{w2}}.
+\tag{FOC-WW}
+\end{equation}
+
+\paragraph{Pure entrepreneurship.} One condition per regime; the worker keeps the higher value.
+\begin{align}
+\text{(micro, }\hse\le\mbar)\quad& \R^m(\hse)^{-\sigma}=\chi\,\gamma\,T^{-(1+\eta_{se})}(\hse+S_L)^{\eta_{se}},\tag{FOC-SE-m}\\
+\text{(r\'eel, uncapped)}\quad& \R^r(\hse)^{-\sigma}=\chi\,\gamma\,T^{-(1+\eta_{se})}(\hse+S_H)^{\eta_{se}}.\tag{FOC-SE-r}
+\end{align}
+The left-hand sides are decreasing in $\hse$ (diminishing marginal returns) and the right-hand sides
+increasing (convex disutility), guaranteeing a unique interior root; the selected micro hours are
+$\min(\hse^{m*},\mbar)$. The heavier r\'eel fixed cost $S_H>S_L$ shifts the disutility upward and reduces
+optimal hours relative to a comparable micro optimum.
+
+\paragraph{Hybrid entrepreneurship.} One condition per regime; the left-hand side does not reduce to a
+sufficient statistic because the wage buffer breaks the multiplicative structure:
+\begin{equation}
+\E\!\Big[\tilde y(1+\tau)\rhom\big(w_1\bar h+(1+\tau)\rhom\,\tilde y\,\hse\big)^{-\sigma}\Big]
+=\chi\,\gamma\phi\,T^{-(1+\eta_{se})}(\hse+S_L)^{\eta_{se}},
+\tag{FOC-WSE-m}
+\end{equation}
+with the r\'eel analogue replacing $(1+\tau)\rhom$ by $\rhor$ and $S_L$ by $S_H$. The disutility
+coefficient is $\gamma\phi$ --- the entrepreneurial disutility scaled by the variety preference --- and
+no longer carries the multiple-jobholding term, which under the additive specification has left the
+intensive margin entirely.
+
+% =====================================================================
+\section{Core propositions}\label{sec:props}
+
+For most results I maintain $\sigma\le1$. Although low relative to the macroeconomics literature, this
+is consistent with Chetty's (2006) finding that $\sigma$ must lie in $[0.5,1.25]$ to avoid degenerate
+labour supply in this class of expected-utility models; my baseline is $\sigma=0.9$. Full derivations
+are in Appendices~\ref{app:con}--\ref{app:uncon}; here I state each result, sketch its proof, and draw
+out its economic content. Three of the nine propositions differ from a first version of the model, in
+each case because $\gamma_{MH}$ has moved from the intensive to the extensive margin; I flag these
+explicitly.
+
+\begin{proposition}[The reform favours entrepreneurship over wage employment]\label{prop:1}
+A rise in the micro ceiling $M$ weakly raises $\Vt{SE}$ and $\Vt{WSE}$ and leaves $\Vt{W}$, $\Vt{WW}$
+and $\Vt{U}$ unchanged. For an agent operating under the micro regime and bunching at the ceiling,
+\[
+\frac{\partial \Vt{SE}}{\partial M}=\frac{\R^m\mbar^{-\sigma}-\chi\gamma T^{-(1+\eta_{se})}(\mbar+S_L)^{\eta_{se}}}{\mu_y}>0,\qquad
+\frac{\partial \Vt{WSE}}{\partial M}=\frac{\E[\,\tilde y(1+\tau)\rhom(w_1\bar h+(1+\tau)\rhom\tilde y\mbar)^{-\sigma}]-\chi\gamma\phi T^{-(1+\eta_{se})}(\mbar+S_L)^{\eta_{se}}}{\mu_y}>0.
+\]
+\end{proposition}
+\proofsketch{The selected entrepreneurial value is the upper envelope of a r\'eel branch that does not
+depend on $M$ and a micro branch that is weakly increasing in $M$ (raising the ceiling relaxes the cap
+$\mbar=M/\mu_y$). For a bunching micro agent, effective hours equal $\mbar$ and the chain rule gives the
+stated derivatives, which are positive because the micro objective is still rising at the cap. Since
+$\Vt{W}$, $\Vt{WW}$ and $\Vt{U}$ do not involve $M$, every frontier $j\in\{SE,WSE\}$ against
+$k\in\{W,WW,U\}$ tilts toward entrepreneurship. The only change from the first version is the
+coefficient $\gamma\phi$ in the $WSE$ numerator. See Appendix~\ref{app:con}.}
+\noindent The pull into entrepreneurship is concentrated among workers who operate under the micro
+regime --- low-cost-ratio types --- and who are constrained by the ceiling. Workers who already prefer
+the r\'eel are unaffected at the margin, since their regime is uncapped.
+
+\begin{proposition}[The reform favours solo over hybrid --- conditionally]\label{prop:2}
+For agents operating under the micro regime and bunching at the ceiling in both states,
+\[
+\frac{\partial \Vt{SE}}{\partial M}>\frac{\partial \Vt{WSE}}{\partial M}
+\quad\Longleftrightarrow\quad
+\underbrace{\mathcal B_{SE}-\mathcal B_{WSE}}_{\text{wage-buffer gap}}>\underbrace{\chi\gamma(1-\phi)T^{-(1+\eta_{se})}(\mbar+S_L)^{\eta_{se}}}_{\text{variety discount}},
+\]
+where $\mathcal B_{SE}=\R^m\mbar^{-\sigma}$ and $\mathcal B_{WSE}=\E[\tilde y(1+\tau)\rhom(\cdot)^{-\sigma}]$.
+The inequality holds unconditionally when $\phi=1$.
+\end{proposition}
+\proofsketch{Differencing the two derivatives of Proposition~\ref{prop:1} gives
+$\mu_y(\partial\Vt{SE}/\partial M-\partial\Vt{WSE}/\partial M)=(\mathcal B_{SE}-\mathcal B_{WSE})-\chi\gamma(1-\phi)T^{-(1+\eta_{se})}(\mbar+S_L)^{\eta_{se}}$.
+Since $c_{wse}=w_1\bar h+(1+\tau)\rhom\tilde y\mbar>(1+\tau)\rhom\tilde y\mbar=c_{se}$ pointwise and
+$x\mapsto x^{-\sigma}$ is decreasing, $\mathcal B_{SE}-\mathcal B_{WSE}>0$: the wage buffer lowers the
+hybrid's marginal utility of entrepreneurial income, so the cap binds less valuably for her. But the
+disutility coefficient is now $\gamma\phi<\gamma$, so hybrid hours are \emph{cheaper}, raising
+$\partial\Vt{WSE}/\partial M$ relative to $\partial\Vt{SE}/\partial M$ --- the opposite force. The sign
+turns on which dominates. See Appendix~\ref{app:con}.}
+\noindent\textbf{This is a substantive change from the first version}, in which the multiple-jobholding
+penalty made hybrid entrepreneurial hours \emph{more} costly ($\gamma_{MH}+\gamma\phi>\gamma$) and so
+reinforced the inequality, rendering it unconditional. Under the additive specification the inequality
+becomes a quantitative statement resting on the size of the wage buffer. It can be shown that
+$\mathcal B_{SE}-\mathcal B_{WSE}$ is increasing in $w_1$ from zero (at $w_1\bar h=0$) to
+$\mathcal B_{SE}$ (as $w_1\to\infty$), so there is a unique wage threshold above which solo gains more.
+Because hybrid entrepreneurs are the most positively selected group in the data (Stylized Fact~2), the
+empirically relevant population lies above this threshold, and the original conclusion --- consistent
+with the larger reform response of solo than hybrid micro-entrepreneurship --- continues to hold; but
+it is now a prediction to be verified at the estimated parameters rather than an identity.
+
+\begin{proposition}[Under $\sigma<1$, the substitution effect dominates]\label{prop:3}
+For $\sigma<1$, the response of entrepreneurial hours to the micro premium and to ability is positive:
+$\partial \hse^{*}/\partial\tau>0$ and $\partial \hse^{*}/\partial\mu_y>0$, for both single and dual
+jobholders, with the same signs for the net-income share $\rhom$.
+\end{proposition}
+\proofsketch{$\tau$ and $\rhom$ enter the micro return only through the factor $(1+\tau)\rhom$. Applying
+the implicit-function theorem to the relevant FOC, the numerator of $\partial \hse^{*}/\partial\tau$ is
+governed by $(1-\sigma s_e(\tilde y))$, where $s_e(\tilde y)\in(0,1)$ is the realisation-specific
+entrepreneurial income share. For $\sigma<1$, $\sigma s_e<1$ pointwise, so the integrand is positive
+and the response is strictly positive; the denominator is positive by concavity. The disutility
+coefficient ($\gamma$ or $\gamma\phi$) enters the denominator only and does not affect the sign.}
+
+\begin{proposition}[Risk discourages pure but not necessarily hybrid entrepreneurship]\label{prop:4}
+Under the mean-preserving reparametrisation, $\partial\Delta^{SE,W}/\partial\sigma_y^2\le0$ for all
+$\sigma>0$, while $\partial\Delta^{WSE,W}/\partial\sigma_y^2$ is of ambiguous sign: a positive
+dispersion term competes with a negative mean-correction term, and the wage buffer determines the
+balance.
+\end{proposition}
+\proofsketch{The risk penalty multiplies the effective return of each regime identically, so a
+mean-preserving spread lowers the return for any $\sigma>0$, giving an unambiguously negative effect for
+the pure entrepreneur. For the hybrid, the wage buffer cushions bad draws, splitting the derivative
+into a positive dispersion term and a negative mean-correction term; the $WSE$ disutility coefficient
+is $\gamma\phi$. See Appendix~\ref{app:con}.}
+\noindent This is the formal content of the hedging motive: by maintaining a stable wage income, a
+risk-averse worker with strong absolute ability can bear entrepreneurial risk that would deter her in
+the pure-$SE$ state --- a channel largely absent from the prior literature, which treats
+self-employment as a single state.
+
+\begin{proposition}[Intensive-margin reform response]\label{prop:5}
+For an agent operating micro and bunching at the ceiling, $\partial \hse^{c}/\partial M=1/\mu_y>0$
+(a share $1/(\mu_y T)$ in normalised hours); for an unconstrained-micro or r\'eel agent,
+$\partial \hse^{*}/\partial M=0$.
+\end{proposition}
+\proofsketch{A bunching micro agent sets $\hse=\mbar=M/\mu_y$, so $\partial \hse^{c}/\partial M=1/\mu_y$.
+An unconstrained micro agent's optimum satisfies the FOC with slack cap, and a r\'eel agent's FOC does
+not involve $M$.}
+
+\begin{proposition}[Cross-wage substitution in dual wage employment]\label{prop:6}
+In the unconstrained $WW$ program, for $\sigma<1$ own-wage effects on hours are positive and cross-wage
+effects negative: $\partial \hwtwo/\partial w_2>0$, $\partial \hwone/\partial w_2<0$, and
+$\partial \hwtwo/\partial w_1<0$.
+\end{proposition}
+\proofsketch{Totally differentiating the two $WW$ first-order conditions and solving the $2\times2$
+system by Cramer's rule, the own-wage numerators carry the factor $(1-\sigma s)$, positive for
+$\sigma<1$; substituting the FOC into the cross-wage numerators eliminates that factor and leaves
+products of positive terms with an overall minus sign. The $WW$ program involves no entrepreneurial
+income and is unaffected by the regime structure; the only change from the first version is that the
+factor $(1+\gamma_{MH})$ in the Hessian becomes $1$, since $\gamma_{MH}$ no longer scales the secondary
+disutility. The Hessian determinant remains positive and the signs are unchanged. See
+Appendix~\ref{app:uncon}.}
+\noindent The cross-wage effect is a pure income effect: a higher wage on one job raises consumption,
+lowers marginal utility, and reduces hours on the other --- the negative cross-wage relationship that
+Choe, Oaxaca \& Renna (2018) document for dual jobholders. Were $\sigma>1$, the response of $\hwtwo$ to
+$w_2$ would be ambiguous as income and substitution effects compete.
+
+\begin{proposition}[Reallocation in hybrid entrepreneurship]\label{prop:7}
+For $\sigma<1$ the $WSE$ worker reallocates primary hours in response to entrepreneurial parameters:
+$\partial \hwone^{*}/\partial\tau<0$, $\partial \hwone^{*}/\partial\mu_y<0$, and
+$\partial \hwone^{*}/\partial\phi>0$, with the same signs for $\rhom$. These effects are mechanically
+absent in the constrained model.
+\end{proposition}
+\proofsketch{The two-equation implicit-function theorem applied to the unconstrained $WSE$ system yields
+the primary-hours response as a ratio combining a direct effect and a cross-effect through the Hessian.
+Since $\tau$ and $\rhom$ enter through $(1+\tau)\rhom$, for $\sigma<1$ the pointwise argument
+($\sigma s_e<1$) ensures the substitution effect dominates and both push primary hours down and
+entrepreneurial hours up. For $\phi$, only the entrepreneurial FOC is affected and the cross-effect
+transmits an increase in primary hours when the variety taste weakens. The disutility coefficient is
+$\gamma\phi$. See Appendix~\ref{app:uncon}.}
+\noindent Estimating both the constrained and the unconstrained model lets me assess whether the muted
+average intensive-margin response in the interrupted-time-series estimates reflects a genuine absence of
+hours adjustment or masks offsetting reallocation across heterogeneous workers.
+
+\begin{proposition}[Non-pecuniary preferences and the composition of dual employment]\label{prop:8}
+Under the additive specification, the multiple-jobholding cost is orthogonal to the composition of dual
+employment: $\partial\Delta^{WSE,WW}/\partial\gamma_{MH}=0$. The variety preference alone governs the
+composition, $\partial\Delta^{WSE,WW}/\partial\phi=-\chi\gamma T^{-(1+\eta_{se})}(\hse^{*}+S_g)^{1+\eta_{se}}/(1+\eta_{se})<0$,
+while $\gamma_{MH}$ governs only the dual-versus-single margin,
+$\partial\Delta^{WW,W}/\partial\gamma_{MH}=\partial\Delta^{WSE,W}/\partial\gamma_{MH}=-1$.
+\end{proposition}
+\proofsketch{Since $\gamma_{MH}$ is a constant common to $WW$ and $WSE$, it cancels in the within-dual
+difference $\Vt{WSE}-\Vt{WW}$, giving a zero derivative; it enters each dual-versus-single difference
+with coefficient $-1$. The $\phi$ derivative follows from $\phi$ entering only the $WSE$ disutility. See
+Appendix~\ref{app:con}.}
+\noindent\textbf{This is a clean simplification relative to the first version}, in which $\gamma_{MH}$
+entered both the dual-versus-single and the within-dual margins, so that its net effect on composition
+was ambiguous and depended on the relative hours of the two secondary activities. The additive
+specification separates the two channels: $\gamma_{MH}$ is identified by the overall dual share and
+$\phi$ by the composition of dual employment, with no cross-contamination.
+
+\begin{proposition}[Regime selection follows a cost-ratio cutoff]\label{prop:9}
+Conditional on operating and being micro-eligible, there is a unique cost threshold $c^{*}_i$ such that
+the worker selects micro iff $c_i<c^{*}_i$. The threshold is increasing in the abatement $a_s$, the
+premium $\tau$, and the hassle gap $S_H-S_L$.
+\end{proposition}
+\proofsketch{By the envelope theorem each branch value depends on $c_i$ only through its net-income
+share. From \eqref{eq:rho}, the micro effective share $(1+\tau)\rhom_i$ falls in $c_i$ at rate
+$(1+\tau)$, the r\'eel share at the slower rate $(1-\kappa^r_s)(1-t^{IR})$ since the r\'eel base deducts
+real costs; hence $\Vt{SE,m}-\Vt{SE,r}$ is strictly decreasing in $c_i$ and crosses zero once. A larger
+$\tau$ raises the micro share and a larger $S_H-S_L$ lowers the relative attractiveness of the r\'eel,
+both shifting the cutoff up. See Appendix~\ref{app:con}.}
+\noindent This cutoff generates a population of entrepreneurs who remain in the r\'eel even though their
+turnover would qualify them for micro: workers whose cost ratio exceeds $c^{*}_i$ prefer to deduct their
+actual costs. The voluntary-r\'eel population is largest in low-abatement sectors such as the liberal
+professions.
+
+% =====================================================================
+\section{Identification strategy}\label{sec:ident}
+
+\subsection{Core assumptions}
+Three assumptions make estimation feasible given the EEC. First, the preference vector
+$(\sigma,\gamma,\gamma_{MH},\phi,\eta_{w1},\eta_{w2},\eta_{se},\lambda_L)$ is constant over time and
+common across individuals; of these, $\sigma$ and $\eta_{w1}$ are calibrated externally and the rest
+estimated by GMM. This is a strong assumption --- tastes for flexibility or multiple jobholding are
+surely heterogeneous --- but it is what permits identification from aggregate moments while letting
+abilities vary across cells; the logit scale $\lambda_L$ absorbs part of the unmodelled heterogeneity.
+Second, preference parameters are invariant across the constrained and unconstrained programs. Third, I
+assume away compositional change other than that driven by the reform, fixing abilities and preferences
+as reform-invariant; the only object that changes post-reform is the ceiling $M$. These assumptions are
+limitations and are discussed as such in the concluding section.
+
+\subsection{Overall identification logic}
+Following Choe et al.\ (2018) I classify a worker as constrained if she reports being over- or
+under-employed, and unconstrained otherwise; solo entrepreneurs are treated as unconstrained regardless,
+since they face no minimum-hours floor. Constrained workers' primary hours are fixed at their observed
+value $\bar h_i=\text{hhc}_i$; they optimise only over secondary or entrepreneurial hours. Identification
+then proceeds in two layers. The \emph{calibration layer} fixes the parameters that the data cannot
+inform without strong functional-form assumptions ($\sigma$, $\eta_{w1}$, $\chi$, $\sigma_y^2$, the tax
+and cost parameters, $\bar u_U$). The \emph{estimation layer} recovers the preference vector $\theta$ by
+matching pre-reform cross-sectional moments, with the inner solver run at every candidate $\theta$ on a
+set of ability draws that are themselves selection-corrected and choice-consistent.
+
+\subsection{Calibrated parameters}\label{sec:calib}
+The coefficient of relative risk aversion is set to $\sigma=0.9$, within the Chetty (2006) range
+$[0.5,1.25]$; I report the objective profile over a grid because the share fit is sensitive to it. The
+primary-wage curvature $\eta_{w1}$ is calibrated externally rather than estimated, for two reasons.
+The first is mechanical. A natural reduced-form recovery would invert the unconstrained-$W$ first-order
+condition through a cross-sectional regression of $\log h_i$ on $\log w_i$, yielding
+$\eta_{w1}=(1-\sigma)/\hat\beta-\sigma$. But the constructed hourly wage $w_i=(12\times\text{salmee})/h_i$
+contains the hours observation in its denominator, so measurement error in hours appears on both sides
+of the regression and drags the elasticity toward negative values --- the classic division bias. A
+lagged-wage construction exploiting the EEC wave structure would purge this, since the two waves'
+measurement errors are plausibly independent. The second reason is institutional and not resolvable by
+a better estimator: the $35$-hour legal workweek and prevailing collective agreements compress the
+cross-sectional distribution of primary hours conditional on the wage, leaving too little residual
+variation to identify $\eta_{w1}$; a method-of-moments approach inherits the same lack of variation.
+
+I therefore calibrate $\eta_{w1}$ from Chetty (2012), whose meta-analytic Hicksian intensive-margin
+elasticity is the best-identified external benchmark for this disutility primitive. Chetty parametrises
+labour disutility as $\psi(\ell)=a\,\ell^{1+1/\varepsilon}/(1+1/\varepsilon)$, exactly the isoelastic
+form adopted here, with $1/\varepsilon$ playing the role of $\eta_{w1}$. Because his utility is
+quasi-linear in consumption, his Hicksian, Marshallian and Frisch elasticities coincide with
+$\varepsilon$; in my CRRA-over-consumption setting they do not, and the object that ports across the two
+models is the \emph{Hicksian} elasticity. In the unconstrained-$W$ program the FOC $w\,c^{-\sigma}=a\,h^{\eta_{w1}}$
+gives a Marshallian elasticity $\varepsilon^M=(1-\sigma)/(\eta_{w1}+\sigma)$ and, applying the Slutsky
+decomposition with $\partial h/\partial I|_w=-\sigma h/(c(\eta_{w1}+\sigma))$, a Hicksian elasticity
+\[
+\varepsilon^H_{\text{model}}=\varepsilon^M-w\,\tfrac{\partial h}{\partial I}\big|_w
+=\frac{1-\sigma}{\eta_{w1}+\sigma}+\frac{\sigma}{\eta_{w1}+\sigma}=\frac{1}{\eta_{w1}+\sigma}.
+\]
+Matching $\varepsilon^H_{\text{model}}=\varepsilon^H_{\text{Chetty}}=0.33$ yields
+$\eta_{w1}=1/\varepsilon^H_{\text{Chetty}}-\sigma\approx2.13$ at $\sigma=0.9$, propagated through the
+$\sigma$ grid as $\eta_{w1}(\sigma)=1/0.33-\sigma$; Chetty's bounds $\varepsilon^H\in(0.28,0.54)$ map to
+$\eta_{w1}\in(1.85-\sigma,\,3.57-\sigma)$. The implied model Marshallian elasticity is smaller than
+Chetty's reduced-form $0.33$, which is not an inconsistency but the consequence of CRRA income effects
+that his quasi-linearity shuts down: the calibration matches the structural curvature, the correct
+invariant to port, not the reduced-form wage elasticity.
+
+The secondary-wage curvature $\eta_{w2}$ is instead estimated, because the $35$-hour rigidity that binds
+primary hours does not bind secondary jobs --- typically part-time, hourly or short-contract
+arrangements with substantial dispersion in hours conditional on the wage --- so the constrained-$WW$
+program retains identifying variation. This asymmetric treatment does not impose $\eta_{w2}=\eta_{w1}$;
+it lets the curvatures differ, as Choe, Oaxaca \& Renna (2018) argue they should, while recognising that
+the data inform one and not the other.
+
+The disutility scale $\chi$ is calibrated by \emph{hours-matching}: I set $\chi$ so that the median
+wage-only worker's \emph{optimal} hours, implied by (FOC-W), equal her observed median hours, given the
+calibrated $\sigma$ and $\eta_{w1}$. Concretely the median worker's FOC, $w_1^{1-\sigma}\bar h^{-\sigma}=\chi T^{-(1+\eta_{w1})}\bar h^{\eta_{w1}}$,
+solves for $\chi$. This is the standard intensive-margin calibration of the value of leisure; it
+supersedes an earlier choice that pinned $\chi$ by an indifference condition ($V^W=0$) borrowed from a
+specification that contained an explicit outside option, which over-stated the scale by the factor
+$(1+\eta_{w1})/(1-\sigma)$ and drove the median worker's optimal hours well below the observed level.
+
+The within-person revenue variance $\sigma_y^2$ cannot be estimated directly --- revenue is reported in
+only two waves and in wide brackets --- so I scale the within-person \emph{wage} variance, which is
+well measured, by a literature ratio: $\hat\sigma_y^2=\kappa^2\hat\sigma^2_{W,\text{obs}}$ with
+$\kappa\approx2.5$, following Bhandari (2018) and Dillon \& Stanton (2017). The value of non-employment
+$\bar u_U$ is calibrated so that the model's non-employment share matches an external target of about
+nine percent; by the IIA argument of Section~\ref{sec:logit} this does not affect the within-employment
+fit and is identified only through the reform counterfactual.
+
+\subsection{Estimating earning opportunities and correcting for selection}\label{sec:earnings}
+Because wage and entrepreneurial earnings are observed jointly only for the small population of hybrid
+entrepreneurs, I recover the distributions of primary and secondary wage ability and of entrepreneurial
+ability separately, by cell, and impute the missing dimension. Primary wage parameters
+$(\mu^k_W,\sigma_W^2)$ are estimated by left-truncated maximum likelihood on wage-only workers with
+$w_i\ge w_{\min}$, the truncation reflecting that sub-SMIC reports are largely minijobs and
+contrats aid\'es. Secondary wage parameters are estimated analogously on dual wage holders, without
+truncation, and a within-cell correlation $\rho_{12}=\text{Corr}(\log a^{W1},\log a^{W2}\mid k)$ of
+latent primary and secondary wage abilities is recovered as the sample correlation of Mincer residuals
+on dual wage holders reporting both wages.
+
+For entrepreneurial ability the decomposition implied by the model is
+$\log y_{i,t}=\log\aSE_i+\log h_{i,t}+\varepsilon_{i,t}$, with $\log\aSE_i\sim\mathcal N(\mu^k_{SE},\sigma_{SE}^2)$
+the cell-conditional permanent component and $\varepsilon_{i,t}\sim\mathcal N(0,\sigma_y^2)$ the
+within-person noise. Since solo entrepreneurial revenue is reported in brackets, I take bracket
+midpoints and recover $\mu^k_{SE}$ and $\sigma^2_{\text{total}}$ by a left-truncated MLE on solo
+entrepreneurs; the truncation here corrects for the mass of zero and near-zero reports (the disguised
+unemployment specific to micro-entrepreneurs). I run this on solo $SE$ workers only: pooling with hybrid
+entrepreneurs was rejected after diagnostic inspection, because their reported secondary earnings
+correspond to take-home compensation rather than turnover and exhibit a systematic state-specific
+log-shift that inflates $\sigma^2_{\text{total}}$ and contaminates the permanent/transitory split. The
+within-person variance $\sigma_y^2$ cannot be estimated directly --- revenue appears in only two waves
+and in wide brackets --- so I benchmark it against the well-measured within-person \emph{wage} variance,
+$\hat\sigma^2_{W,y,\text{obs}}=\tfrac{1}{2N}\sum_i(\log w_{i,1}-\log w_{i,6})^2$, and scale it by the
+entrepreneurial-to-wage volatility ratio $\kappa$: $\hat\sigma_y^2=\kappa^2\hat\sigma^2_{W,y,\text{obs}}$.
+Bhandari (2018) reports a P10--P90 range about $2.5$ times larger for the self-employed, mapping under
+approximate normality to $\kappa\approx2.5$; Dillon \& Stanton (2017) report a consistent permanent-ability
+variance ratio. Once $\sigma_y^2$ is fixed I recover $\sigma_{SE}^2=\sigma^2_{\text{total}}-\sigma_y^2$,
+completing the decomposition. The ability correlation $\varrho$ is recovered from hybrid entrepreneurs
+who report both earnings, but I treat it as calibrated and report a sensitivity grid, both because that
+estimate suffers from the same selection problem and because the literature, identifying $\varrho$ from
+movers rather than hybrids, finds a substantially higher correlation.
+
+The cell mean $\mu^k_{SE}$ so obtained is biased: it is estimated on \emph{observed} entrepreneurs, who
+are positively selected on entrepreneurial ability, so it over-states the ability of the marginal
+worker. Absent a valid exclusion restriction --- the short EEC panel offers none that survives scrutiny ---
+I correct this bias in reduced form by a uniform downward shift $\delta_{sel}\le0$ of log entrepreneurial
+ability, $\log\aSE_i\mapsto\log\aSE_i+\delta_{sel}$, estimated jointly with $\theta$ and targeted by the
+mean of log entrepreneurial earnings among observed solo entrepreneurs. The shift scales the effective
+returns \eqref{eq:returns} by $e^{(1-\sigma)\delta_{sel}}$ and the earnings target by $e^{\delta_{sel}}$.
+This is a level correction, not a cell-specific one; it does not require an instrument and so trades the
+generality of a structural selection model for tractability.
+
+\subsection{Correlation-adjusted, choice-consistent ability draws}\label{sec:imputation}
+To respect the dependence between abilities, missing dimensions are drawn from the conditional law. For a
+wage worker, the observed wage pins $\log\aW_i$, and the missing entrepreneurial ability is drawn from
+\[
+\log\aSE\mid\log\aW\ \sim\ \mathcal N\!\Big(\mu^k_{SE}+\delta_{sel}+\varrho\tfrac{\sigma_{SE}}{\sigma_W}\big(\log\aW-\mu^k_W\big),\ \sigma_{SE}^2(1-\varrho^2)\Big),
+\]
+and symmetrically for the wage dimension of entrepreneurs and the secondary wage of non-dual workers.
+This unconditional draw, however, ignores the most informative fact about the worker: \emph{her observed
+occupational choice}. A wage worker chose $W$ over $SE$, which reveals her entrepreneurial ability to be
+low; using only $\log\aW$ to impute $\aSE$ assigns her, on average, an ability comparable to that of
+actual entrepreneurs and so inverts the model's sorting. I therefore re-weight the $R$ draws of each
+worker by the likelihood of her observed choice, tempered by $\lambda\in[0,1]$:
+\[
+\omega_{ir}\ \propto\ \Big[P\big(\text{observed state}\mid\aW_i,\aSE_{ir},\theta\big)\Big]^{\lambda},\qquad \textstyle\sum_r\omega_{ir}=1 .
+\]
+This is the model-consistent posterior of $\aSE$ given $(\aW,\text{observed choice})$, evaluated at the
+current $\theta$ inside each iteration. The weighting is \emph{soft}, not an accept--reject rule: a wage
+worker who chose $W$ by taste-shock noise despite a high entrepreneurial draw retains weight on that
+draw, so the imputation does not mechanically reclassify every worker to her observed type --- and
+indeed, after estimation, a substantial fraction of observed entrepreneurs are assigned a probability of
+self-employment well below one, as the logit structure requires. The tempering $\lambda$ controls the
+strength of the correction, with $\lambda=0$ recovering the unconditional draw and $\lambda=1$ the full
+posterior.
+
+\subsection{GMM estimation and the moment--parameter map}\label{sec:gmm}
+I estimate $\theta$ by two-step GMM (Hansen, 1982). The inner loop simulates the choices of the sampled
+workers at a candidate $\theta$, using the selection-corrected, choice-consistent draws, and forms the
+model moments; the outer loop minimises the distance to the data moments, first under a diagonal weight
+equal to the inverse bootstrap variance of each data moment, then under the optimal weight. The diagonal
+weight down-weights the noisier moments, which matters below.
+
+Two of the eleven moments are the cross-sectional variances of log hours --- of secondary hours among
+constrained dual wage holders, and of entrepreneurial hours among solo entrepreneurs. A frictionless
+static model makes optimal hours a near-deterministic function of ability, so its within-state hours
+variance is an order of magnitude below the data's. I attribute the gap to classical measurement error
+in self-reported hours and add an estimated measurement-error variance $\sigma^2_{me,1},\sigma^2_{me,2}$
+to the model counterparts of these two moments. This is a measurement assumption, not a behavioural one;
+it leaves the level moments (mean log hours) to discipline the fixed costs and lets the variance moments
+inform the curvatures $\eta$ net of reporting noise.
+
+Table~\ref{tab:moments} states the moment targeted by each parameter. The intuition is as follows. The
+three share moments pin the preference \emph{levels}: the solo-$SE$ share identifies the relative
+disutility $\gamma$ (the entrepreneurship threshold), the aggregate dual share identifies the additive
+penalty $\gamma_{MH}$, and the $WSE$-within-dual share identifies the variety preference $\phi$ --- the
+last two now cleanly separated, by Proposition~\ref{prop:8}. The hours-variance moments identify the
+curvatures $\eta_{w2},\eta_{se}$ net of measurement error; the mean-log-hours moments identify the fixed
+costs $S_L,S_H$; the three sector micro-shares identify the pecuniary premium $\tau$, since $\tau$ enters
+as $(1+\tau)\rhom_s$ and so raises micro take-up more in high-abatement sectors, distinguishing it from
+the hassle gap $S_H-S_L$ which shifts all sectors roughly equally; the mean-log-earnings moment identifies
+the selection correction $\delta_{sel}$; and the logit scale $\lambda_L$ is identified by how
+concentrated the realised shares are relative to the utility gaps the structural parameters imply. Using
+three sector moments for the single scalar $\tau$ furnishes two over-identifying restrictions, tested by a
+Hansen $J$-statistic; inference uses block-bootstrap standard errors over primary sampling units.
+
+\begin{table}[h]\centering\footnotesize
+\begin{tabular}{ll}\toprule
+Parameter & Targeted moment (pre-reform)\\\midrule
+$\gamma$ & aggregate solo-$SE$ share\\
+$\gamma_{MH}$ & aggregate dual-jobholding share, $WW+WSE$\\
+$\phi$ & $WSE$ share of dual jobholders, $WSE/(WW+WSE)$\\
+$\eta_{w2}$, $\sigma^2_{me,2}$ & variance of $\log$ secondary hours, constrained $WW$\\
+$\eta_{se}$, $\sigma^2_{me,1}$ & variance of $\log$ hours, solo $SE$\\
+$S_L$ & mean $\log$ hours, solo micro-entrepreneurs\\
+$S_H$ & mean $\log$ hours, solo r\'eel entrepreneurs\\
+$\tau$ & sector micro-shares (retail-BIC, services-BIC, BNC)\\
+$\delta_{sel}$ & mean $\log$ entrepreneurial earnings, solo $SE$\\
+$\lambda_L$ & concentration of the share moments relative to utility gaps\\
+\bottomrule
+\end{tabular}
+\caption{Moments targeted for each estimated parameter.}\label{tab:moments}
+\end{table}
+
+\paragraph{Estimation and inference.} The estimator is implemented in two stages. In the first stage I
+minimise the criterion under a diagonal weight whose entries are the inverse bootstrap variances of the
+data moments; this down-weights the noisier moments --- notably the two hours-variance moments, whose
+sampling variability is large --- and delivers a consistent first-step estimate $\hat\theta_1$. From a
+bootstrap over primary sampling units I then form the optimal weight $\widehat W=\widehat\Omega^{-1}$,
+the inverse of the moment covariance, and minimise the second-stage criterion
+$g(\theta)'\widehat W g(\theta)$ to obtain $\hat\theta$. Because the criterion surface is non-convex in
+the structural parameters --- the regime envelopes and the choice-consistent weights introduce
+kinks --- I minimise from a Sobol-sequence set of starting values and from the previous stage's optimum,
+retaining the best, and I verify that the leading starts agree. Each criterion evaluation requires
+solving the inner problem for every worker--draw pair at the candidate $\theta$, recomputing the
+choice-consistent weights, and forming the eleven model moments; the solver is vectorised over
+worker--draw rows and parallelised across cores, and the Gauss--Hermite quadrature and the
+$\theta$-independent quantities are pre-computed once. Standard errors combine the GMM sandwich formula
+with a block bootstrap over primary sampling units that resamples the data moments and the moment
+Jacobian; the two over-identifying restrictions are tested by the Hansen $J$-statistic, which is
+distributed $\chi^2_2$ under correct specification.
+
+% =====================================================================
+\section{Discussion: what the design assumes, and where it is fragile}\label{sec:discussion}
+
+The revised specification reproduces the cross-sectional occupational structure that the first version
+could not: a wage-only majority of roughly nine in ten workers, a small dual-jobholding share close to
+its data value, and a solo-entrepreneurship share of the right order, with the sorting no longer
+inverted. It is worth being explicit about what each component assumes, since the credibility of the
+structural interpretation rests on these assumptions rather than on the fit alone.
+
+The additive treatment of the multiple-jobholding cost $\gamma_{MH}$ is the cleanest of the changes: it
+is the natural representation of a flow participation cost, it disentangles the dual-versus-single margin
+from the composition margin (Proposition~\ref{prop:8}), and it is well identified by the aggregate dual
+share. Its only cost is that Proposition~\ref{prop:2} becomes conditional rather than unconditional; but
+the condition holds for the positively-selected hybrid population the reform concerns, so the
+qualitative prediction --- a larger reform response for solo than for hybrid micro-entrepreneurship ---
+survives, now as a quantitative result to be verified at the estimates.
+
+The remaining devices are reduced-form stand-ins for objects a fuller model would derive from primitives,
+and each should be read as such. The logit scale $\lambda_L$ stands in for unobserved preference
+heterogeneity; estimating it above one means part of the cross-sectional dispersion of choices is
+attributed to taste variation the systematic model does not capture, which improves the share fit at
+some cost to the structural interpretation of any single choice probability. The measurement-error
+variances added to the two hours-variance moments encode the assumption that the gap between the model's
+near-deterministic hours and the data's dispersion is classical reporting error; this is defensible for
+self-reported survey hours but is an assumption, and the implied error is sizeable (though these moments
+are down-weighted in the GMM and so matter little for the headline fit). The selection correction
+$\delta_{sel}$ is a uniform level shift, the tractable counterpart of a structural Roy/Heckman selection
+equation that the short panel cannot support for want of an exclusion restriction; it corrects the
+average inflation of entrepreneurial ability but not its cell-specific pattern. Finally, the value of
+non-employment $\bar u_U$ is homogeneous and, by the independence-of-irrelevant-alternatives property,
+is not disciplined by the static employed moments at all --- it is identified only through the reform
+counterfactual, and its homogeneity abstracts from heterogeneity in reservation values that varies, in
+particular, with the wage.
+
+Two fragilities deserve emphasis. First, the coefficient of relative risk aversion $\sigma$ is calibrated
+rather than estimated, and the share fit is sensitive to it: too low a value lets income dominate every
+margin and floods dual employment, while a value above one makes the logit indiscriminate; I therefore
+report the objective profile over the admissible range and select $\sigma=0.9$ rather than claiming a
+knife-edge. Second, the choice-consistent imputation couples the predicted shares to the observed
+choices, so the share moments are partly self-fitting and the preference levels lean for their
+identification on the conditional hours and sector moments; the imputation is deliberately soft, so it
+does not mechanically reclassify workers to their observed type, but the coupling is real and is the
+price of correcting the selection inversion within a model that lacks an instrument for it. I return to
+these points, and to the residual mis-fit of the within-dual composition and the sector micro-shares,
+when I assess the plausibility of the structural estimates.
+
+% =====================================================================
+\appendix
+\section{Full derivations of the constrained model}\label{app:con}
+
+In the constrained model primary wage hours are fixed at $\bar h_i$. I work throughout in annual hours
+with $a\equiv\chi T^{-(1+\eta)}$ to lighten notation, so $\psi'(h)=a h^{\eta}$.
+
+\paragraph{Dual wage ($WW$): FOC and concavity.} The objective is
+$\Phi(h)=u(w_1\bar h+w_2 h)-a(1+0)\,h^{1+\eta_{w2}}/(1+\eta_{w2})-\psi^W(\bar h)-\gamma_{MH}$;
+note the secondary disutility carries coefficient one, the multiple-jobholding cost being additive.
+Writing $c=w_1\bar h+w_2 h$, the interior FOC is $w_2 c^{-\sigma}=a\,h^{\eta_{w2}}$ and the second
+derivative $\Phi''(h)=-\sigma w_2^2 c^{-\sigma-1}-a\eta_{w2}h^{\eta_{w2}-1}<0$, so the optimum is unique.
+
+\paragraph{Pure entrepreneurship ($SE$): FOC and concavity.} On the micro interval the objective is
+$\Phi(h)=\R^m h^{1-\sigma}/(1-\sigma)-a\gamma(h+S_L)^{1+\eta_{se}}/(1+\eta_{se})$, with interior FOC
+$\R^m h^{-\sigma}=a\gamma(h+S_L)^{\eta_{se}}$. The residual $G(h)=\R^m h^{-\sigma}-a\gamma(h+S_L)^{\eta_{se}}$
+is strictly decreasing, so the root is unique. The r\'eel interval replaces $\R^m\to\R^r$ and $S_L\to S_H$.
+
+\paragraph{Hybrid ($WSE$): FOC and concavity.} On the micro interval,
+$\Psi(h)=\E_{\tilde y}[u(w_1\bar h+(1+\tau)\rhom\tilde y h)]-a\gamma\phi(h+S_L)^{1+\eta_{se}}/(1+\eta_{se})-\psi^W(\bar h)-\gamma_{MH}$,
+with interior FOC
+$\E[\tilde y(1+\tau)\rhom(w_1\bar h+(1+\tau)\rhom\tilde y h)^{-\sigma}]=a\gamma\phi(h+S_L)^{\eta_{se}}$ and
+$\Psi''(h)=-\sigma(1+\tau)^2\E[\tilde y^2(\cdot)^{-\sigma-1}]-a\gamma\phi\,\eta_{se}(h+S_L)^{\eta_{se}-1}<0$.
+The additive $\gamma_{MH}$ and the constant $\psi^W(\bar h)$ drop from both the FOC and $\Psi''$.
+
+\paragraph{Proposition~\ref{prop:1}.} The critical hours threshold is $\mbar=M/\mu_y$, so
+$\partial\mbar/\partial M=1/\mu_y$. For a bunching agent the effective optimum is $h^c=\mbar$;
+substituting and applying the chain rule, $\partial\Vt{SE}/\partial M=\Phi'(\mbar)/\mu_y$ with
+$\Phi'(\mbar)=\R^m\mbar^{-\sigma}-a\gamma(\mbar+S_L)^{\eta_{se}}>0$ since the objective is still rising at
+the cap; likewise $\partial\Vt{WSE}/\partial M=\Psi'(\mbar)/\mu_y$, with coefficient $\gamma\phi$. As
+$\Vt{W},\Vt{WW},\Vt{U}$ are independent of $M$, the frontier results follow.
+
+\paragraph{Proposition~\ref{prop:2}.} Differencing,
+$\mu_y(\partial\Vt{SE}/\partial M-\partial\Vt{WSE}/\partial M)=(\mathcal B_{SE}-\mathcal B_{WSE})-a\gamma(1-\phi)(\mbar+S_L)^{\eta_{se}}$.
+For each $\tilde y$, $w_1\bar h+(1+\tau)\rhom\tilde y\mbar>(1+\tau)\rhom\tilde y\mbar$, so by monotonicity of
+$x^{-\sigma}$ and multiplication by $\tilde y(1+\tau)\rhom>0$, $\mathcal B_{WSE}<\mathcal B_{SE}$. The
+disutility gap is $a\gamma(1-\phi)(\mbar+S_L)^{\eta_{se}}>0$. Hence the sign turns on the comparison
+stated; at $\phi=1$ the disutility gap vanishes and the inequality is unconditional. Monotonicity in
+$w_1$: $\mathcal B_{SE}$ is independent of $w_1$ while $\mathcal B_{WSE}$ is strictly decreasing in $w_1$
+(its integrand falls pointwise), so $\mathcal B_{SE}-\mathcal B_{WSE}$ rises from $0$ to $\mathcal B_{SE}$,
+crossing the positive constant once.
+
+\paragraph{Proposition~\ref{prop:4}.} By the envelope theorem,
+$\partial\Vt{SE}/\partial\sigma_y^2=\tfrac{(h^*)^{1-\sigma}}{1-\sigma}\partial\R/\partial\sigma_y^2=-\tfrac12\sigma\R(h^*)^{1-\sigma}$,
+and substituting the FOC, $\partial\Delta^{SE,W}/\partial\sigma_y^2=-\tfrac12\sigma a\gamma(h^*+S_g)^{\eta_{se}}h^*\le0$.
+For the hybrid, the chain-rule correction $\partial\tilde y/\partial\sigma_y^2=\tilde y(\varepsilon/2\sqrt{\sigma_y^2}-1/2)$
+splits the derivative into a positive dispersion term and a negative mean-correction term, with the wage
+buffer determining the balance; the $WSE$ disutility coefficient is $\gamma\phi$.
+
+\paragraph{Propositions~\ref{prop:8}--\ref{prop:9}.} For Proposition~\ref{prop:8}, $\gamma_{MH}$ is a
+constant common to $\Vt{WW}$ and $\Vt{WSE}$, so $\partial(\Vt{WSE}-\Vt{WW})/\partial\gamma_{MH}=0$ and
+$\partial(\Vt{WW}-\Vt{W})/\partial\gamma_{MH}=-1$; $\phi$ enters only $\Vt{WSE}$, giving the stated
+negative derivative. For Proposition~\ref{prop:9}, by the envelope theorem each branch value depends on
+$c_i$ only through its net-income share, with $(1+\tau)\rhom_i$ falling in $c_i$ at rate $(1+\tau)$ and
+$\rhor_i$ at the slower rate $(1-\kappa^r_s)(1-t^{IR})$; hence $\Vt{SE,m}-\Vt{SE,r}$ is strictly decreasing
+in $c_i$ and crosses zero once, defining $c^*_i$, which rises in $a_s$, $\tau$, and $S_H-S_L$.
+
+\section{Full derivations of the unconstrained model}\label{app:uncon}
+
+In the unconstrained model primary wage hours are chosen. The $SE$ program is unchanged
+(no wage job). I record the $W$, $WW$ and $WSE$ derivations that differ.
+
+\paragraph{Wage ($W$).} The worker solves
+$\max_{h}u(w_1 h)-a h^{1+\eta_{w1}}/(1+\eta_{w1})$ with interior FOC $w_1^{1-\sigma}h^{-\sigma}=a h^{\eta_{w1}}$,
+solving to $h^{*,W}=(w_1^{1-\sigma}/a)^{1/(\eta_{w1}+\sigma)}$; the second derivative is negative, so the
+optimum is unique. Setting $h^{*,W}=\bar h$ (observed median) and solving for $a$ is the hours-matching
+calibration of Section~\ref{sec:calib}.
+
+\paragraph{Dual wage ($WW$): Hessian.} With $c=w_1 h_1+w_2 h_2$ the two FOCs are
+$w_1 c^{-\sigma}=a h_1^{\eta_{w1}}$ and $w_2 c^{-\sigma}=a h_2^{\eta_{w2}}$ --- note the absence of the
+$(1+\gamma_{MH})$ factor that appeared in the first version. The Hessian is
+$H=\begin{psmallmatrix}-(a_1+b_1)&-f\\ -f&-(d+e)\end{psmallmatrix}$ with
+$a_1=\sigma w_1^2 c^{-\sigma-1}$, $b_1=a\eta_{w1}h_1^{\eta_{w1}-1}$, $d=\sigma w_2^2 c^{-\sigma-1}$,
+$e=a\eta_{w2}h_2^{\eta_{w2}-1}$, $f=\sigma w_1 w_2 c^{-\sigma-1}$. Since $f^2=a_1 d$,
+$|H|=(a_1+b_1)(d+e)-f^2=a_1 e+b_1 d+b_1 e>0$, so $H$ is negative definite and the optimum unique.
+
+\paragraph{Cross-wage effects (Proposition~\ref{prop:6}).} Totally differentiating and applying Cramer's
+rule, $\partial h_2/\partial w_2=c^{-\sigma}[a_1+b_1(1-\sigma s_2)]/|H|$ with $s_2=w_2 h_2/c$; for
+$\sigma<1$ the factor $(1-\sigma s_2)>0$ so the own-wage effect is positive. Substituting the FOC into the
+cross-wage numerator removes the $(1-\sigma s)$ factor, leaving
+$\partial h_1/\partial w_2=-\sigma w_1 c^{-\sigma-1}(1+\eta_{w2})h_2^{\eta_{w2}}/|H|<0$ for all $\sigma$;
+$\partial h_2/\partial w_1<0$ by symmetry.
+
+\paragraph{Hybrid ($WSE$): Hessian and reallocation (Proposition~\ref{prop:7}).} With
+$c=w_1 h_1+(1+\tau)\rhom\tilde y\hse$ the two FOCs are $w_1\E[c^{-\sigma}]=a h_1^{\eta_{w1}}$ and
+$\E[\tilde y(1+\tau)\rhom c^{-\sigma}]=a\gamma\phi(\hse+S_L)^{\eta_{se}}$. The Hessian is negative definite
+(by Cauchy--Schwarz, the off-diagonal satisfies $f^2\le a_1 d$, so $|H|\ge a_1 e+b_1 d+b_1 e>0$). Applying
+the two-equation implicit-function theorem, the direct effects of $\tau$ on the two FOCs are
+$G^1_\tau=-\sigma w_1\E[\tilde y\hse c^{-\sigma-1}]<0$ and
+$G^2_\tau=\E[\tilde y c^{-\sigma}(1-\sigma s_e)]$, the latter positive for $\sigma<1$; the IFT then gives
+$\partial h_1^{*}/\partial\tau<0$ and $\partial \hse^{*}/\partial\tau>0$. The response to $\mu_y$ has the
+same structure (using $\partial\tilde y/\partial\mu_y=\tilde y/\mu_y$). For $\phi$, only the second FOC is
+affected, $G^2_\phi=-a\gamma(\hse+S_L)^{\eta_{se}}<0$, giving $\partial h_1^{*}/\partial\phi>0$ and
+$\partial \hse^{*}/\partial\phi<0$.
+
+\section{Existence, uniqueness, and the substitution-dominance argument}\label{app:exist}
+
+\paragraph{Existence and uniqueness of the inner optima.} For each single-margin program the objective
+is the difference of a strictly concave consumption-utility term and a strictly convex disutility term,
+so it is strictly concave and the first-order condition has a unique interior root whenever one exists;
+boundary cases are handled by projecting onto $[\underline h,T]$ (and onto $[0,\mbar]$ in the micro
+branch). For the two-margin programs ($WW$ and $WSE$ unconstrained) the Hessians displayed in
+Appendix~\ref{app:uncon} are negative definite --- in the $WW$ case exactly, via $f^2=a_1 d$, and in the
+$WSE$ case via the Cauchy--Schwarz inequality $f^2\le a_1 d$ --- so the stationary point is the unique
+global maximum on the feasible simplex. The micro/r\'eel choice is then an upper envelope of two such
+concave programs, which is itself well defined and, generically, attained by one branch.
+
+\paragraph{Proposition~\ref{prop:3} in full (substitution dominance).} Consider the constrained
+micro-$SE$ FOC $G(\hse,\tau)\equiv\R^m(\tau)\,\hse^{-\sigma}-a\gamma(\hse+S_L)^{\eta_{se}}=0$ with
+$\R^m(\tau)=[(1+\tau)\rhom]^{1-\sigma}\mu_y^{1-\sigma}e^{-\frac12\sigma(1-\sigma)\sigma_y^2}$. By the
+implicit-function theorem $\partial \hse^{*}/\partial\tau=-G_\tau/G_h$. The denominator
+$G_h=-\sigma\R^m\hse^{-\sigma-1}-a\gamma\eta_{se}(\hse+S_L)^{\eta_{se}-1}<0$ by concavity. The numerator is
+$G_\tau=(1-\sigma)(1+\tau)^{-1}\R^m\hse^{-\sigma}>0$ for $\sigma<1$, so $\partial \hse^{*}/\partial\tau>0$;
+the same sign obtains for $\rhom$ since it enters $\R^m$ identically, and for $\mu_y$ via
+$\partial\R^m/\partial\mu_y=(1-\sigma)\R^m/\mu_y>0$. For the hybrid program the consumption is no longer
+multiplicative in $\tilde y$, and the relevant object is the realisation-specific entrepreneurial income
+share $s_e(\tilde y)=(1+\tau)\rhom\tilde y\hse/c\in(0,1)$; differentiating the $WSE$ FOC residual gives a
+numerator proportional to $\E[\tilde y c^{-\sigma}(1-\sigma s_e(\tilde y))]$, which is positive pointwise
+for $\sigma<1$ since $\sigma s_e<1$, so $\partial \hse^{*}/\partial\tau>0$ for hybrids as well. For
+$\sigma\ge1$ the factor $(1-\sigma s_e)$ can change sign at high draws and the response becomes
+ambiguous --- the income effect can dominate the substitution effect on the entrepreneurial margin ---
+which is why the proposition is stated under $\sigma<1$.
+
+\paragraph{Own-wage effects in $WW$ (complement to Proposition~\ref{prop:6}).} Solving the totally
+differentiated $WW$ system by Cramer's rule, the own-wage response of the secondary job is
+$\partial \hwtwo/\partial w_2=c^{-\sigma}[a_1+b_1(1-\sigma s_2)]/|H|$ with $s_2=w_2\hwtwo/c$ the
+secondary income share; for $\sigma<1$ the bracket is positive, so $\partial \hwtwo/\partial w_2>0$, and
+$\partial \hwone/\partial w_1>0$ by symmetry with $s_1=w_1\hwone/c$. The own-wage effects are thus
+unambiguously positive while the cross-wage effects (derived in Appendix~\ref{app:uncon}) are
+unambiguously negative, so the two wage jobs are intensive-margin substitutes --- the negative
+cross-wage relationship of Choe, Oaxaca \& Renna (2018), here as a pure income effect since a higher
+wage on one job raises total consumption without raising the marginal product of the other.
+
+\end{document}

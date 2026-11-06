@@ -1,0 +1,446 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,mathtools,booktabs,array,xcolor,enumitem}
+\usepackage{listings}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!55!black,citecolor=blue!50!black}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\eps}{\varepsilon}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.18}
+\definecolor{codebg}{gray}{0.96}
+\lstset{basicstyle=\footnotesize\ttfamily,breaklines=true,columns=fullflexible,
+  commentstyle=\color{blue!45!black}\itshape,keywordstyle=\color{black},language=R,
+  frame=single,framesep=4pt,xleftmargin=6pt,backgroundcolor=\color{codebg},
+  showstringspaces=false,aboveskip=6pt,belowskip=4pt}
+
+\title{\textbf{Simulation findings, fixes, and the cost-ratio plan}\\[2pt]
+\large What the simulations revealed about the micro versus r\'eel regime choice,
+what we changed and at what cost, and how to recover realistic cost ratios}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Executive summary}
+
+The simulations exposed one central problem and traced it to its root. The model
+produces a \textbf{regime-by-scale inversion}. In the data the micro regime is
+concentrated among low-turnover entrepreneurs and fades as turnover rises, which is
+the expected small-business pattern. In the model the micro share \emph{rises} with
+turnover and ability. The new turnover moment we added (the micro share in the low
+turnover bin) misses badly as a result, with the model at $0.040$ against a data
+value of $0.327$.
+
+The cause is a four-link chain, and every link is supported by a re-solve of the
+model with common random numbers held fixed.
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{Micro is rate-dominated.} The micro net-income rate is below the r\'eel
+rate for every worker in every sector. Micro has no income-side reason to exist.
+\item \textbf{So micro survives only through the setup-cost gap} $S_L<S_H$. Setting
+$S_L=S_H$ collapses the micro share to zero.
+\item \textbf{The hours-form setup cost inverts the scale relationship.} Because the
+cost enters the convex disutility as $(h+S)^{1+\eta}$, the micro advantage grows with
+hours, so the model makes micro \emph{more} attractive the harder a person works.
+\item \textbf{$\sigma\approx0.9$ locks it in.} With curvature $1-\sigma=0.1$ the r\'eel
+rate advantage is muted to about three percent in utility, far too weak to overcome
+the setup-cost gap.
+\end{enumerate}
+
+The turnover ceiling, which should force high earners into the r\'eel regime, is present
+and binding but economically inert. It caps micro hours, not the micro choice, and the
+choice is not income-driven. The two key policy parameters $S_L$ and $S_H$ are weakly
+identified, and their estimated level is inflated precisely because they are doing the
+job the rate should be doing.
+
+The recommended remedy is upstream. Give micro a legitimate low-cost niche by
+introducing realistic within-sector dispersion in the cost ratio, anchored to the
+\'Esane sector mean and disciplined to a feasible spread. This relieves the pressure
+that inflates the setup cost, which can then deflate to its true hours level and become
+identified through the separability result established below.
+
+\section{The central symptom: the regime-by-scale inversion}
+
+We bin self-employed individuals by the structural ability scale $\mu_Y$ (which sets
+turnover per hour) and by realised turnover, and we compute the micro share in each
+bin, weighting by the external sampling weight times the model probability of being
+self-employed.
+
+\begin{table}[h]\centering
+\begin{tabular}{lcccc}
+\toprule
+& Q1 (low) & Q2 & Q3 & Q4 (high)\\
+\midrule
+Micro share by $\mu_Y$ quartile      & 0.043 & 0.058 & 0.079 & 0.103\\
+Micro share by turnover quartile     & 0.038 & 0.056 & 0.077 & 0.108\\
+\bottomrule
+\end{tabular}
+\caption{Model micro share rises monotonically with scale. The data pattern is the
+reverse, micro concentrated at low turnover.}
+\end{table}
+
+The consequence for the moment fit is direct. With the turnover moment added (Section
+5.1), the model puts the micro share in the low-turnover bin at $0.040$ against a data
+value of $0.327$, a miss of $6.16$ standard errors. The high-turnover bin is fine at
+$0.089$ against $0.099$. The model cannot reproduce the decreasing profile.
+
+\section{Root-cause analysis}
+
+\subsection{Link 1: micro is rate-dominated}
+
+The two regimes carry per-worker net-income rates on turnover. The micro rate is
+\[
+\rho_m \;=\; 1 - c - \bigl(k + t_{IR}(1-a)\bigr),
+\]
+where $c$ is the cost share of turnover, $k$ is the flat micro social contribution rate
+on turnover, $t_{IR}$ is the income-tax rate, and $a$ is the fiscal abatement. The r\'eel
+rate is
+\[
+\rho_r \;=\; (1-c)\,(1-\kappa_{\text{r\'eel}})\,(1-t_{IR}),
+\]
+where $\kappa_{\text{r\'eel}}$ collects r\'eel-regime social charges on profit. The
+solver compares $(1+\tau)\rho_m$ against $\rho_r$, where $\tau$ is the policy rebate.
+The values recovered from the data are stark.
+
+\begin{table}[h]\centering
+\begin{tabular}{lccc}
+\toprule
+Abatement class & $(1+\tau)\rho_m$ & $\rho_r$ & share with micro rate $>$ r\'eel rate\\
+\midrule
+Overall                    & 0.153 & 0.216 & 0.000\\
+Class 1 (vente, $a=0.71$)  & 0.067 & 0.112 & 0.000\\
+Class 2 (services BIC, $a=0.50$) & 0.105 & 0.187 & 0.000\\
+Class 3 (BNC liberal, $a=0.34$)  & 0.144 & 0.216 & 0.000\\
+\bottomrule
+\end{tabular}
+\caption{The r\'eel rate exceeds the micro rate for every sector and every worker. The
+abatement, which is meant to make micro favourable, does not. The deep reason is that
+the micro social contribution $k$ falls on gross turnover while r\'eel charges fall on
+profit, and the single imputed cost share $c$ sits above the break-even for everyone.}
+\end{table}
+
+\subsection{Link 2: micro survives only through the setup-cost gap}
+
+If micro loses on rate, the only force that can put anyone in micro is its lower setup
+cost. The estimated setup costs are $S_L\approx 210$ hours for micro and $S_H\approx
+346$ hours for r\'eel. A counterfactual that equalises them confirms the dependence.
+
+\begin{table}[h]\centering
+\begin{tabular}{lcccc}
+\toprule
+& Q1 & Q2 & Q3 & Q4\\
+\midrule
+Micro share, estimated $S_L<S_H$ & 0.043 & 0.058 & 0.079 & 0.103\\
+Micro share, $S_L=S_H$           & 0.000 & 0.000 & 0.000 & 0.000\\
+\bottomrule
+\end{tabular}
+\caption{Setting the two setup costs equal removes the micro regime entirely. The whole
+micro population rests on the gap $S_H-S_L$, not on any rate advantage.}
+\end{table}
+
+\subsection{Link 3: the convex hours-form setup cost inverts the scale relationship}
+
+The self-employed value in each regime is
+\[
+V^{SE}_g \;=\; \frac{R_g\, h^{1-\sigma}}{1-\sigma} \;-\; a_\psi\, g\,\frac{(h+S_g)^{1+\eta}}{1+\eta},
+\qquad g\in\{\text{micro},\text{r\'eel}\},
+\]
+where $R_g$ is the income term, $a_\psi$ the disutility level, $g$ the variety scaling,
+and $\eta\approx1.93$. The setup cost enters the disutility argument as $(h+S_g)^{1+\eta}$.
+The micro advantage in disutility is the gap
+\[
+\Delta\psi(h) \;=\; (h+S_H)^{1+\eta} - (h+S_L)^{1+\eta},
+\]
+which, because $1+\eta>1$, \emph{grows} with $h$. A person who works more hours, that is
+a higher-ability and higher-turnover person, gets a larger micro advantage. This is the
+mechanism that pushes the micro share up with scale rather than down. It is also exactly
+the concern that a setup cost should be a fixed entry hurdle that one amortises by working
+more, not a per-hour penalty that worsens with scale.
+
+\subsection{Link 4: $\sigma\approx0.9$ mutes the only correct force}
+
+With $\sigma=0.9$ the income curvature is $1-\sigma=0.1$. The r\'eel rate advantage enters
+utility through the income term, so its effective size is
+\[
+\left(\frac{\rho_r}{(1+\tau)\rho_m}\right)^{1-\sigma}
+= \left(\frac{0.216}{0.153}\right)^{0.1} \approx 1.035 .
+\]
+A three and a half percent edge cannot overcome the setup-cost gap. The economically
+correct force, namely that big earners should prefer the higher-rate r\'eel regime, is
+present but neutralised, which leaves the weakly identified setup costs in control of the
+regime choice.
+
+\subsection{Why the turnover ceiling does not rescue this}
+
+The micro regime carries an eligibility ceiling. Turnover above $M_0$ is not allowed in
+micro, implemented as an hours cap $\bar h = M_0/\mu_Y$. The cap does bind for high
+earners, with the share of micro mass at the cap rising across $\mu_Y$ quartiles as
+$0,\,0,\,0.003,\,0.316$. Yet a hard-ceiling counterfactual that forces every cap-binder
+into r\'eel barely moves the profile, from $0.043,0.058,0.079,0.103$ to
+$0.043,0.058,0.079,0.099$. The ceiling caps micro \emph{hours}, but the worker is still
+free to choose micro at the cap rather than r\'eel. Since the choice is driven by the
+setup-cost gap and not by income, freezing micro income at the ceiling does not redirect
+it. The ceiling is present and binding, and economically inert.
+
+\section{Explanations that were ruled out}
+
+Before reaching the structural cause we eliminated the mechanical and data-side
+explanations.
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{Missing sector codes.} The variable \texttt{nafg010n} has zero missing
+values in every worker category. Only a handful of agriculture rows, excluded anyway,
+carry the AZ code. Sector assignment is not the problem.
+\item \textbf{Uncapped counterfactual self-employment.} The path where a worker has no
+ceiling, that is a missing $\bar m$, carries essentially none of the micro mass. The
+ceiling is assigned to nearly everyone.
+\item \textbf{A stale ceiling after the ability re-draw.} The estimation re-draws
+self-employed ability when moving the Roy correlation to $0.23$. We checked whether the
+ceiling, built on the original draws, had gone stale relative to the re-drawn ability.
+Refreshing it changed nothing, because the re-draw shift is small.
+\item \textbf{An apparent ceiling violation.} A first pass suggested that sixteen percent
+of micro workers exceeded their own ceiling. This was a measurement artifact on our side.
+The solver applies the selection shift $\exp(\delta_{SE})\approx0.53$ to effective
+turnover, so the model enforces the ceiling correctly in its own units. The internal
+check that micro hours never exceed the cap passes.
+\end{itemize}
+
+\section{Solutions: implemented and tested}
+
+\subsection{Implemented: the turnover moment for $\tau$ (with tradeoffs)}
+
+We added a moment splitting the micro share by turnover bin, with no change to the model
+structure. The goal was to identify the policy rebate $\tau$.
+
+\textbf{What worked.} The rebate is now identified. Its sensitivity rose from $0.036$ to
+$0.066$ and its standard error fell from $0.046$ to $0.0029$, giving
+$\tau = 0.065 \pm 0.003$. The earnings moment, which had degraded at the first stage,
+recovered at the efficient stage to $0.62$ standard errors.
+
+\textbf{The tradeoffs.} First, the moment exposed the inversion described above. The
+model cannot match the low-turnover micro level, so that moment misses by $6.16$ standard
+errors, and the solo self-employment share slipped to $2.28$ standard errors. Second, the
+setup costs $S_L$ and $S_H$ remained weakly identified, with sensitivities near $0.0003$,
+exactly as a pre-test had predicted. The moment helps $\tau$ and reveals a structural
+problem, but it does not by itself identify the setup costs.
+
+\subsection{Tested and not adopted}
+
+Each lever below was a re-solve with common random numbers preserved, used to locate the
+cause rather than to fix it. None flips the profile while preserving the hours-form setup
+cost.
+
+\begin{table}[h]\centering
+\begin{tabular}{lccccl}
+\toprule
+Lever & Q1 & Q2 & Q3 & Q4 & verdict\\
+\midrule
+Baseline ($\sigma=0.90$)            & 0.043 & 0.058 & 0.079 & 0.103 & inverted\\
+Hard ceiling (cap-binder to r\'eel) & 0.043 & 0.058 & 0.079 & 0.099 & no change\\
+$\sigma=0.80$                       & 0.022 & 0.061 & 0.082 & 0.092 & still rising\\
+Hard ceiling and $\sigma=0.80$      & 0.022 & 0.061 & 0.082 & 0.076 & still rising in Q1 to Q3\\
+\bottomrule
+\end{tabular}
+\caption{Neither the ceiling tightening nor a lower curvature flips the regime-by-scale
+profile. The ceiling only touches Q4, where the cap binds. A lower $\sigma$ compresses the
+profile but does not reverse it. The inversion lives in Q1 to Q3, where the cap never
+binds, so only the functional form of the setup cost reaches it.}
+\end{table}
+
+\subsection{The constraint we are working under}
+
+The hours-form setup cost is retained by choice. The economic reading is that setting up a
+business costs hours, and those hours compete with the hours one can devote to producing.
+An additive fixed-cost respecification, in which the setup cost is subtracted from value as
+a constant rather than entering the disutility argument, would remove the convexity-driven
+inversion, but it is rejected on economic grounds. The fix must therefore be upstream of
+the setup cost, in the rate, rather than in how the setup cost enters.
+
+\subsection{The separability result that makes proper identification possible}
+
+A sensitivity test shows that the level and the gap of the setup cost act on different
+moments. Raising both setup costs by one hundred hours, holding the gap fixed, moves
+self-employed hours but not the regime split. Raising only the r\'eel setup cost, that is
+the gap, moves the regime split but not micro hours.
+
+\begin{table}[h]\centering
+\begin{tabular}{lcccc}
+\toprule
+& micro share & mean log $h$ (micro) & mean log $h$ (r\'eel) & median $h$\\
+\midrule
+Base                         & 0.0794 & 7.805 & 7.752 & 2294\\
+Level $+100$h (gap fixed)    & 0.0795 & 7.778 & 7.723 & 2230\\
+Gap $+100$h ($S_H$ only)     & 0.0830 & 7.803 & 7.723 & 2230\\
+\bottomrule
+\end{tabular}
+\caption{The level moves hours, change of about minus sixty-five hours, but not the regime
+split. The gap moves the regime split. This means the self-employed hours moments can pin
+the level while the regime moments pin the gap. The setup cost floats today only because the
+hours moments are under-weighted, so nothing disciplines the level.}
+\end{table}
+
+The implication is a non-respecification path to identifying the setup cost. Reparametrise to
+a common level and a r\'eel-minus-micro gap, weight the self-employed hours moments to pin the
+level, and let the regime moments pin the gap.
+
+\section{Cost ratios: the detailed plan}
+
+\subsection{Why this is the upstream fix}
+
+The over-estimation of the setup cost is forced by the rate domination. Because micro loses on
+rate for everyone, the optimiser inflates the setup-cost gap until it manufactures the observed
+micro share, and under the convex disutility a higher \emph{level} makes a given gap bite harder,
+so the level inflates too. If micro had a legitimate low-cost niche on rate, the optimiser would
+no longer need a large setup-cost gap, the setup cost would deflate, and with the separability
+result it would become identified.
+
+\subsection{The conceptual fix}
+
+The abatement is the fiscal assumption about the cost ratio. The micro entrepreneur is taxed as
+if costs were a fixed fraction of turnover, namely $71$ percent for sales, $50$ percent for BIC
+services, and $34$ percent for BNC liberal activity. Micro is favourable exactly when a worker's
+true cost ratio is below the abatement. The model currently gives every worker in a sector the
+same imputed cost ratio $c$, and that single value sits above the break-even, so r\'eel wins for
+all. The remedy is to give $c$ realistic within-sector dispersion so that a substantial low-cost
+tail falls below the break-even and chooses micro on rate alone.
+
+\subsection{The break-even cost ratio}
+
+Micro is preferred on rate when $(1+\tau)\rho_m>\rho_r$. Writing $\beta=(1-\kappa_{\text{r\'eel}})
+(1-t_{IR})$ and setting the rebate aside for the threshold, the condition rearranges to
+\[
+(1-c)(1-\beta) \;>\; k + t_{IR}(1-a)
+\qquad\Longleftrightarrow\qquad
+c \;<\; c^\ast \;=\; 1 - \frac{k + t_{IR}(1-a)}{1-\beta}.
+\]
+With the calibration $t_{IR}=0.150$, $\kappa_{\text{r\'eel}}=0.450$, and micro contribution rates
+$k$ of $0.128$, $0.220$, $0.222$ for the three classes, the break-even sits below the \'Esane mean
+in every class, which is the precise statement of why micro is suppressed.
+
+\begin{table}[h]\centering
+\begin{tabular}{lccc}
+\toprule
+Abatement class & \'Esane mean $c$ & break-even $c^\ast$ & gap (mean above break-even)\\
+\midrule
+1 (vente, $a=0.71$)        & 0.761 & 0.678 & $+0.083$\\
+2 (services BIC, $a=0.50$) & 0.600 & 0.446 & $+0.154$\\
+3 (BNC liberal, $a=0.34$)  & 0.537 & 0.397 & $+0.140$\\
+\bottomrule
+\end{tabular}
+\caption{The mean cost ratio lies above the break-even in all three classes, so the median worker
+loses on micro. Dispersion is what gives the low-cost tail access to the regime.}
+\end{table}
+
+\subsection{Data sources for the dispersion}
+
+\'Esane published tables give the sector \emph{average} cost ratio only. The within-sector
+distribution requires either the microdata behind \'Esane or a published distribution.
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{INSEE, \emph{Les entreprises en France} (Insee R\'ef\'erences), Figure 4.} Publishes
+the distribution of the margin rate (gross operating surplus over value added at factor cost) by
+sector, with first quartile, median, and third quartile. Reference year 2021. Champ is employer
+enterprises, and it excludes micro-entrepreneurs. This is the source used below.
+\item \textbf{FARE (Fichier Approch\'e des R\'esultats de l'\'Esane), via CASD.} The firm-level
+microdata behind \'Esane, with turnover, intermediate consumption, value added, and charges per unit,
+including sole proprietors. This would give the full within-sector distribution at fine NAF detail.
+Access is through the same secured route as the labour-force microdata.
+\item \textbf{DGFiP tax declarations, via CASD.} The BIC liasses and the BNC form 2035 carry
+per-declarant cost detail and cover the self-employed population most directly.
+\end{itemize}
+
+\textbf{Stated limitation, to be carried in the text.} Figure 4 covers employer enterprises and
+excludes micro-entrepreneurs, and the margin rate is gross operating surplus over value added rather
+than the cost share of turnover. We therefore use it only for the \emph{relative} dispersion and anchor
+the \emph{level} to the \'Esane mean. The margin distribution is the best published proxy available
+without secured microdata.
+
+\subsection{Recovering the cost-ratio distribution, and a feasibility caution}
+
+We map the model's three abatement classes to representative sectors, class 1 to Commerce, class 2 to
+services to households, and class 3 to services to enterprises. We treat the retention rate $1-c$ as
+proportional to the margin within a sector, so the relative interquartile spread of the margin transfers
+to $1-c$. With the level fixed at the \'Esane mean, the implied absolute interquartile range of $c$ is
+\[
+\text{IQR}(c) \;=\; \frac{Q_3^{\,m}-Q_1^{\,m}}{\text{median}^{\,m}}\;\times\;(1-c_{\text{\'Esane}}),
+\]
+where the superscript $m$ denotes the margin distribution. We then model $c$ as a Beta variate on the
+unit interval with mean equal to the \'Esane value, which keeps the cost ratio bounded, unlike a
+lognormal, which broke the bound in a first attempt.
+
+\begin{table}[h]\centering
+\begin{tabular}{lcccccc}
+\toprule
+Class & \'Esane $c$ & $c^\ast$ & margin relIQR & implied IQR$(c)$ & unimodal max IQR & micro-win\\
+\midrule
+1 (vente)        & 0.761 & 0.678 & 1.31 & 0.31 & 0.27 (capped) & 29\%\\
+2 (services BIC) & 0.600 & 0.446 & 1.81 & 0.73 & 0.43 (capped) & 30\%\\
+3 (BNC liberal)  & 0.537 & 0.397 & 1.96 & 0.48$^\dagger$ & 0.48 (capped) & 34\%\\
+\bottomrule
+\end{tabular}
+\caption{Recovered cost-ratio dispersion and the resulting share that prefers micro on rate.
+$^\dagger$The raw implied IQR for class 3 is $0.91$, capped at the feasible maximum. The micro-win
+share is computed as the Beta probability that $c<c^\ast$.}
+\end{table}
+
+\textbf{The careful finding.} In all three classes the margin's relative spread implies a cost-ratio
+interquartile range wider than any single-peaked distribution on the unit interval can produce. The
+employer-firm margin does not only reflect cost-structure heterogeneity. It also absorbs labour-share
+and firm-size variation, which inflates its dispersion beyond what a sole entrepreneur's cost ratio can
+carry. The dispersion must therefore be capped at the most dispersed plausible shape. This is the precise
+reason the figure cannot be transferred one to one.
+
+\textbf{The robust conclusion.} Even capped at the maximum plausible dispersion, micro regains a rate-based
+niche of about twenty-nine to thirty-four percent, against zero today. The true niche is somewhere from
+roughly fifteen percent up to that cap. That is already more than enough to relieve the pressure that
+inflates the setup cost.
+
+\subsection{The recommended calibration}
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{Level.} Keep the per-class mean cost ratio from \'Esane. This is trusted and unchanged.
+\item \textbf{Distribution.} Use a Beta on the unit interval, not a lognormal, so the cost ratio stays
+bounded.
+\item \textbf{Dispersion.} Do not read the magnitude from the margin figure, since it over-disperses and
+must be capped. Calibrate the per-class spread to reproduce the observed sector micro shares, with Figure 4
+serving as external corroboration that a large within-sector cost spread is realistic, consistent with the
+cap binding. The level comes from one INSEE source, the spread is pinned to the model's own data, and
+nothing is taken from the literature.
+\end{enumerate}
+
+This is the pressure relief. With micro supported by a data-grounded low-cost niche rather than an inflated
+setup-cost gap, the setup cost can deflate to its true hours level, and with the level-and-gap
+reparametrisation it becomes properly identified through the separability result.
+
+\subsection{Expected effects and the decisive test}
+
+If the calibration works, two things should follow from a re-solve with common random numbers preserved.
+The regime-by-scale profile should flip from rising to falling, matching the data's small-business pattern
+and improving the low-turnover micro moment. And the forced setup-cost inflation should ease, so that the
+re-estimated setup costs fall toward a plausible hours level and gain sensitivity. The prototype is a
+Beta-distributed cost ratio with the mean from \'Esane and the spread set to hit the sector micro shares,
+re-solved without re-estimation, reporting the new profile and the setup-cost sensitivity.
+
+\section{Recommended next steps, in order}
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=3pt]
+\item \textbf{Prototype the cost-ratio dispersion.} Beta-distributed $c$, mean from \'Esane, spread
+calibrated to the sector micro shares. Re-solve and confirm the inversion flips and the setup cost deflates.
+\item \textbf{Reparametrise the setup cost} to a common level and a r\'eel-minus-micro gap, and weight the
+self-employed hours moments so the level is pinned by hours and the gap by the regime split.
+\item \textbf{Re-estimate} on the subsample with both changes in place, and check that $\tau$ stays
+identified, the setup costs gain sensitivity, and the low-turnover micro moment improves.
+\item \textbf{Document the limitations} carried by the cost-ratio source, namely that Figure 4 excludes
+micro-entrepreneurs and uses the margin rate as a proxy, and that the dispersion is capped to a feasible
+shape and disciplined to the micro shares.
+\item \textbf{Optional upgrade.} If secured microdata access allows, replace the published margin
+dispersion with the FARE firm-level cost-ratio distribution for a directly measured spread.
+\end{enumerate}
+
+\end{document}

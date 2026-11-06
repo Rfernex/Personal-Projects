@@ -1,0 +1,94 @@
+\section{Using the model: validation and counterfactual}
+\label{sec:policy}
+
+\subsection{Validation: does the model predict the real reform?}
+
+\textbf{Method} (\code{validation\_real.R}). Take the estimated $\hat\theta$ and the frozen draws. Solve the model with the old ceilings, then with the new ones. Nothing else changes: only $\bar m = M/\mu_y$ moves, by a factor 2.108 for BNC and 2.053 for BIC. Compare the change in shares with the change measured by the ITS.
+
+\textbf{Results.}
+\begin{center}
+\small
+\begin{tabular}{lcc}
+\toprule
+& Model & ITS target used in the thesis \\
+\midrule
+SE share & $+0.0002$ & $+0.0095$ \\
+SE micro & $+0.0029$ & $+0.0089$ \\
+SE réel & $-0.0027$ & $+0.0007$ \\
+WSE & $0.0000$ & $+0.0025$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Three things to understand:
+\begin{enumerate}
+\item The model gets the sign right and the solo-over-hybrid ranking right.
+\item In the model, most of the micro gain comes from réel entrepreneurs switching to micro (like worker B in Section~\ref{sec:model}), so total SE barely moves. In the data, réel does not fall.
+\item Only 9.4\% of model micro entrepreneurs sit at the old cap, all of them in the top third of productivity. So doubling the cap has few people to act on.
+\end{enumerate}
+
+\begin{caution}[: the target]
+The ITS target is ``fitted share in 2019Q4 minus the pre-reform average''. It includes the growth the pre-reform trend would have produced anyway. The model experiment only changes $M$, so it should be compared with the trend break at 2019Q4 instead. Recomputed:
+
+\begin{center}
+\small
+\begin{tabular}{lccc}
+\toprule
+& Target in the thesis & Trend break at 2019Q4 & Model \\
+\midrule
+SE & $+0.0095$ & $+0.0052$ & $+0.0002$ \\
+SE micro & $+0.0089$ & $+0.0049$ & $+0.0029$ \\
+W & $+0.0033$ & $-0.0121$ & $-0.0002$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+With the right target the model captures about 60\% of the micro response instead of one third. Part of the slack at the cap also comes from applying $\delta_{sel}$ to observed entrepreneurs (issue 6), which moves their cap up by 50\%.
+\end{caution}
+
+\subsection{The counterfactual: ceiling reform against a subsidy}
+
+\textbf{Two arms} (\code{counterfactual.R}).
+\begin{itemize}
+\item Arm A: the real reform, $M_0 \to M_1$.
+\item Arm B: keep $M_0$, raise the micro premium from $\tau$ to $\tau + \Delta\tau$.
+\end{itemize}
+
+\textbf{Matching.} $\Delta\tau$ is chosen so that Arm B adds exactly as many entrepreneurs (SE + WSE) as Arm A. The code solves $f(\Delta\tau) = \text{entrepreneurs}_B(\Delta\tau) - \text{entrepreneurs}_A = 0$ with \code{uniroot}, which brackets the root and narrows the interval until it is tiny. The answer is $\Delta\tau = 0.0118$: a subsidy of 1.18\% of micro income brings in as many people as doubling the ceiling. Net entry is $+0.00022$, about 8,000 people once weighted.
+
+\textbf{Revenue.} For each worker and draw, expected collected revenue is
+\[
+\text{tax} = \sum_j P_j \times (\text{revenue collected in state } j),
+\]
+with 21.45\% of gross wages for wage work, and for a business the share of turnover that goes to contributions and income tax: $\kappa^m_s + t_{IR}(1 - a_s)$ under micro and $(1 - c) - \rho_r$ under réel. The premium $\tau$ raises what the entrepreneur keeps but is not counted as revenue lost by the state.
+
+\begin{example}[: revenue from worker B]
+Before the reform, B is réel and works 2,764 hours: turnover $34.85 \times 2{,}764 = 96{,}300$ euros, of which $(1 - 0.30) - 0.327 = 37.3\%$ is collected, 35,900 euros. After the reform B is micro at the cap: turnover 70,000 euros, of which $0.222 + 0.15 \times 0.66 = 32.1\%$ is collected, 22,500 euros. So B pays about 13,500 euros less. The ceiling reform still raises revenue in total because of another group: micro entrepreneurs who were stuck at the old cap and now expand, paying micro tax on a larger turnover (the scale-up channel, about 70\% of the difference between the two arms).
+\end{example}
+
+\textbf{Cost per induced entrepreneur.}
+\[
+\text{CPIE} = \frac{\text{revenue before} - \text{revenue after}}{\text{number of induced entrepreneurs}} .
+\]
+A negative CPIE means the policy raises revenue. In the reported run, CPIE$_A = -39{,}618$ euros and CPIE$_B = -5{,}363$ euros, ratio 7.39.
+
+\textbf{Who enters} (shares of induced entrants).
+\begin{center}
+\small
+\begin{tabular}{lcc}
+\toprule
+& Ceiling (A) & Subsidy (B) \\
+\midrule
+Productivity tertile low / mid / high & 0 / 0 / 100\% & 22 / 34 / 44\% \\
+Sector retail / services / BNC & 3 / 9 / 89\% & 15 / 36 / 48\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{caution}[: what is solid and what is not]
+\begin{itemize}
+\item Solid: who enters. The ceiling only acts on high-productivity, low-cost entrepreneurs, mostly liberal professions. The subsidy acts on everybody. This follows from the mechanism (worker B against workers A and C) and holds in every run. Note that the table above labels the tertiles ``turnover'' in the thesis, but they are tertiles of hourly productivity, and the ``top-2 ability decile'' row is the same variable again (issue 8).
+\item Fragile: the ratio 7.39. Since both arms bring in the same number of people, the ratio is just revenue change A over revenue change B. Revenue change B is a small difference between two totals of about 332 billion euros. In your July runs at $t_{IR} = 0.10$, it is $-1.1$ million euros and the ratio is 139, and across $\sigma_{cost}$ the ratio goes from $-15$ to 139.
+\item Better headline: the ceiling raises collected revenue in every run, while a subsidy reaching the same number of people is roughly revenue-neutral and draws a completely different population.
+\end{itemize}
+\end{caution}

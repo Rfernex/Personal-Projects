@@ -1,0 +1,222 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\given}{\,\vert\,}
+\newcommand{\aW}{a^{W}}\newcommand{\aSE}{a^{SE}}
+\DeclareMathOperator{\Var}{Var}
+\newcommand{\post}{\pi}
+\newcommand{\lik}{L}
+\theoremstyle{remark}\newtheorem{remark}{Remark}
+\title{\textbf{Choice-consistent imputation: the full Bayesian derivation\\ and the moments to which it does --- and does not --- apply}}
+\author{}\date{\today}
+\begin{document}\maketitle\vspace{-1.8em}
+
+\noindent You were right to be suspicious. The posterior calculation itself is sound, but my earlier
+summary applied it indiscriminately to all moments, which is wrong: the choice-conditional posterior is
+the correct model counterpart for the \emph{conditional} moments and a \emph{circular} object for the
+\emph{share} moments. This note (i) derives the posterior and its importance-sampling estimator step by
+step, (ii) shows precisely which moments it belongs in, (iii) shows why using it for the shares is
+self-fitting, and (iv) clarifies how it divides labour with the selection correction $\delta_{sel}$.
+
+\section{Set-up: what is observed and what is latent}
+Index workers by $i$, with observed occupational state $s_i\in\{W,WW,WSE,SE,U\}$. Partition each worker's
+ability vector into the dimension revealed by her state, $o_i$, and the dimension(s) that are not, $\ell_i$:
+\begin{center}\footnotesize
+\begin{tabular}{lll}\toprule
+observed state & revealed $o_i$ & latent $\ell_i$ (imputed)\\\midrule
+$W$  & $\log\aW_i$ (from the wage) & $(\log\aSE_i,\ \log a^{W2}_i)$\\
+$WW$ & $\log\aW_i,\ \log a^{W2}_i$ & $\log\aSE_i$\\
+$SE$ & $\log\aSE_i$ (from revenue) & $\log\aW_i$\\
+\bottomrule\end{tabular}\end{center}
+The prior for the latent dimension is the conditional law implied by the bivariate lognormal,
+$\ell_i\given o_i\sim\varphi(\cdot\given o_i)$ --- the $\varrho$-formula --- from which the pipeline draws
+$\ell_{i1},\dots,\ell_{iR}\stackrel{\text{iid}}{\sim}\varphi(\cdot\given o_i)$. These draws ignore the
+worker's observed choice. The device puts the choice back in.
+
+\section{The posterior and its importance-sampling estimator}
+The model's probability that a worker with abilities $(o_i,\ell_i)$ chooses state $s$ is the (scaled) logit
+$P(s\given o_i,\ell_i,\theta)=\exp(\widetilde V^{s}/\lambda_L)/\sum_k\exp(\widetilde V^{k}/\lambda_L)$,
+where the systematic utilities $\widetilde V^{k}$ are functions of $(o_i,\ell_i,\theta)$. Viewed as a
+function of the latent ability with the observed choice $s_i$ held fixed, this is a \emph{likelihood},
+\[
+\lik_i(\ell)\ \equiv\ P\big(s_i\given o_i,\ell,\theta\big).
+\]
+By Bayes' theorem the posterior of the latent ability, given the wage \emph{and} the observed choice, is
+\begin{equation}
+\post(\ell\given o_i,s_i,\theta)\ =\ \frac{\lik_i(\ell)\,\varphi(\ell\given o_i)}{\displaystyle\int \lik_i(\ell')\,\varphi(\ell'\given o_i)\,d\ell'}\ \propto\ \lik_i(\ell)\,\varphi(\ell\given o_i).
+\label{eq:post}
+\end{equation}
+This is a legitimate likelihood for $\ell$ because the taste shocks $\varepsilon$ that generate the logit
+are integrated out --- they are not part of the latent we impute --- so $\lik_i(\ell)$ is the genuine
+probability of the discrete event ``chose $s_i$'' as a function of $\ell$.
+
+\paragraph{Self-normalised importance sampling.} I do not sample from $\post$ directly; I have draws from
+the prior $\varphi$. For any function $g$, the posterior expectation is
+\[
+\E_{\post}[g(\ell)\given o_i,s_i]=\frac{\int g(\ell)\,\lik_i(\ell)\,\varphi(\ell\given o_i)\,d\ell}{\int \lik_i(\ell)\,\varphi(\ell\given o_i)\,d\ell}.
+\]
+Replacing each integral $\int(\cdot)\varphi\,d\ell$ by its Monte-Carlo average over the prior draws
+$\ell_{ir}\sim\varphi(\cdot\given o_i)$,
+\[
+\E_{\post}[g(\ell)\given o_i,s_i]\ \approx\ \frac{\tfrac1R\sum_{r}g(\ell_{ir})\,\lik_i(\ell_{ir})}{\tfrac1R\sum_{r}\lik_i(\ell_{ir})}
+=\sum_{r}\omega_{ir}\,g(\ell_{ir}),\qquad
+\omega_{ir}=\frac{\lik_i(\ell_{ir})}{\sum_{s}\lik_i(\ell_{is})} .
+\]
+The factors $1/R$ cancel; the proposal being the prior is exactly why the weight reduces to the bare
+likelihood. This is textbook self-normalised importance sampling, consistent as $R\to\infty$.
+
+\paragraph{Tempering.} I raise the likelihood to a power $\lambda\in[0,1]$,
+\begin{equation}
+\boxed{\ \omega_{ir}=\frac{\lik_i(\ell_{ir})^{\lambda}}{\sum_{s}\lik_i(\ell_{is})^{\lambda}}\ },
+\label{eq:weights}
+\end{equation}
+which is the SNIS estimator of the \emph{fractional posterior} $\post_\lambda(\ell)\propto\lik_i(\ell)^{\lambda}\varphi(\ell\given o_i)$
+(Bissiri, Holmes \& Walker, 2016; Gr\"unwald \& van Ommen, 2017). At $\lambda=1$ it is the exact posterior;
+at $\lambda=0$ it is the prior ($\omega_{ir}=1/R$); $\lambda<1$ discounts the likelihood and is the
+standard device for robustness to a misspecified likelihood. So far, no error: \eqref{eq:weights} is a
+correct estimator of \eqref{eq:post}.
+
+\section{Where the posterior belongs --- and where it does not}
+The question my earlier note glossed is: \emph{which moment does the posterior expectation answer?} The
+answer differs sharply between conditional moments and share moments.
+
+\subsection{Conditional moments: the posterior is correct}
+A conditional moment is computed in the data on the subsample observed in a given state. Take the variance
+of log entrepreneurial hours among solo entrepreneurs,
+$m_5^{\text{data}}=\widehat\Var\!\big(\log h_i\given s_i=SE\big)$, an average over \emph{observed-$SE$}
+workers. For such a worker the hours $h_i$ are a deterministic function $h(\ell_i,o_i,\theta)$ of her
+abilities, but her relevant latent ability is unobserved; conditional on her being $SE$, the model's
+prediction must integrate over the \emph{posterior} \eqref{eq:post}. Hence the model counterpart is
+\[
+m_5^{\text{model}}=\frac{\sum_{i:s_i=SE}e_i\sum_r\omega_{ir}\,\big(\log h(\ell_{ir})-\overline{\log h}_i\big)^2}{\sum_{i:s_i=SE}e_i\sum_r\omega_{ir}},
+\]
+with $\omega_{ir}$ from \eqref{eq:weights}. Conditioning on $s_i=SE$ is exactly what the data moment does,
+so the posterior is the right object: it answers ``what hours does the model predict for the workers we
+\emph{observe} to be entrepreneurs?'' The same holds for the mean-log-hours, regime-share and
+earnings moments ($m_6$--$m_{11}$): each is a data average over an observed-state subsample, and each
+calls for the posterior.
+
+\subsection{Share moments: the posterior is circular; use the prior}
+A share moment is not a conditional average --- it is the model's \emph{unconditional prediction} of how
+often a state is chosen. The structural object is
+\[
+s_{SE}^{\text{model}}=\E_{a\sim F}\big[P(SE\given a,\theta)\big],
+\]
+the probability that a worker drawn from the population ability law $F$ chooses $SE$. Estimated from the
+draws, which represent $F$ through the prior, this is the \emph{prior}-weighted average
+\begin{equation}
+s_{SE}^{\text{model}}=\frac{1}{N}\sum_i\frac1R\sum_r P(SE\given o_i,\ell_{ir},\theta),
+\label{eq:share_prior}
+\end{equation}
+with uniform weights $1/R$. Now consider what the \emph{posterior}-weighted version would give:
+\[
+s_{SE}^{\text{post}}=\frac1N\sum_i\sum_r\omega_{ir}\,P(SE\given o_i,\ell_{ir},\theta)
+=\frac1N\sum_{s}\ \sum_{i:s_i=s}\ \sum_r\frac{P(s\given\cdot)_{ir}^{\lambda}}{\sum_{s'}P(s\given\cdot)_{is'}^{\lambda}}\,P(SE\given\cdot)_{ir}.
+\]
+Split the outer sum by observed state. For workers \emph{observed} in $SE$, $\omega_{ir}\propto P(SE)_{ir}^\lambda$
+up-weights exactly the draws on which $P(SE)_{ir}$ is large, so their contribution tends to one; for workers
+observed in any other state, $\omega_{ir}$ up-weights draws where $P(SE)_{ir}$ is small, so their
+contribution tends to zero. As $\lambda\to1$,
+\[
+s_{SE}^{\text{post}}\ \longrightarrow\ \frac1N\sum_i \mathbf 1\{s_i=SE\}\ =\ \widehat P_{\text{data}}(SE).
+\]
+The posterior-weighted share reconstructs the \emph{observed} share by construction. It is therefore
+\emph{not} an identifying moment for the share: it cannot tell us whether the model gets the sorting right,
+because it has used the observed choice to infer the ability and then predicted that same choice. This is
+the circularity. The share must be matched with the \emph{prior} \eqref{eq:share_prior}, which genuinely
+tests the model's predictive content: with prior abilities, $s_{SE}^{\text{model}}$ is free to disagree
+with the data, and matching it disciplines the parameters.
+
+\begin{remark}[The honest correction to my earlier note]
+My one-paragraph treatment, and the sweep implementation behind it, applied the posterior weights to the
+share moments as well. By the argument above this is the wrong scope: the share moments should carry
+uniform $1/R$ weights and the conditional moments the posterior weights \eqref{eq:weights}. This is exactly
+the ``scope boundary'' that should be imposed: \emph{shares from the unconditional prior, conditional
+moments from the choice-consistent posterior.} Re-imposing it does not materially move the fitted shares
+in our runs --- the posterior-on-shares effect was small there --- but it removes the self-fitting and
+makes the share moments genuinely identifying again.
+\end{remark}
+
+\section{Division of labour with the selection correction $\delta_{sel}$}
+The scope boundary also clarifies why the imputation and the selection correction are complementary rather
+than redundant, and which one is allowed to fix the shares.
+\begin{itemize}[nosep,leftmargin=1.4em]
+\item The \textbf{share} moments use the \emph{prior} abilities. If the prior is biased --- because
+$\mu^k_{SE}$ is selection-inflated --- the predicted shares are biased (the inversion). The cure is to
+correct the \emph{prior level}, which is exactly what $\delta_{sel}$ does: $\log\aSE\mapsto\log\aSE+\delta_{sel}$
+shifts the population law $F$ and hence \eqref{eq:share_prior}. So $\delta_{sel}$, not the imputation, is
+the device that legitimately fixes the share moments and $m_{11}$; and indeed in the estimation the share
+and earnings fit improved at the stage $\delta_{sel}$ was introduced, not at the stage the imputation was.
+\item The \textbf{conditional} moments use the \emph{posterior} abilities. Here the choice-consistent
+weights \eqref{eq:weights} are the correct and necessary object: without them, the hours and regime
+moments of observed-$SE$ workers are computed against an ability belief that ignores their having chosen
+$SE$. The imputation's legitimate role is therefore the \emph{conditional} moments and the sorting
+diagnostic $P(SE\given\text{observed }SE)$, which is itself a posterior quantity.
+\end{itemize}
+In short: $\delta_{sel}$ repairs the \emph{population} ability distribution (a level, affecting the
+unconditional shares); the choice-consistent posterior repairs each worker's \emph{individual} ability
+belief (a conditional object, affecting the within-state moments). They act on different moments and do
+not double-count, \emph{provided} the posterior is kept out of the shares.
+
+\section{The value of $\lambda$, and the provenance of the tempering}\label{sec:lambda}
+This is the parameter to be careful about, so let me be explicit.
+
+\paragraph{The value used.} In \emph{every} estimation reported (the four-lever sequence, Stages 0--4),
+the imputation exponent was \textbf{fixed at $\lambda=1$}. It was \emph{not} estimated and \emph{not}
+tuned to improve fit. At $\lambda=1$ the weights \eqref{eq:weights} are the ordinary self-normalised
+importance-sampling estimator of the exact posterior \eqref{eq:post}: there is no extra free parameter and
+no dial. I separately \emph{displayed} $\lambda\in\{0,0.5,1\}$ once, only to illustrate the soft-to-uniform
+spectrum and confirm that the device does not mechanically reclassify workers; the headline numbers use
+$\lambda=1$ throughout.
+
+\paragraph{Why $\lambda=1$ is the safe default, not the dangerous one.} The danger you anticipate --- a
+knob tuned to manufacture fit --- is real precisely \emph{if} one estimates $\lambda$, especially in
+combination with the (now-removed) posterior-on-shares, where a large $\lambda$ would force the shares to
+the data by construction. Fixing $\lambda=1$ a priori, and confining the posterior to the conditional
+moments (\S3), removes both hazards: $\lambda$ is pinned at the canonical Bayesian value and cannot
+manufacture share fit. Moreover, $\lambda=1$ is the \emph{least} conservative admissible choice --- it
+trusts the model's choice probabilities fully as a likelihood. The only direction the literature motivates
+moving is \emph{down} ($\lambda<1$), which would trust the choice signal \emph{less} and make the
+imputation more conservative. A robustness check therefore tempers $\lambda$ below one; it never sharpens
+it above. So $\lambda=1$ is a corner of the safe region, not an interior point that was searched over.
+
+\paragraph{Provenance of the tempering device.} Raising the likelihood to a power is the
+\emph{generalized} (also \emph{fractional} or \emph{tempered}) Bayesian update, with the exponent called
+the \emph{learning rate}. The reference I cited, Gr\"unwald \& van Ommen (2017, \emph{Bayesian Analysis}
+12(4):1069--1103), opens (verbatim):
+\begin{quote}\itshape
+``We empirically show that Bayesian inference can be inconsistent under misspecification in simple linear
+regression problems, both in a model averaging/selection and in a Bayesian ridge regression setting.''
+\end{quote}
+Their remedy is exactly the exponent device: they ``equip the likelihood in Bayes' theorem with an
+exponent called the learning rate'' and propose the \emph{SafeBayes} algorithm to choose it from the data.
+The $\eta$-generalized posterior they study is
+\[
+\pi_\eta(\vartheta\given x_1,\dots,x_n)\ \propto\ \Big(\textstyle\prod_{i=1}^n p_\vartheta(x_i)\Big)^{\eta}\,\pi(\vartheta),\qquad \eta\in(0,1],
+\]
+with $\eta=1$ ordinary Bayes and $\eta<1$ down-weighting the likelihood to restore consistency/robustness
+under misspecification. The idea predates them --- Barron \& Cover (1991), Walker \& Hjort (2002), Zhang
+(2006) --- and is given a general decision-theoretic foundation by Bissiri, Holmes \& Walker (2016,
+\emph{JRSS-B} 78(5):1103--1130), who justify updating a belief distribution by a (power-)loss without
+assuming the model is true. In my notation $\lambda\equiv\eta$, applied per worker to the discrete-choice
+likelihood $\lik_i(\ell)$; the baseline $\lambda=1$ is the standard Bayesian case --- the case G\"unwald
+\& van Ommen show is correct \emph{when the model is well specified} --- and SafeBayes would supply a
+principled, data-driven $\lambda<1$ if a misspecification robustness check were wanted.
+
+\section*{Summary}
+The posterior \eqref{eq:post} and its (at $\lambda=1$, ordinary) SNIS estimator \eqref{eq:weights} are correct. The error in
+my earlier exposition was one of scope, not of algebra: the posterior is the right model counterpart for
+the conditional moments ($m_4$--$m_{11}$), but the share moments ($m_1$--$m_3$) must be matched with the
+unconditional prior \eqref{eq:share_prior}, since the posterior-weighted share is mechanically equal to the
+observed share and so identifies nothing. With this boundary imposed, the imputation does the conditional
+work, the selection correction $\delta_{sel}$ does the share/earnings work through the prior level, and the
+two are complementary. If you would like, I can re-run the four-lever sequence with the scope boundary
+enforced (uniform weights on $m_1$--$m_3$, posterior weights on $m_4$--$m_{11}$) so you can confirm that the
+share fit is carried by $\delta_{sel}$ and that the headline numbers are essentially unchanged.
+\end{document}

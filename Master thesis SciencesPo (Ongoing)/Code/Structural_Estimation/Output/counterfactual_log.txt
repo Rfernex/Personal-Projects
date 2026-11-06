@@ -1,0 +1,62 @@
+[est_common] loaded. data SE=0.084 dual=0.026 W=0.890 m11=1.931 ; 2000 workers in solver sample
+=== PART 0 ===  theta_hat_full.json: tau=0.0694 gamma=1.491 eta_se=1.898 delta_sel=-0.407 lambda_L=2.298 gamma_MH=11.62 S_L=195 S_H=360 
+config: midpoint basis, varrho=0.23, sigma_cost=0.07, additive gamma_MH, 5 states (U=outside option, 4-state choice), sigma_me=0, lambda_imp=1 
+DEVIATION: calib file lists sigma=0.7 but the production estimate+validation use sigma=0.90 (ext_sigma(0.90)); using 0.90 for consistency. 
+tax: wage rate tau_soc=0.2145 ; t_IR=0.150 ; kappa_reel=0.450 ; micro/reel collected rates backed out per worker (1-c-rho_m ; (1-c)-rho_r). tau raises disposable via (1+tau)rho_m but NOT collected revenue. 
+frame ready at 0.00h (sigma_cost=0.07, full sample 1603700 rows) 
+
+=== PART 1: Arm A (actual 2018 M-reform), 0.00h === 
+Arm A: pool0=0.1141 pool1=0.1143  Delta_E_A=+0.00022  N_A=8057 
+Arm A fiscal: R0=2.427e+11 R1=2.430e+11 Delta_Tax_A=-3.192e+08 ; channels A(entry/wage)=5.800e+07 B(switch)=-1.510e+08 C(scale-up)=-2.262e+08 ; sum-check |A+B+C-dTax|/|dTax|=1.55e-11 
+Arm A CPIE_A=-39618.0359 eur per induced entrepreneur 
+
+=== PART 2: Arm B (tau-subsidy at fixed M0) matched to Delta_E_A=+0.09111, 0.00h === 
+  fB(0)=-0.000215 (should be ~ -Delta_E_A) 
+  fB(0.5)=+0.015581 
+solved Delta_tau=0.01179 at 0.54h 
+Arm B: Delta_E_B=+0.00022 (target +0.00022, match err=5.06e-10) N_B=8057 Delta_Tax_B=-4.321e+07 CPIE_B=-5362.9903 
+Arm B channels: A(entry/wage)=4.572e+07 B(switch)=-5.841e+07 C(scale-up)=-3.051e+07 
+
+=== PART 3: HEADLINE 1 -- cross-reform cost ratio === 
+CPIE_A=-39618.0359  CPIE_B=-5362.9903  RATIO CPIE_A/CPIE_B=7.387 
+(both arms share the logit scale, frozen draws, and matched response, so the common attenuation cancels in this ratio; ratio trustworthy, levels attenuated) 
+total-cost ratio Delta_Tax_A/Delta_Tax_B=7.387 (= CPIE ratio since N_A==N_B) 
+channel breakdown (A entry/wage, B switch, C scale-up): 
+  Arm A: A=5.800e+07 B=-1.510e+08 C=-2.262e+08 
+  Arm B: A=4.572e+07 B=-5.841e+07 C=-3.051e+07 
+
+=== PART 4: HEADLINE 2 -- composition contrast (induced entrants) === 
+  [Arm A: M-reform] total induced mass=201442.1 
+    turnover low : 0.0% 
+    turnover mid : 0.0% 
+    turnover high: 100.0% 
+    sector 1   : 2.8% 
+    sector 2   : 8.5% 
+    sector 3   : 88.7% 
+    micro regime (SE) at reform: 100.0% 
+    solo SE vs hybrid WSE share of induced: SE=99.8% WSE=0.2% 
+  [Arm B: tau-subsidy] total induced mass=201431.6 
+    turnover low : 21.8% 
+    turnover mid : 34.0% 
+    turnover high: 44.2% 
+    sector 1   : 15.4% 
+    sector 2   : 36.2% 
+    sector 3   : 47.8% 
+    micro regime (SE) at reform: 100.0% 
+    solo SE vs hybrid WSE share of induced: SE=99.7% WSE=0.3% 
+CONTRAST: high-turnover share A=100.0% vs B=44.2% ; top-2-ability-decile share A=100.0% vs B=26.0% 
+plain: the two instruments, matched on total response, pull in DIFFERENT types 
+
+=== PART 5: SECONDARY absolute magnitudes [ATTENUATED ~50x -- NOT the result] === 
+  [FLAG] absolute Delta_E_A=+0.00022, N_A=8057, Delta_Tax_A=-3.192e+08 eur, Delta_Tax_B=-4.321e+07 eur 
+  [FLAG] understated by ~50x (bracketed open-topped revenue + cap binds for only ~9% of micro); direction+composition robust, scale not. 
+
+=== PART 6: robustness === 
+S-band (ratio, Delta_tau, high-turnover share of A-induced): 
+  S=(100,250): ratio=6.939 dtau=0.0119 hiturn=100.0% 
+  S=(195,360): ratio=7.387 dtau=0.0118 hiturn=100.0% 
+  S=(300,450): ratio=7.087 dtau=0.0111 hiturn=100.0% 
+  S=(400,550): ratio=7.854 dtau=0.0107 hiturn=100.0% 
+Error in sb[, "ratio.ratio"] : subscript out of bounds
+Calls: say -> sprintf
+Execution halted

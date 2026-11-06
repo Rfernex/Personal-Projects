@@ -1,0 +1,36 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\pagestyle{empty}
+
+\begin{document}
+
+\begin{center}
+{\normalsize\textbf{Full-sample GMM parameter estimates}}\\[6pt]
+{\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{l c c @{\hskip 2.4em} l c c}
+\toprule
+Parameter & Estimate (SE) & Sens. & Parameter & Estimate (SE) & Sens.\\
+\midrule
+$\gamma$       & $1.491\,(0.0009)$ & $0.26$  & $S_L$         & $195.4\,(1.29)^{\dagger}$ & $0.0006$\\
+$\gamma_{MH}$  & $11.62\,(0.025)$  & $0.008$ & $S_H$         & $360.0\,(1.33)^{\dagger}$ & $0.0006$\\
+$\phi$         & $0.758\,(0.219)$  & $0.010$ & $\tau$        & $0.0694\,(0.0001)$ & $1.52$\\
+$\eta_{w,2}$   & $1.849\,(0.010)$  & $0.21$  & $\lambda_L$   & $2.298\,(0.0003)$  & $0.15$\\
+$\eta_{se}$    & $1.898\,(0.0001)$ & $3.12$  & $\delta_{sel}$& $-0.407\,(0.0001)$ & $0.99$\\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\vspace{2pt}
+{\footnotesize
+\noindent Standard errors (in parentheses) are the two-step GMM sandwich standard errors;
+``Sens.'' is the maximum Jacobian column sensitivity (a measure of identifying strength).
+$N=64{,}148$ individuals, $13$ moments, $10$ parameters.\par
+\noindent $^{\dagger}$The setup-cost standard errors are regularisation artefacts, not real
+precision: with sensitivity $\approx 0.0006$ the information matrix is near-singular in the
+$S_L,S_H$ directions, so these standard errors are not informative and $S_L,S_H$ are weakly
+identified.}
+
+\end{document}

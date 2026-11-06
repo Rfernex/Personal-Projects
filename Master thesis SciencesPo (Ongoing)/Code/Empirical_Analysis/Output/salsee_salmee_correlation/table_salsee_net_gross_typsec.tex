@@ -1,0 +1,27 @@
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{\texttt{salsee} reported net vs gross (\texttt{typsec}), by pluriactivity type}
+  \label{tab:salsee_typsec}
+  \par\medskip
+  \begin{tabular}{lcccc}
+    \toprule
+    & \multicolumn{2}{c}{\textit{Wage + Micro}} & \multicolumn{2}{c}{\textit{Wage + Independent}} \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+    \texttt{typsec} & Share & $n$ & Share & $n$ \\
+    \midrule
+    Net & 89.6\% & 418 & 90.7\% & 585 \\
+    Gross & 10.4\% & 48 & 9.3\% & 58 \\
+    NA / other & 0.0\% & 0 & 0.0\% & 0 \\
+    \midrule
+    Total & 100.0\% & 466 & 100.0\% & 643 \\
+    \bottomrule
+  \end{tabular}
+  \par\medskip
+  \begin{minipage}{0.92\linewidth}
+    \footnotesize
+    \textit{Notes:} First-wave observations (\texttt{rga} = 1), \texttt{acteu} = 1, age $\in[15,65)$, with a valid \texttt{salsee} ($>0$ and $<9{,}999{,}998$). Period: 2014-Q2 onward.
+    \texttt{typsec} = 1 (Net) means the secondary amount is reported net of social contributions (grossed up in the pipeline); \texttt{typsec} = 2 (Gross) means already gross; remaining cases are missing/not applicable.
+    Shares are weighted by \texttt{extridf}; $n$ are raw observation counts. Wage + Micro from \texttt{micro\_type}; Wage + Independent from \texttt{indep\_type}.
+  \end{minipage}
+\end{table}

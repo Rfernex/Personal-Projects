@@ -1,0 +1,264 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{eurosym}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\titleformat{\section}{\large\bfseries\color{blue!30!black}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small 4-State Model --- v2 Misfit Diagnostic}\rhead{\small\thepage}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\file}[1]{\texttt{\small #1}}
+
+\title{\vspace{-1.2cm}\textbf{Why the 4-State Model Still Misfits After the v2 Patches}\\[2pt]
+\large An exhaustive diagnostic of the second real-configuration GMM run\\[2pt]
+\normalsize (diagnosis only --- no remedies)}
+\author{Master Thesis --- Structural Estimation}
+\date{Compiled 11 June 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent The second real-configuration estimate (\file{theta\_hat\_real\_v2}) --- after the Heckman
+secondary-wage correction, the diagonal stage-1 weight, and the stronger multistart --- still rejects on
+every moment ($J=6.3\times10^{12}$, $p=0$) and still puts $\sim$29\% of workers in solo self-employment
+against 8\% in the data. This note diagnoses why, exhaustively. It first records what the patches
+\emph{did} achieve (so those causes can be set aside), then presents one decisive piece of new evidence
+--- the model's self-employment sorting is \emph{inverted} --- and finally enumerates every candidate
+mechanism with the evidence for and against each, separating \emph{root causes}, \emph{symptoms},
+\emph{contributing factors}, and \emph{ruled-out} explanations. No solutions are proposed.
+\end{abstract}
+
+\tableofcontents
+\vspace{0.3cm}
+
+% =====================================================================
+\section{The v2 estimate and its fit}
+% =====================================================================
+The run converged in 1.52 hours. The point estimate sits with \textbf{four of eight parameters at or
+within 5\% of a bound}:
+\begin{center}\small
+\begin{tabular}{lrrl}
+\toprule
+parameter & estimate & bound & status \\
+\midrule
+$\gamma$        & 0.215 & [0.20, 2.00]      & \textbf{at lower bound} (0.8\% in) \\
+$\gamma_{MH}$   & 0.988 & [0.00, 1.00]      & \textbf{at upper bound} (1.2\% in) \\
+$\phi$          & 0.923 & [0.10, 1.00]      & near upper \\
+$\eta_{w2}$     & 3.04  & [0.05, 5.00]      & interior (weakly identified) \\
+$\eta_{se}$     & 2.58  & [0.50, 3.50]      & interior \\
+$S_L$           & 174   & [0, 200]          & high (87\% of range) \\
+$S_H$           & 232   & [$S_L{+}50$, 600] & \textbf{at lower bound} ($\approx S_L+50$) \\
+$\tau$          & 0.032 & [0.00, 1.00]      & \textbf{at lower bound} (3.2\% in) \\
+\bottomrule
+\end{tabular}
+\end{center}
+Multiple parameters pinned to bounds is the signature of a constrained optimum the model wants to leave
+but cannot --- not a search failure (16 Sobol starts agreed). The moment fit:
+\begin{center}\small
+\begin{tabular}{clrrr}
+\toprule
+\# & moment & data & v1 model & v2 model \\
+\midrule
+1 & solo SE share              & 0.084 & 0.298 & \textbf{0.287} \\
+2 & dual share                 & 0.026 & 0.311 & \textbf{0.164} \\
+3 & WSE within dual            & 0.161 & 0.998 & 0.9999 \\
+4 & var.\ log sec.\ hours (cons WW) & 0.809 & $\approx0$ & $\approx0$ \\
+5 & var.\ log hours (SE)       & 0.277 & 0.024 & 0.010 \\
+6 & mean log hours, micro SE   & 7.26  & 6.39  & 6.34 \\
+7 & mean log hours, réel SE    & 7.79  & 6.20  & 6.20 \\
+8--10 & micro shares by sector & 0.23/0.26/0.22 & 0.02/0.48/0.44 & 0.01/0.22/0.01 \\
+\bottomrule
+\end{tabular}
+\end{center}
+All ten moments still exceed two sandwich standard errors. $J$ fell from $1.1\times10^{13}$ to
+$6.3\times10^{12}$ but remains overwhelmingly rejected.
+
+% =====================================================================
+\section{What the patches achieved (and therefore what is \emph{not} the problem)}
+% =====================================================================
+\begin{itemize}[leftmargin=1.4cm]
+  \item \textbf{The secondary-wage selection bias is fixed.} The simulated $w_2/w_1$ ratio fell from 1.21
+        to 0.41, with \emph{zero} cells now flagged as inflated. Whatever ails the model, it is not an
+        over-attractive second wage job. (Indeed the second-wage state WW is now even more strongly
+        dominated, $V^{WW}-V^{W}=-540$.)
+  \item \textbf{The stage-1 weighting now ``sees'' the shares.} The diagonal weight revealed a
+        $10^4$ scale spread between the precisely-estimated share moments and the noisy hours moments;
+        re-weighting halved the dual share (0.31$\to$0.16). So the failure is not the identity-weighting
+        problem identified earlier.
+  \item \textbf{Identification improved.} $S_L,S_H$ are now identified (only $\eta_{w2}$ remains weak,
+        because WW is corner-killed and its hours barely matter). So the estimate is not undone by a
+        rank-deficient Jacobian in the structural parameters.
+  \item \textbf{It is not an optimisation failure.} Sixteen starts converged to a point with several
+        parameters jammed against bounds; the multistart agreed. The minimiser found the constrained
+        optimum --- the box is binding, not the search.
+\end{itemize}
+These three patches did what they were designed to do. The residual misfit therefore lies elsewhere.
+
+% =====================================================================
+\section{The decisive new evidence: the SE sorting is inverted}\label{sec:invert}
+% =====================================================================
+Evaluating the solver at $\hat\theta_{v2}$ over the full draw set and decomposing the model's aggregate
+self-employment probability by each worker's \emph{observed} state:
+\begin{center}\small
+\begin{tabular}{lrrr}
+\toprule
+observed state & share of rows & mean $P^{SE}$ & contribution to model SE share \\
+\midrule
+W   & 0.887 & \textbf{0.322} & \textbf{0.285} \\
+SE  & 0.086 & \textbf{0.002} & 0.000 \\
+WSE & 0.004 & 0.335 & 0.001 \\
+WW  & 0.023 & 0.163 & 0.004 \\
+\midrule
+\multicolumn{3}{l}{model SE share} & 0.291 \quad (data: 0.084) \\
+\bottomrule
+\end{tabular}
+\end{center}
+Two facts here are decisive:
+\begin{enumerate}[leftmargin=1.5cm]
+  \item \textbf{Observed self-employed workers are assigned $P^{SE}=0.002$.} The model says the people who
+        \emph{are} self-employed in the data should almost surely not be. They are sorted \emph{out} of SE.
+  \item \textbf{Wage workers are assigned $P^{SE}=0.322$}, and 32.4\% of W worker--draws have
+        $V^{SE}>V^{W}$. Essentially the entire over-predicted SE mass (0.285 of 0.291) comes from wage
+        workers, not from the actual entrepreneurs.
+\end{enumerate}
+The model has the entrepreneurial sorting \emph{inverted}: it pushes wage workers into self-employment and
+pulls the self-employed into wage work. Any explanation of the misfit must account for this inversion ---
+a single ``participation share too high'' framing does not.
+
+% =====================================================================
+\section{Exhaustive enumeration of candidate mechanisms}
+% =====================================================================
+Each candidate is stated, weighed against the evidence, and assigned a verdict.
+
+\subsection{Root causes (evidence-supported)}
+\begin{description}[leftmargin=0.6cm,style=nextline]
+  \item[\textmd{\textbf{R1. The entrepreneurial-ability distribution is positively selected, and was never
+        corrected.}}]
+        The per-cell $\mu^{SE}$ is estimated on \emph{solo-SE workers only} (Step 3). But a worker is
+        observed in SE precisely when their entrepreneurial return is high enough to beat wage work ---
+        the \emph{same} selection logic we corrected for the secondary wage. The SE-only MLE therefore
+        recovers $E[\log a^{SE}\mid \text{chose SE}]$, biased \emph{upward}, not the unconditional cell
+        mean. When wage workers are then assigned a counterfactual entrepreneurial ability drawn from this
+        inflated distribution, they look far too entrepreneurially able --- hence 32\% of them prefer SE.
+        \emph{This is the exact analogue of the W2 Heckman bias, left uncorrected for the SE leg.}
+        \textbf{Verdict: primary root cause}, directly supported by \S\ref{sec:invert} (the over-prediction
+        is entirely a wage-worker phenomenon).
+  \item[\textmd{\textbf{R2. The counterfactual \emph{wage} assigned to self-employed workers is too high.}}]
+        Self-employed workers have no observed wage; the solver draws one from the wage-ability
+        distribution. If that draw is generous, the SE worker's $V^{W}$ exceeds their $V^{SE}$ and they are
+        sorted into W ($P^{SE}=0.002$). The wage distribution is itself estimated on wage earners (also a
+        selected sample), so the drawn counterfactual wage for non-wage workers may be too high.
+        \textbf{Verdict: root cause of the second half of the inversion} (observed SE $\to$ W).
+\end{description}
+
+\subsection{Symptom (the mechanism the estimator used to compensate)}
+\begin{description}[leftmargin=0.6cm,style=nextline]
+  \item[\textmd{\textbf{S1. The participation--hours tension drives $\gamma$ to its floor.}}]
+        Faced with too many wage workers wanting SE (R1), the estimator can suppress SE entry only by
+        raising the entrepreneurial disutility ($\gamma$, $\eta_{se}$). But the \emph{same} disutility sets
+        SE hours: the modelled mean SE hours are already far too low ($e^{6.34}\approx566$ vs.\ data
+        $e^{7.26}\approx1424$ annual). Raising disutility to fix participation (moment 1) lowers hours
+        further (moments 6--7); lowering it to fix hours inflates participation. The weighted optimiser
+        resolved this by pushing $\gamma$ to its \emph{lower} bound (0.215) to rescue the heavily-missed
+        hours moments, at the cost of participation. \textbf{Verdict: symptom, not cause} --- it is the
+        estimator straining against R1 with a single coupled lever.
+\end{description}
+
+\subsection{Contributing structural features}
+\begin{description}[leftmargin=0.6cm,style=nextline]
+  \item[\textmd{\textbf{C1. The ``fixed cost'' $S_g$ is not a fixed cost.}}]
+        $S_L,S_H$ enter the disutility as $a\,\gamma\,(h+S_g)^{1+\eta_{se}}/(1+\eta_{se})$. This is not a
+        lump-sum subtracted from $V^{SE}$ (which would deter participation while leaving the hours
+        first-order condition untouched); it is an \emph{hours-shifter} whose marginal disutility at $h=0$
+        is $a\,\gamma\,S_g^{\eta_{se}}>0$, so a larger $S_g$ both deters entry \emph{and} suppresses hours.
+        The two margins cannot be separated through $S_g$. Compounding this: at $\hat\theta_{v2}$ the entry
+        ``cost'' is only $a\,\gamma\,S_L^{1+\eta_{se}}/(1+\eta_{se})=\mathbf{0.018}$ utils --- numerically
+        inert against consumption utilities of $\sim$50. So $S_L=174$, which \emph{looks} large as a time
+        figure, deters essentially nothing. \textbf{Verdict: contributing} --- it removes the one lever
+        that might have decoupled the margins.
+  \item[\textmd{\textbf{C2. The disutility scale $a$ is borrowed from wage labour supply.}}]
+        $a=2.9\times10^{-9}$ is calibrated so the median \emph{wage} worker is indifferent at observed
+        wage-hours, then applied unchanged to the entrepreneurial leg. There is no guarantee the
+        entrepreneurial hours--disutility trade-off lives at the same scale; if it does not, SE hours and
+        the entry threshold are jointly mis-set. \textbf{Verdict: contributing.}
+  \item[\textmd{\textbf{C3. No outside option: W is the residual.}}]
+        With U removed, every worker must land in W/WW/WSE/SE, and the data place $\sim$89\% in W. The model
+        must therefore make wage work strictly dominant for nearly everyone; the inverted sorting (R1, R2)
+        makes that impossible, so the excess mass spills into SE. \textbf{Verdict: contributing
+        (amplifier), not cause.}
+\end{description}
+
+\subsection{Ruled out (examined and rejected as the driver)}
+\begin{description}[leftmargin=0.6cm,style=nextline]
+  \item[\textmd{\textbf{X1. Secondary-wage selection.}}] Corrected; $w_2/w_1=0.41$, zero inflated cells;
+        WW is corner-killed regardless. Not the driver.
+  \item[\textmd{\textbf{X2. Stage-1 moment weighting.}}] Diagonal weight applied; shares now weighted
+        $\sim$$10^4\times$ more; dual share halved but SE share unmoved. Re-weighting is not the obstacle.
+  \item[\textmd{\textbf{X3. Optimiser non-convergence / local minima.}}] 16 starts agreed; four parameters
+        pinned to bounds. This is a constrained optimum, not a stalled search.
+  \item[\textmd{\textbf{X4. The logit taste-shock scale.}}] A larger scale would pull all shares toward
+        uniform (25\% each) --- the wrong direction for an 89\%-W target. It cannot manufacture the
+        inversion, which is driven by deterministic $V^{SE}>V^{W}$ for 32\% of wage workers.
+  \item[\textmd{\textbf{X5. The 63.9\% corner share in $V^{WW}$.}}] $V^{WW}-V^{W}=-540$; WW is never
+        chosen. The corner is a solver-regime artifact, decoupled from choice. Not a fit driver.
+  \item[\textmd{\textbf{X6. $\gamma_{MH}$ at its upper bound / multi-jobholding cost.}}] $\gamma_{MH}=0.988$
+        is pinned high, maximally penalising dual states --- this is the estimator suppressing WW/WSE, a
+        consequence of the same over-attraction, not an independent cause.
+  \item[\textmd{\textbf{X7. Data-side hours mis-measurement (m6/m7).}}] Conceivable that self-employed
+        hours ($52\times$\code{hhc}) are over-recorded, making the 1424-hour target too high. But even if
+        the target were softened, R1/R2 (the inverted sorting) would remain; mis-measurement cannot
+        explain $P^{SE}=0.002$ for observed entrepreneurs. Not the driver (at most a minor aggravator of S1).
+  \item[\textmd{\textbf{X8. Disutility magnitude / corner over-prediction (the v1 hypothesis).}}] The v1
+        note suspected a too-small $a$ pushing everyone to corners. The reachability test (max-suppression
+        $\to$ SE share 0.05) and this run show the model \emph{can} reach low shares; the obstacle is the
+        \emph{sorting}, not a global scale problem. Superseded.
+\end{description}
+
+% =====================================================================
+\section{The over-identification logic}
+% =====================================================================
+$J$ is rejected because the ten moments are mutually incompatible \emph{under this model's structure}. The
+sharpest conflict is the pair (moment~1, moments~6--7): the data ask for \emph{few} self-employed workers
+who each work \emph{many} hours. The model's only intensive/extensive levers --- $\gamma$ (scales the whole
+entrepreneurial disutility) and $S_g$ (enters $(h+S_g)^{1+\eta_{se}}$) --- each move participation and
+hours \emph{in the same direction}, so the two moments pull $\gamma$ in opposite directions and neither is
+satisfied. Layered on top, the inverted sorting (\S\ref{sec:invert}) means the workers the model places in
+SE are not the high-hours entrepreneurs of the data but a tail of wage workers with inflated drawn ability,
+so even the conditional-hours moments are computed over the wrong population.
+
+% =====================================================================
+\section{Synthesis}
+% =====================================================================
+\begin{enumerate}[leftmargin=1.5cm]
+  \item The patches succeeded at their targets (W2 selection, stage-1 weighting, identification) and can be
+        set aside as causes of the residual misfit.
+  \item The residual misfit is a \textbf{sorting inversion}, established directly: observed self-employed
+        workers receive $P^{SE}=0.002$, while 32\% of wage workers prefer SE, supplying 98\% of the
+        over-predicted SE share.
+  \item The inversion has two roots, both in the \emph{ability assignment}, both instances of
+        positive-selection bias of the kind already corrected for the secondary wage but \emph{not} here:
+        (R1) the entrepreneurial-ability distribution, estimated on solo-SE workers, is biased upward, so
+        counterfactual wage workers look too entrepreneurially able; (R2) the counterfactual wage drawn for
+        self-employed workers, from a wage-earner-estimated distribution, is too high, so the genuine
+        entrepreneurs are sorted into wage work.
+  \item The widely-visible ``participation--hours tension'' (and $\gamma$ at its floor) is a
+        \emph{symptom}: the estimator using a single coupled disutility lever to fight a sorting it cannot
+        win, because (C1) the fixed cost is both numerically inert ($0.018$ utils) and structurally an
+        hours-shifter rather than a lump-sum, so it cannot separate the extensive and intensive margins.
+  \item The over-identification rejection is the formal expression of points 3--4: moments 1 and 6--7 are
+        jointly unreachable under the current entrepreneurial block.
+\end{enumerate}
+
+\end{document}

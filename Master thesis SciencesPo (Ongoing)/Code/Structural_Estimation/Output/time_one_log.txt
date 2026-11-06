@@ -1,0 +1,3 @@
+[est_common] loaded. data SE=0.084 dual=0.026 W=0.890 m11=1.931 ; 2000 workers in solver sample
+frame build=5s ; one full-sample solve=157s
+sweep = 2 frames + ~22 solves => ~57.9 min

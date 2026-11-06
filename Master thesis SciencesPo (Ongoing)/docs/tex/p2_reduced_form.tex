@@ -1,0 +1,80 @@
+\section{The reduced form: interrupted time series}
+\label{sec:its}
+
+\subsection{The idea}
+
+Take the share of employed people who are solo micro-entrepreneurs, quarter by quarter, from 2015Q1 to 2019Q4. That gives 20 points. Before 2018 the points follow a trend. If the reform mattered, the points after 2018 should leave that trend, either by jumping or by growing faster. An interrupted time series (ITS) fits one line before the reform and another after it, and measures the difference.
+
+\subsection{The equation}
+
+With $t = 1$ for 2015Q1 and $t = 13$ for 2018Q1,
+\[
+Y_t = \alpha + \beta_1 t + \beta_2 D_t + \beta_3 P_t + \delta_2 Q2_t + \delta_3 Q3_t + \delta_4 Q4_t + \varepsilon_t ,
+\]
+where $Y_t$ is the weighted share (in percent), $D_t = 1$ from 2018Q1 on, $P_t$ counts quarters since the reform, and the $Q$ terms are quarter dummies that absorb seasonality.
+
+\begin{intuition}[: what each coefficient means]
+\begin{itemize}
+\item $\beta_1$ is the slope before the reform, in percentage points per quarter.
+\item $\beta_1 + \beta_3$ is the slope after the reform. So $\beta_3$ is the change in slope.
+\item $\beta_2$ is a jump in level.
+\end{itemize}
+\end{intuition}
+
+\begin{example}[: Micro only, Table 8 of the thesis]
+$\hat\beta_1 = 0.028$ and $\hat\beta_3 = 0.083$. Before the reform the share grew by 0.028 points per quarter. After it, by $0.028 + 0.083 = 0.111$ points per quarter, about four times faster. Over the 8 post-reform quarters this adds $8 \times 0.083 = 0.66$ points relative to the old trend, on a base of about 1.7\%.
+\end{example}
+
+\begin{caution}[: how $P_t$ is coded]
+The thesis defines $P_t = D_t (t - 13)$, which is 0 in 2018Q1. The code (\code{build\_panel} in \code{utils/its\_helpers.R}) uses $P_t = \max(0, t - 12)$, which is already 1 in 2018Q1. Slopes are unaffected, but $\beta_2$ then measures the jump one quarter before the reform, and the jump in 2018Q1 is $\beta_2 + \beta_3$. For Micro only that is $-0.113 + 0.083 = -0.03$ points, so there is almost no negative jump to explain. The individual-level scripts use the thesis definition. See issue 12 of the code review.
+\end{caution}
+
+\subsection{Standard errors: Newey-West}
+
+Consecutive quarters share many respondents (a person stays six quarters), so the errors $\varepsilon_t$ are correlated over time. Plain OLS standard errors would be too small. Newey-West standard errors allow the errors of two quarters to be correlated if they are at most $L$ quarters apart. The code uses $L = 5$, because two quarters six or more apart never share a respondent. Lags 3 and 7 are reported as robustness.
+
+With only 20 observations and 7 coefficients these standard errors are themselves imprecise, so the ITS is best read as strong descriptive evidence.
+
+\subsection{Hours (intensive margin)}
+
+Same equation, but $Y_t$ is the weighted mean of weekly hours among the people in a category: main-job hours \code{hhc} for Micro only, second-job hours \code{nbtot - hhc} for Wage + Micro.
+
+\subsection{Individual-level models}
+
+The aggregate model cannot control for who is in the sample. If, say, the survey interviewed more educated people after 2018, the share of entrepreneurs could rise for that reason alone. The individual-level models use every person-quarter (about 900,000 rows):
+\[
+\log\frac{\Pr(y_{it}=1)}{1-\Pr(y_{it}=1)} = \beta_0 + \beta_1 T_t + \beta_2 D_t + \beta_3 P_t + \text{quarter dummies} + \gamma' X_{it},
+\]
+with $y_{it} = 1$ if person $i$ is a micro-entrepreneur in quarter $t$. Model 1 has no controls, model 2 adds demographics, model 3 adds underemployment and sector, model 4 lets $\beta_3$ differ by every control.
+
+\begin{example}[: from log-odds to percentage points]
+For Micro only, $\hat\beta_3 = 0.031$ in model 1. With a baseline probability of about 2\%, a change of 0.031 in the log-odds changes the probability by about $0.02 \times 0.98 \times 0.031 = 0.0006$, that is 0.06 percentage points per quarter. That is close to the aggregate estimate of 0.083 points. The key finding is that $\hat\beta_3$ barely moves when controls are added (0.031, 0.031, 0.034), so the acceleration is not a change in sample composition.
+\end{example}
+
+Standard errors are clustered by individual, because a person appears up to six times.
+
+\begin{caution}[: individual clustering]
+$T_t$, $D_t$ and $P_t$ take the same value for everybody in a quarter. Clustering by individual does not capture shocks common to a whole quarter, so the individual-level standard errors on these three terms can be too small. The aggregate model, with 20 points, is the more honest basis for inference on the time terms.
+\end{caution}
+
+\subsection{Robustness checks}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Check & What it does and why \\
+\midrule
+Shorter window & Re-estimate on 2016Q1 to 2019Q4. If 2015 drives the pre-trend, results change. \\
+Placebo date & Pretend the reform happened in 2016Q1, using only pre-reform data. A real effect should not appear at a fake date. \\
+Rolling placebo & Move the fake date across every quarter from 2015Q3 to 2017Q2 at the individual level. \\
+HAC lags & Newey-West with 3, 5 and 7 lags. \\
+RESET test & Checks whether the pre-trend is really linear. \\
+RDiT & Re-estimates the jump and the slope change using only quarters close to 2018Q1, with more weight on the closest ones. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Threats}
+
+Three other reforms happened around the same time: the end of the RSI (the self-employed social security fund) in 2018, the Loi PACTE in 2019 and the conversion of the CICE into lower employer contributions in 2019. The thesis argues that the last two favour wage work, so they would hide part of the effect. This is a reasoned argument, not something the data test.

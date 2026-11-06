@@ -1,0 +1,11 @@
+SD<-getwd(); suppressMessages(source(file.path(SD,"est_common.R"))); source(file.path(SD,"cost_dispersion.R"))
+suppressMessages({library(jsonlite);library(dplyr)})
+ca<-read_json("Data/calib_scalars_4state.json");cb<-ca$calib;tIR<-as.numeric(cb$t_IR);kap<-as.numeric(cb$kappa_reel)
+ext<-ext_sigma(0.90)
+set.seed(20260514);ids3<-sample(unique(wkr$individual_id),3000);dat3<-draws|>filter(individual_id%in%ids3)|>arrange(individual_id,draw_id)
+dat3d<-apply_cost_dispersion(dat3,kap,tIR);PRE<-precompute_inner(dat3d,ext)
+thl<-list(gamma=1.4,gamma_MH=11,phi=0.78,eta_w_2=1.7,eta_se=1.9,S_L=210,S_H=346,tau=0.065,delta_SE=-0.64)
+t0<-Sys.time();for(i in 1:3) o<-solve_inner_par(thl,dat3d,ext,pre=PRE);dt<-as.numeric(Sys.time()-t0,units="secs")/3
+cat(sprintf("per-solve = %.2f s\n",dt))
+cat(sprintf("est GMM evals: stage1<=250 + stage2 6x150 + Jacobian 20 ~= %d solves\n",250+6*150+20))
+cat(sprintf("=> wall-clock (if maxit hit) ~= %.0f min ; (typical NM ~60%% of maxit) ~= %.0f min\n",dt*1170/60,dt*1170*0.6/60))

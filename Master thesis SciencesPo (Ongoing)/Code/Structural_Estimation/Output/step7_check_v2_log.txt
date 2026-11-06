@@ -1,0 +1,117 @@
+Loading required package: pacman
+========================================
+Step 7: two-step GMM  [config = check]
+start: 2026-06-11 09:03:26
+========================================
+
+[7.1] external: a=2.887e-09  eta_w_1=2.330  T=3848  underline_h=468  (w_1_P50=12.704 h_med_P50=1872)
+[7.1] 10 data moments:
+ [1] 0.0838 0.0263 0.1610 0.8093 0.2772 7.2611 7.7860 0.2326 0.2561 0.2235
+[7.2] solver sample: 500 workers, 12,500 rows
+Warning message:
+In randtoolbox::sobol(cfg$K1, dim = 8, scrambling = 1, seed = 20260514) :
+  scrambling is currently disabled.
+[CHK b] external a = 2.887e-09 (> 0, finite) — applies to all starts.
+[7.1c] bootstrap weight matrix (B=100 data-moment resamples)...
+[7.1c] bootstrap SE of the 10 data moments:
+  0.001366  0.0006875  0.0112  0.07028  0.01474  0.02413  0.007062  0.01516  0.008281  0.01018 
+[7.1c] diagonal stage-1 weights 1/SE^2:
+  5.362e+05  2.116e+06  7965  202.5  4605  1717  2.005e+04  4351  1.458e+04  9657 
+[7.1c] moment-scale spread (max/min weight) = 1.045e+04  (was 1 under identity)
+[7.1c] cond(S_hat)=8.79e+03
+[7.2] 3 Sobol starts; Nelder-Mead maxit=15, diagonal stage-1 weight...
+    [09:03:42] stage=stage1  eval=20  elapsed=0.3 min  best_obj=5.9686e+05
+   start  1: obj=5.9686e+05  theta=[1.100 0.500 0.550 2.525 2.000 132.500 325.000 0.500]
+    [09:03:48] stage=stage1  eval=40  elapsed=0.4 min  best_obj=5.9686e+05
+   start  2: obj=1.7491e+06  theta=[1.550 0.250 0.775 1.288 2.750 50.000 462.500 0.250]
+   start  3: obj=1e+12  theta=[0.650 0.750 0.325 3.763 1.250 150.000 200.000 0.750]
+[7.2] start-objective distribution: min=5.9686e+05 median=1.7491e+06 max=1e+12 (spread=1.68e+06)
+[7.2] top-2 theta (param x rank):
+        [,1]     [,2]
+[1,]   1.100   1.5500
+[2,]   0.500   0.2500
+[3,]   0.550   0.7750
+[4,]   2.525   1.2875
+[5,]   2.000   2.7500
+[6,] 132.500  50.0000
+[7,] 325.000 462.5000
+[8,]   0.500   0.2500
+[7.2] theta_hat_1: stage1-obj(W_diag)=5.9686e+05 ; identity SSQ=2.677 (prev run approx 5.1)
+[7.4] second-stage GMM (optimal W)...
+    [09:03:54] stage=stage2  eval=60  elapsed=0.5 min  best_obj=5.9686e+05
+    [09:03:59] stage=stage2  eval=80  elapsed=0.6 min  best_obj=5.9686e+05
+[7.4] theta_hat obj=6.958e+05
+[7.4] corner WW share=59.2%  WSE=0.4%  a_hat=2.887e-09
+[7.5] G'WG near-singular (rcond=1.81e-13) -> Moore-Penrose pseudo-inverse; SEs unreliable for weak directions.
+
+
+==================== FINAL REPORT [config = check] ====================
+
+(1) theta_hat (point estimate +/- sandwich SE):
+    gamma     =          1.1   SE = 0.00039134    [0.2, 2]
+    gamma_MH  =          0.5   SE = 6.9214e-05    [0, 1]
+    phi       =         0.55   SE = 7.512e-05     [0.1, 1]
+    eta_w_2   =        2.525   SE = 1.1121e-05    [0.05, 5]
+    eta_se    =            2   SE = 4.8628e-05    [0.5, 3.5]
+    S_L       =          165   SE = 2.2476e-05    [0, 200]
+    S_H       =          325   SE = 2.9849e-05    [50, 600]
+    tau       =          0.5   SE = 2.046e-05     [0, 1]
+
+(2) Moment fit (data, model, residual, 95% sandwich CI on residual):
+    #   moment                        data     model     resid               95% CI flag
+    1   solo SE share              0.08378    0.3002   -0.2164  [ -0.2191, -0.2138]  ** (|resid|>2SE)
+    2   dual share                 0.02631    0.5319   -0.5056  [  -0.507, -0.5043]  ** (|resid|>2SE)
+    3   WSE within dual              0.161    0.8754   -0.7144  [ -0.7364, -0.6924]  ** (|resid|>2SE)
+    4   var log h_sec (cons WW)     0.8093  0.001393    0.8079  [  0.6702,  0.9457]  ** (|resid|>2SE)
+    5   var log h (SE)              0.2772   0.01584    0.2613  [  0.2324,  0.2902]  ** (|resid|>2SE)
+    6   mean log h micro             7.261      7.23   0.03097  [-0.01633, 0.07827]
+    7   mean log h reel              7.786     7.052    0.7337  [  0.7198,  0.7475]  ** (|resid|>2SE)
+    8   micro share sec1            0.2326    0.3507   -0.1181  [ -0.1479,-0.08844]  ** (|resid|>2SE)
+    9   micro share sec2            0.2561    0.5162   -0.2601  [ -0.2763, -0.2438]  ** (|resid|>2SE)
+    10  micro share sec3            0.2235    0.9413   -0.7178  [ -0.7377, -0.6979]  ** (|resid|>2SE)
+    -> poorly-fit moments (>2 SE): 1, 2, 3, 4, 5, 7, 8, 9, 10
+
+(4) external disutility scale a = 2.887e-09  [IN expected range 1e-10..1e-6]
+
+(5) J-statistic = 2.602e+13   df = 2 (10 moments - 8 params)   p-value = 0
+
+(6) Sensitivity matrix dG/dtheta (rows = 8 params, cols = 10 moments):
+                     m1       m2       m3       m4       m5       m6       m7       m8       m9      m10
+    gamma      -7.4e-03 -1.9e-02 -1.3e-02  2.6e-06  3.6e-03 -3.5e-01 -4.1e-01  2.0e-04  7.3e-03  4.2e-03
+    gamma_MH    5.9e-03 -5.6e-02  7.7e-03 -3.2e-03  4.4e-04 -2.2e-03  5.6e-03  3.0e-04  1.4e-03 -6.1e-03
+    phi         5.1e-03 -5.5e-02 -2.2e-02 -2.2e-04  5.1e-04 -2.2e-03  5.9e-03 -3.0e-05  3.2e-03 -6.3e-03
+    eta_w_2     1.2e-02 -4.6e-02  2.5e-01 -2.9e-02 -1.6e-04 -1.4e-03  2.0e-03  2.9e-03 -1.4e-02 -3.6e-03
+    eta_se     -4.1e-02 -3.0e-01 -1.6e-01 -6.0e-04  2.4e-02 -2.8e+00 -3.2e+00  1.4e-03  6.7e-02  1.3e-02
+    S_L        -8.3e-06 -1.3e-04 -5.7e-05 -3.5e-07 -3.5e-05 -4.9e-04  1.3e-07 -6.6e-06 -2.2e-05 -1.9e-06
+    S_H        -3.1e-06 -4.9e-05 -1.8e-05 -4.6e-08  5.0e-05 -4.7e-06 -6.0e-04  7.0e-06  4.0e-05  4.0e-06
+    tau         1.1e-02  5.0e-02  3.0e-02  1.8e-05  6.3e-03  7.1e-02 -1.3e-04  5.5e-03  2.4e-02  2.9e-03
+
+(7) WEAKLY IDENTIFIED (max|sens| < 1e-3): S_L, S_H
+
+(8) corner share in V^WW = 59.2% (interior 40.8%)
+    corner WW share > 5% -> by cell (top 10):
+           cell corner_share   n
+1   35-44|low|F    0.8400000 175
+2   55-64|mid|F    0.8114286 350
+3  45-54|high|M    0.8000000 600
+4  55-64|high|M    0.7490909 275
+5   55-64|low|M    0.7028571 175
+6  35-44|high|F    0.6920000 750
+7   55-64|mid|M    0.6904348 575
+8  45-54|high|F    0.6773333 375
+9   55-64|low|F    0.6757895 475
+10  45-54|low|M    0.6633333 300
+
+(9) estimation runtime = 0.01 hours
+
+---- CHECKPOINTS ----
+    [!]  (e) HALT: corner WW share 59.2% > 10% (something is wrong) 
+    [!]  (f) weakly identified fixed cost(s): S_L, S_H 
+    [!]  (SE) G'WG singular -> sandwich SEs via pseudo-inverse; unreliable for weakly-identified params 
+    [!]  (3a) stage-1 best obj=5.97e+05 not < 1.0 (identity SSQ=2.68 vs prev ~5.1) 
+=================================================================
+
+[SAVE] theta_hat_check_v2.json written.
+========================================
+Step 7 complete.
+========================================

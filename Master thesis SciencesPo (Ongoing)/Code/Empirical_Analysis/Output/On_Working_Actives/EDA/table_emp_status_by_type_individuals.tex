@@ -1,0 +1,37 @@
+\begin{table}[htbp]
+  \centering
+  \caption{Unique-individual employment-status counts by job type, pre vs post 2018-Q1 reform}
+  \label{tab:emp_status_by_type_individuals}
+  \small
+  \begin{tabular}{lcccc cccc}
+    \toprule
+    & \multicolumn{4}{c}{\textit{Pre-reform (2016--17)}} & \multicolumn{4}{c}{\textit{Post-reform (2018--19)}} \\
+    \cmidrule(lr){2-5} \cmidrule(lr){6-9}
+    Category & Under. & Over. & Normal & Total & Under. & Over. & Normal & Total \\
+    \midrule
+    \multicolumn{9}{l}{\textit{Panel A --- micro\_type}} \\
+    \addlinespace[2pt]
+    Wage only & 18,988 & 2,291 & 80,251 & 101,530 & 18,063 & 2,316 & 86,135 & 106,514 \\
+    Micro only & 730 & 31 & 1,579 & 2,340 & 879 & 29 & 2,338 & 3,246 \\
+    Wage + Wage & 1,137 & 91 & 2,876 & 4,104 & 1,017 & 84 & 2,997 & 4,098 \\
+    Wage + Micro & 113 & 14 & 374 & 501 & 158 & 12 & 497 & 667 \\
+    Micro + Wage & 54 & 2 & 96 & 152 & 44 & 2 & 130 & 176 \\
+    Micro + Micro & 14 & 0 & 35 & 49 & 32 & 2 & 53 & 87 \\
+    \addlinespace[4pt]
+    \midrule
+    \multicolumn{9}{l}{\textit{Panel B --- indep\_type}} \\
+    \addlinespace[2pt]
+    Wage only & 18,946 & 2,289 & 80,109 & 101,344 & 18,031 & 2,314 & 86,008 & 106,353 \\
+    Independent only & 1,238 & 332 & 8,086 & 9,656 & 1,453 & 351 & 9,274 & 11,078 \\
+    Wage + Wage & 1,135 & 90 & 2,866 & 4,091 & 1,012 & 83 & 2,993 & 4,088 \\
+    Wage + Independent & 160 & 21 & 581 & 762 & 207 & 20 & 720 & 947 \\
+    Independent + Wage & 76 & 9 & 243 & 328 & 62 & 6 & 300 & 368 \\
+    Independent + Independent & 43 & 9 & 198 & 250 & 50 & 8 & 226 & 284 \\
+    \bottomrule
+  \end{tabular}
+  \begin{minipage}{\linewidth}
+    \vspace{4pt}
+    \footnotesize
+    \textit{Notes:} \textbf{Distinct-individual} counts: each person is counted once per period, snapshotted at their last observed wave within that period (done separately per classification, on that classification's non-NA waves). Rows sum to the period's distinct-individual total per panel. Underemployed $=$ \texttt{stplc}~$=1$; Overemployed $=$ \texttt{stmn}~$=1$; Normal $=$ neither. Precedence Under~$>$~Over; the stplc/stmn overlap is empty. Sample: acteu = 1, age $\geq$ 15, non-AZ, 2016-Q1 to 2019-Q4. Wage only / Wage + Wage rows coincide across panels by construction. Counts are lower than the observation-count table (\texttt{table\_emp\_status\_by\_type}) because the rotating panel observes each individual in up to $\sim$6 quarters.
+  \end{minipage}
+\end{table}

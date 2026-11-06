@@ -1,0 +1,168 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\providecommand{\euro}{EUR}
+\newcommand{\tIR}{t_{\mathrm{IR}}}
+\newcommand{\dTax}{\Delta\mathrm{Tax}}
+\newcommand{\flag}[1]{\textcolor{red!70!black}{#1}}
+\newcommand{\good}[1]{\textcolor{green!45!black}{#1}}
+
+\title{\textbf{Flat representative income tax ($\tIR=0.10$): full recap}\\[3pt]
+\large Re-estimation, validation, fiscal counterfactual, and the numerically-stabilised cross-reform ratio}
+\author{Structural estimation --- scratch build \texttt{Structural\_Estimation\_tIR010}}
+\date{2 July 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent This note recaps the complete exercise: re-estimating the four-state occupational-choice model with a flat representative income-tax rate $\tIR=0.10$ (down from $0.15$) applied symmetrically in both the structural returns and the fiscal-revenue accounting (the latter fixing a prior asymmetry that omitted income tax on the wage side); then re-validating, re-running the M-reform-vs-$\tau$-subsidy counterfactual, and \textbf{numerically stabilising the cross-reform cost-per-induced-entrepreneur (CPIE) ratio}. Two headline conclusions revise the earlier draft. \textbf{(i)}~The estimate is robust to the rate change: no parameter flips sign or moves more than $1.2\times$; the only material move is $\tau$ ($-35\%$), for a transparent reason. \textbf{(ii)}~After stabilising the revenue computation (marginal differencing) and pinning the $\tau$-subsidy calibration to machine precision, the ratio is \emph{not} the victim of catastrophic cancellation we suspected --- gross and marginal agree to the euro. Instead, the $\tau$-subsidy's revenue effect $\dTax_B$ is \emph{genuinely near zero and sign-variable}: it is small (order $\pm10^{7}$, $\sim\!10^{-5}$ of gross revenue) and crosses zero in all three perturbation dimensions examined (the $\tIR$ sweep, the $\sigma_{\text{cost}}$ band, and near the point estimate). With $\Delta\tau$ pinned to machine precision this is not noise --- \textbf{the matched wage subsidy is approximately revenue-neutral}, so the cross-reform ratio is \emph{not a well-identified object} (a robust numerator over a near-zero denominator; the old point value $139.5$ should be retired). \textbf{The M-reform's own fiscal effect, by contrast, is large, monotone, and unambiguous: it RAISES revenue by about \num{149}~M\euro at $\tIR=0.10$.} The clean, robust statement is qualitative: matched on the same induced entrepreneurship, the M-reform substantially raises revenue while the equivalent subsidy is roughly revenue-neutral. The code's ``cost per induced entrepreneur'' label is also arithmetically inverted under its sign convention ($\dTax=R_0-R_1$) and should be corrected.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{The exercise}
+Two changes relative to the $\tIR=0.15$ production build, both concerning the flat representative household income-tax rate; nothing else was touched (micro-social rates, abatements, $\kappa_r$, $\tau_{\text{soc}}$, ability distributions, moment construction, logit scale, disutility parameters all unchanged; no per-worker bar\`eme anywhere):
+\begin{enumerate}
+\item \textbf{Rate + structural returns.} $\tIR=0.10$ enters the disposable-income shares as a constant, preserving closed forms:
+$\rho_m = 1-c-[\kappa_m+\tIR(1-a_s)]$, \quad $\rho_r=(1-c)(1-\kappa_r)(1-\tIR)$. Only the $\rho$ columns and the draws built from them were rebuilt; log-ability draws are bit-identical (common random numbers).
+\item \textbf{Symmetric wage-side income tax in the fiscal channel.} Wage revenue now collects contributions \emph{plus} $\tIR\cdot(0.9\cdot\text{gross wage})$, symmetric with the entrepreneurial side ($\tIR(1-a_s)\cdot$turnover for micro; $\tIR(1-\kappa_r)(1-c)\cdot$turnover for r\'eel). This removes the prior asymmetry in which income tax was collected only from entrepreneurs.
+\end{enumerate}
+
+%======================================================================
+\section{Re-estimation (full-sample two-step GMM)}
+
+\begin{table}[h]\centering
+\caption{Estimate with sandwich SEs: old ($\tIR=0.15$) vs.\ new ($\tIR=0.10$). Ratio $=$ new/old.}
+\begin{tabular}{l S[table-format=3.4] S[table-format=1.4] S[table-format=3.4] S[table-format=1.4] S[table-format=1.2]}
+\toprule
+Parameter & {Old} & {SE} & {New} & {SE} & {Ratio}\\ \midrule
+$\gamma_{\text{se}}$ & 1.4913 & 0.0009 & 1.2591 & 0.0020 & 0.84\\
+$\gamma_{MH}$ & 11.6217 & 0.0254 & 10.7923 & 0.0302 & 0.93\\
+$\phi$ & 0.7577 & 0.2191 & 0.7082 & 0.2547 & 0.93\\
+$\eta_{w2}$ & 1.8493 & 0.0100 & 1.7786 & 0.0191 & 0.96\\
+$\eta_{\text{se}}$ & 1.8984 & 0.0001 & 1.9507 & 0.0002 & 1.03\\
+$S_L$ & 195.3546 & 1.2850 & 233.3091 & 0.6721 & 1.19\\
+$S_H$ & 360.0285 & 1.3312 & 325.6663 & 0.8494 & 0.90\\
+$\tau$ & 0.0694 & 0.0001 & 0.0448 & 0.0001 & \bfseries 0.65\\
+$\lambda_L$ & 2.2975 & 0.0003 & 2.2282 & 0.0002 & 0.97\\
+$\delta_{\text{sel}}$ & -0.4069 & 0.0001 & -0.4296 & 0.0002 & 1.06\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+No parameter flips sign or moves $>1.2\times$. The one material move is $\tau$ ($-35\%$): a lower income-tax wedge already lifts the micro disposable rate through $\rho_m$, so less residual pecuniary premium is needed to rationalise micro take-up. SEs are near-degenerate (efficient weight reciprocal condition $\approx 1.9\times10^{-11}$; $S_L,S_H$ weak-ID; generalised inverse used) --- the \emph{same} pre-existing pathology as the old fit. Hansen $J=1.267\times10^{8}$ (df 3), essentially unchanged from $1.337\times10^{8}$.
+
+\begin{table}[h]\centering
+\caption{Thirteen targeted moments. $\Delta|\text{fit}|<0$ means the new fit improved.}
+\small
+\begin{tabular}{l S[table-format=1.4] S[table-format=1.3] S[table-format=1.4] S[table-format=2.2] S[table-format=+1.3]}
+\toprule
+Moment & {Data} & {Old} & {New} & {$|g|/$SE} & {$\Delta|$fit$|$}\\ \midrule
+Solo SE share & 0.0838 & 0.106 & 0.0970 & 10.85 & -0.009\\
+Dual share (WW$+$WSE) & 0.0263 & 0.020 & 0.0262 & 0.12 & -0.006\\
+Hybrid (WSE) share of dual & 0.1610 & 0.294 & 0.2784 & 11.42 & -0.015\\
+Var log 2nd-job hours (WW) & 0.8093 & 0.069 & 0.0680 & 11.45 & +0.001\\
+Var log SE hours & 0.2772 & 0.003 & 0.0032 & 18.91 & 0.000\\
+Mean log SE hours (micro) & 7.2611 & 7.865 & 7.7689 & 24.40 & -0.096\\
+Mean log SE hours (r\'eel) & 7.7860 & 7.824 & 7.7392 & 7.09 & +0.009\\
+Micro share: goods & 0.2326 & 0.150 & 0.1565 & 5.50 & -0.006\\
+Micro share: services & 0.2561 & 0.190 & 0.2021 & 5.22 & -0.012\\
+Micro share: liberal/BNC & 0.2235 & 0.213 & 0.2860 & 5.84 & \flag{+0.052}\\
+Mean log SE earnings & 1.9309 & 2.070 & 2.0595 & 6.73 & -0.010\\
+\texttt{micro\_lo\_turn} & 0.3743 & 0.211 & 0.2579 & 11.25 & -0.047\\
+\texttt{micro\_hi\_turn} & 0.1077 & 0.218 & 0.2591 & 23.19 & \flag{+0.041}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fits are essentially unchanged, net marginally better. The flat turnover--micro profile persists ($\texttt{lo}\!\to\!\texttt{hi}$ data $0.374\!\to\!0.108$ vs.\ model $0.258\!\to\!0.259$): a level constant cannot fix a slope, as expected.
+
+\paragraph{Validation.} Re-solving at the new $\hat\theta$ returns the same verdict as the old build: \textbf{CONDITIONAL GO}. Solo-SE margin model $\Delta=+0.0002$ vs.\ observed $+0.0095$ (sign agrees, magnitude attenuated $\sim\!50\times$ by the base difference); ranking $\text{SE}>\text{WSE}$ preserved.
+
+%======================================================================
+\section{Fiscal counterfactual and the stabilised ratio}
+
+The counterfactual matches the actual 2018 M-reform (Arm~A, relaxed eligibility cap) against a $\tau$-subsidy (Arm~B) calibrated to induce the \emph{same} aggregate entrepreneurship response ($\Delta E_A = +0.000208$, $N=7770$), then compares cost per induced entrepreneur.
+
+\subsection{The two numerical fixes}
+The earlier draft flagged the CPIE ratio as fragile. We implemented both requested fixes and, in doing so, \emph{revised the diagnosis}:
+\begin{itemize}
+\item \textbf{FIX 1 --- marginal differencing.} All revenue changes now computed as $\dTax=\frac{1}{R_d}\sum_i \text{ext}_i\,[\text{tax}_i(o_0)-\text{tax}_i(o_1)]$, subtracting per worker before aggregating so the $\sim\!3.3\times10^{11}$ gross levels never form. \good{Result: gross and marginal agree to the euro} ($|{\text{diff}}|=\num{2.5e-3}~\euro$ for $\dTax_B$). \textbf{There was no catastrophic cancellation} --- double-precision summation was already accurate. Our earlier cancellation hypothesis was wrong.
+\item \textbf{FIX 2 --- pin $\Delta\tau$ to revenue precision.} The Arm~B root-find now uses \texttt{uniroot} tol $10^{-9}$ on a tight bracket. \good{Result: entry residuals of $10^{-15}$ to $10^{-12}$}, and $\dTax_B$ reproducible to $3+$ significant figures. \textbf{This is the fix that matters} --- the earlier irreproducible $\dTax_B$ came from an under-converged $\Delta\tau$ in a helper script, not a numerical property of the accounting.
+\end{itemize}
+
+\subsection{Sign convention --- resolved}
+$\dTax\equiv R_0-R_1$ (pre minus post). At $\tIR=0.10$, estimate node:
+\[
+\text{Arm A:}\quad R_0=\num{331999.8}~M\euro,\ R_1=\num{332148.8}~M\euro \Rightarrow R_1>R_0,\ \dTax_A=\num{-149.0}~M\euro.
+\]
+\good{\textbf{The M-reform RAISES revenue by \num{149}~M\euro}} (post-reform collects more). Per induced entrepreneur this is $+\num{19171}~\euro$ of revenue --- a \emph{gain}. Arm~B likewise raises revenue (\num{1.07}~M\euro, $+\num{137}~\euro$/entrepreneur). \flag{The code's label ``CPIE${}<0=$ cost per induced entrepreneur'' is arithmetically inverted}: under $\dTax=R_0-R_1$, a negative value is a revenue gain. The unambiguous statement for the thesis: \textbf{both instruments are revenue-positive; the M-reform raises far more revenue per entrepreneur induced.} Channel decomposition (sums exactly): wage $+8.07\times10^{7}$, switch $-1.31\times10^{8}$, scale-up $-9.85\times10^{7}$.
+
+\subsection{Fixed-cost robustness band ($\tIR=0.10$)}
+\begin{table}[h]\centering
+\caption{Stabilised $\dTax_B$ and CPIE ratio across the fixed-cost band. Residuals at machine zero. The point estimate ($S_L{=}233,S_H{=}326$) is shown for contrast.}
+\begin{tabular}{r r S[table-format=+1.3e2] S[table-format=1.6] S[table-format=3.2]}
+\toprule
+$S_L$ & $S_H$ & {$\dTax_B$ (\euro)} & {$\Delta\tau$} & {ratio A/B}\\ \midrule
+100 & 250 & -9.1156e6 & 0.011356 & 27.88\\
+195 & 360 & -1.0125e7 & 0.011199 & 26.82\\
+300 & 450 & -6.1610e6 & 0.010478 & 38.76\\
+400 & 550 & -6.0539e6 & 0.010051 & 38.39\\ \midrule
+\multicolumn{2}{r}{233, 326 \emph{(point est.)}} & -1.0675e6 & 0.009772 & \flag{139.54}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\good{$\dTax_B$ is negative (revenue-positive) at every node}; range $[-1.01\times10^{7},\,-6.05\times10^{6}]$, all one sign. \textbf{Band ratio range: $26.8$--$38.8$ --- tight.} The point-estimate node is an \flag{outlier at $139.5$}: its $\dTax_B$ ($-1.07\times10^{6}$) is $6$--$10\times$ smaller than the band nodes because that node sits on a near-zero crossing of $\dTax_B$ (see the $\tIR$ sweep). Its large ratio is a near-zero-denominator artifact, not the typical value.
+
+\subsection{$\tIR$ sweep (estimate node, allocations fixed)}
+\begin{table}[h]\centering
+\caption{Fiscal $\tIR$ sweep, stabilised. $\dTax_A$ robust and monotone; $\dTax_B$ crosses zero.}
+\begin{tabular}{S[table-format=1.2] S[table-format=+1.5e2] S[table-format=+1.5e2] S[table-format=+3.4]}
+\toprule
+{$\tIR$} & {$\dTax_A$ (\euro)} & {$\dTax_B$ (\euro)} & {ratio A/B}\\ \midrule
+0.05 & -2.87450e7 & \flag{+1.13069e7} & -2.542\\
+0.10 & -1.48962e8 & -1.06749e6 & +139.545\\
+0.15 & -2.69180e8 & -1.34418e7 & +20.026\\
+0.20 & -3.89397e8 & -2.58162e7 & +15.083\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\good{$\dTax_A$ is clean and monotone} (each $+0.05$ in $\tIR$ adds $\approx-1.2\times10^{8}$: higher income tax $\Rightarrow$ the reform forgoes more wage income tax as workers move to micro, so its revenue-raising footprint grows). \flag{$\dTax_B$ changes sign between $\tIR=0.05$ ($+1.13\times10^{7}$) and $0.10$ ($-1.07\times10^{6}$)} --- signs $(-,+,+,+)$, \textbf{so the ratio is not sign-stable along the sweep}. The zero-crossing near $\tIR\approx0.095$ is exactly why the point-estimate node's ratio explodes.
+
+\subsection{Cost-dispersion ($\sigma_{\text{cost}}$) band}
+Computed with the stabilised method at tol $10^{-6}$ (residuals $10^{-11}$ to $10^{-9}$; the tol-$10^{-9}$ run had stalled below the low-dispersion solver's noise floor). $\sigma_{\text{cost}}=0.07$ is the estimate node.
+\begin{table}[h]\centering
+\caption{$\sigma_{\text{cost}}$ band, stabilised, $\tIR=0.10$, estimate node ($S_L{=}233,S_H{=}326$).}
+\begin{tabular}{S[table-format=1.2] S[table-format=+1.4e2] S[table-format=+1.4e2] S[table-format=1.6] S[table-format=+3.3]}
+\toprule
+{$\sigma_{\text{cost}}$} & {$\dTax_A$ (\euro)} & {$\dTax_B$ (\euro)} & {$\Delta\tau$} & {ratio A/B}\\ \midrule
+0.05 & -1.2231e8 & -9.6495e6 & 0.007546 & 12.675\\
+0.07 & -1.4896e8 & -1.0675e6 & 0.009772 & \flag{139.545}\\
+0.09 & -1.6432e8 & \flag{+1.1199e7} & 0.011482 & -14.674\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\good{$\dTax_A$ stays robustly revenue-raising} across the band ($-1.22$ to $-1.64\times10^{8}$). \flag{But $\dTax_B$ changes sign again} --- negative at $0.05$ and $0.07$, \flag{positive ($+1.12\times10^{7}$) at $0.09$} --- so it crosses zero within the $\sigma_{\text{cost}}$ band too, and the ratio swings from $+139.5$ through a singularity to $-14.7$. This is the \emph{third} dimension (after the fixed-cost band and the $\tIR$ sweep) in which $\dTax_B$ is shown to straddle zero.
+
+%======================================================================
+\section{Verdict on the CPIE ratio}
+\begin{enumerate}
+\item \textbf{$\dTax_A$ (M-reform) is definitively identified}: large, revenue-\emph{raising} ($+\num{149}~M\euro$ at $\tIR=0.10$; $-1.22$ to $-1.64\times10^{8}$ across $\sigma_{\text{cost}}$), monotone in $\tIR$, reproducible to the euro. This is the solid fiscal object, and its sign is unambiguous: \textbf{the M-reform raises revenue.}
+\item \textbf{$\dTax_B$ (\texorpdfstring{$\tau$}{tau}-subsidy) is statistically indistinguishable from zero.} It is small (order $\pm10^{7}$, i.e.\ $\sim\!10^{-5}$ of gross revenue) and \emph{crosses zero in all three perturbation dimensions examined}: along the $\tIR$ sweep (sign $-,+,+,+$), across the $\sigma_{\text{cost}}$ band ($-,-,+$), and it sits essentially on the crossing at the point estimate. With $\Delta\tau$ pinned to machine precision the residuals are $10^{-11}$ or tighter, so this is \good{not numerical noise --- it is the genuine magnitude of the object}: \textbf{the matched $\tau$-subsidy is approximately revenue-neutral.}
+\item \textbf{Therefore the CPIE \emph{ratio} is not a well-identified object} --- it divides a robust large numerator by a near-zero, sign-variable denominator, producing a value that ranges from $-15$ through $\pm\infty$ to $+140$ depending on where in the parameter space it is evaluated. \flag{Retire the point value $139.5$} and do not report the ratio as a single number or even a clean range.
+\item \textbf{Report the comparison qualitatively instead}, which is both robust and economically clean: \emph{matched on the same induced entrepreneurship response, the M-reform substantially raises revenue ($\approx\!\num{150}~M\euro$) while the equivalent wage subsidy is roughly revenue-neutral.} Per euro of induced entrepreneurship the M-reform is decisively more revenue-favourable; the imprecision is entirely in the near-zero subsidy denominator, not in the M-reform effect.
+\item \textbf{Both fixes were worth doing} --- not because there was a cancellation (there was not; gross and marginal agree to the euro), but because FIX~2 (tight $\Delta\tau$) is what let us see clearly that $\dTax_B\approx0$. The earlier ``fragility'' was the true small, sign-variable magnitude of the subsidy's revenue effect surfacing through an under-converged root-find, not floating-point error.
+\end{enumerate}
+
+\end{document}

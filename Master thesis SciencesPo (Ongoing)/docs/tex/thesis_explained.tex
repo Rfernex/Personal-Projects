@@ -1,0 +1,66 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\hypersetup{colorlinks=true, linkcolor=blue!50!black, urlcolor=blue!60!black}
+\setlength{\parindent}{0pt}
+\sloppy
+\setlength{\parskip}{0.55em}
+\setlist{itemsep=0.2em, topsep=0.3em}
+
+% Boxes
+\newtcolorbox{example}[1][]{colback=blue!3, colframe=blue!45!black, boxrule=0.5pt,
+  fonttitle=\bfseries, title={Example#1}, breakable}
+\newtcolorbox{intuition}[1][]{colback=green!3, colframe=green!40!black, boxrule=0.5pt,
+  fonttitle=\bfseries, title={In plain words#1}, breakable}
+\newtcolorbox{caution}[1][]{colback=orange!4, colframe=orange!70!black, boxrule=0.5pt,
+  fonttitle=\bfseries, title={Watch out#1}, breakable}
+\newtcolorbox{incode}[1][]{colback=gray!4, colframe=gray!55, boxrule=0.4pt,
+  fonttitle=\bfseries, title={In the code#1}, breakable}
+
+\lstset{basicstyle=\small\ttfamily, columns=fullflexible, keepspaces=true,
+  breaklines=true, frame=none, backgroundcolor=\color{gray!6}, xleftmargin=0.5em}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\E}{\mathbb{E}}
+
+\title{Understanding the thesis from the inside\\[0.3em]
+\large The code, the model and the structural estimation, explained step by step}
+\author{Companion document to the replication package of\\
+``Self-Employment and Dual-Jobholding in France\\after the 2018 Micro-Entrepreneur Reform''\\[0.4em]
+Romain Fernex}
+\date{October 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document explains, in simple terms and with numerical examples, everything the replication code does: how survey answers become occupational states, how the interrupted time series is estimated, how the structural model is built and solved, how its ten parameters are estimated by GMM, and how the model is used for the validation and the counterfactual. Every number comes from the saved outputs of the pipeline or from running the model's own solver. Where the code has a weakness, a ``Watch out'' box says so and points to the code review (\code{docs/code\_review.md}).
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\input{p1_overview}
+\input{p2_reduced_form}
+\input{p3_model}
+\input{p4_estimation}
+\input{p5_policy}
+\input{p6_code}
+
+\end{document}

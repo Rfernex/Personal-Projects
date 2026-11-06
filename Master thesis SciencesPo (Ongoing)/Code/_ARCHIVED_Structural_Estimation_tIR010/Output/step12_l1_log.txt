@@ -1,0 +1,209 @@
+Loading required package: pacman
+[est_common] loaded. data SE=0.084 dual=0.026 W=0.890 m11=1.931 ; 2000 workers in solver sample
+[L1] Stage 0: baseline (lambda_L=1)...
+Warning message:
+In randtoolbox::sobol(K, dim = length(lo), scrambling = 1, seed = 20260514) :
+  scrambling is currently disabled.
+$m_data
+ [1] 0.08377681 0.02630658 0.16100626 0.80931697 0.27715496 7.26112779
+ [7] 7.78601040 0.23257747 0.25610698 0.22353820 1.93091548
+
+$MNAMES
+ [1] "SE share"       "dual share"     "WSE/dual"       "var.logh2(cWW)"
+ [5] "var.logh(SE)"   "meanlogh(mic)"  "meanlogh(reel)" "micro.s1"      
+ [9] "micro.s2"       "micro.s3"       "mean.logy_SE"  
+
+$stages
+$stages$`0`
+$stages$`0`$stage
+[1] 0
+
+$stages$`0`$name
+[1] "baseline: gamma_MH+Xi+sigma0.9+cc"
+
+$stages$`0`$sigma
+[1] 0.9
+
+$stages$`0`$cc_lambda
+[1] 1
+
+$stages$`0`$theta
+$stages$`0`$theta$gamma
+[1] 1.1
+
+$stages$`0`$theta$gamma_MH
+[1] 6
+
+$stages$`0`$theta$phi
+[1] 0.55
+
+$stages$`0`$theta$eta_w_2
+[1] 2.525
+
+$stages$`0`$theta$eta_se
+[1] 2
+
+$stages$`0`$theta$S_L
+[1] 100
+
+$stages$`0`$theta$S_H
+[1] 325
+
+$stages$`0`$theta$tau
+[1] 0.5
+
+$stages$`0`$theta$lambda_L
+[1] 1
+
+
+$stages$`0`$shares
+          W        dual          SE        WSEd 
+0.948234352 0.007572995 0.044192653 0.418036878 
+
+$stages$`0`$sorting
+         W         SE 
+0.03567789 0.11003675 
+
+$stages$`0`$mm
+ [1] 0.044192653 0.007572995 0.418036878 0.022839419 0.005400181 7.700481123
+ [7] 7.654044694 0.224405499 0.450424245 0.619821458 2.814837534
+
+$stages$`0`$obj
+[1] 7082.395
+
+
+
+   obj=7.08e+03 | W=0.948 dual=0.008 SE=0.044 | PSE W/SE=0.036/0.110
+[L1] Stage 1: + logit scale lambda_L...
+Warning message:
+In randtoolbox::sobol(K, dim = length(lo), scrambling = 1, seed = 20260514) :
+  scrambling is currently disabled.
+$m_data
+ [1] 0.08377681 0.02630658 0.16100626 0.80931697 0.27715496 7.26112779
+ [7] 7.78601040 0.23257747 0.25610698 0.22353820 1.93091548
+
+$MNAMES
+ [1] "SE share"       "dual share"     "WSE/dual"       "var.logh2(cWW)"
+ [5] "var.logh(SE)"   "meanlogh(mic)"  "meanlogh(reel)" "micro.s1"      
+ [9] "micro.s2"       "micro.s3"       "mean.logy_SE"  
+
+$stages
+$stages$`0`
+$stages$`0`$stage
+[1] 0
+
+$stages$`0`$name
+[1] "baseline: gamma_MH+Xi+sigma0.9+cc"
+
+$stages$`0`$sigma
+[1] 0.9
+
+$stages$`0`$cc_lambda
+[1] 1
+
+$stages$`0`$theta
+$stages$`0`$theta$gamma
+[1] 1.1
+
+$stages$`0`$theta$gamma_MH
+[1] 6
+
+$stages$`0`$theta$phi
+[1] 0.55
+
+$stages$`0`$theta$eta_w_2
+[1] 2.525
+
+$stages$`0`$theta$eta_se
+[1] 2
+
+$stages$`0`$theta$S_L
+[1] 100
+
+$stages$`0`$theta$S_H
+[1] 325
+
+$stages$`0`$theta$tau
+[1] 0.5
+
+$stages$`0`$theta$lambda_L
+[1] 1
+
+
+$stages$`0`$shares
+          W        dual          SE        WSEd 
+0.948234352 0.007572995 0.044192653 0.418036878 
+
+$stages$`0`$sorting
+         W         SE 
+0.03567789 0.11003675 
+
+$stages$`0`$mm
+ [1] 0.044192653 0.007572995 0.418036878 0.022839419 0.005400181 7.700481123
+ [7] 7.654044694 0.224405499 0.450424245 0.619821458 2.814837534
+
+$stages$`0`$obj
+[1] 7082.395
+
+
+$stages$`1`
+$stages$`1`$stage
+[1] 1
+
+$stages$`1`$name
+[1] "+ logit scale (lambda_L)"
+
+$stages$`1`$sigma
+[1] 0.9
+
+$stages$`1`$cc_lambda
+[1] 1
+
+$stages$`1`$theta
+$stages$`1`$theta$gamma
+[1] 1.1
+
+$stages$`1`$theta$gamma_MH
+[1] 9.046875
+
+$stages$`1`$theta$phi
+[1] 0.55
+
+$stages$`1`$theta$eta_w_2
+[1] 2.525
+
+$stages$`1`$theta$eta_se
+[1] 2
+
+$stages$`1`$theta$S_L
+[1] 105.0781
+
+$stages$`1`$theta$S_H
+[1] 325
+
+$stages$`1`$theta$tau
+[1] 0.5
+
+$stages$`1`$theta$lambda_L
+[1] 2.15
+
+
+$stages$`1`$shares
+         W       dual         SE       WSEd 
+0.84626567 0.02624371 0.12749063 0.53922507 
+
+$stages$`1`$sorting
+        W        SE 
+0.1210261 0.1668962 
+
+$stages$`1`$mm
+ [1] 0.127490626 0.026243707 0.539225074 0.022839419 0.005353979 7.699192162
+ [7] 7.654044694 0.224405499 0.450424245 0.619821458 2.476824264
+
+$stages$`1`$obj
+[1] 5957.413
+
+
+
+   obj=5.96e+03 | W=0.846 dual=0.026 SE=0.127 | lambda_L=2.15 gamma_MH=9.05 | PSE W/SE=0.121/0.167
+[L1] done. -> Data/evolution_results.rds

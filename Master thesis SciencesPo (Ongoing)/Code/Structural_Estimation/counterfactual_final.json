@@ -1,0 +1,17 @@
+{
+  "theta_source": "theta_hat_full.json",
+  "note": "Recovered from the run log after a cosmetic end-of-script crash. sigma_cost sweep pending.",
+  "Delta_E_A": 0.00022,
+  "N_A": 8057,
+  "Delta_tau": 0.01179,
+  "CPIE_A": -39618.04,
+  "CPIE_B": -5362.99,
+  "ratio": 7.387,
+  "channels_A": { "entry_wage": 5.80e7, "switch_resid": -1.51e8, "scaleup": -2.262e8, "total": -3.192e8 },
+  "channels_B": { "entry_wage": 4.572e7, "switch_resid": -5.841e7, "scaleup": -3.051e7, "total": -4.321e7 },
+  "composition_armA": { "turnover_low": 0.0, "turnover_mid": 0.0, "turnover_high": 1.0, "sector_BIC_retail": 0.028, "sector_BIC_services": 0.085, "sector_BNC": 0.887, "micro": 1.0, "solo_SE": 0.998, "top2_ability_decile": 1.0 },
+  "composition_armB": { "turnover_low": 0.218, "turnover_mid": 0.340, "turnover_high": 0.442, "sector_BIC_retail": 0.154, "sector_BIC_services": 0.362, "sector_BNC": 0.478, "micro": 1.0, "solo_SE": 0.997, "top2_ability_decile": 0.260 },
+  "secondary_FLAGGED": { "Delta_Tax_A_eur": -3.192e8, "Delta_Tax_B_eur": -4.321e7, "note": "attenuated ~50x, not the result" },
+  "S_band_ratio": { "100_250": 6.939, "195_360": 7.387, "300_450": 7.087, "400_550": 7.854, "range": [6.939, 7.854] },
+  "sigma_cost_sweep": "NOT COMPLETED (crash before this step) -- pending short re-run"
+}

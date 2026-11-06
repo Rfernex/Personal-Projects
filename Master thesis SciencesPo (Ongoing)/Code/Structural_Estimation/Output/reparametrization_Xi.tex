@@ -1,0 +1,135 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\hh}{\tilde h}
+\newcommand{\Wt}{\widetilde{W}}
+\newcommand{\Vt}[1]{\widetilde{V}^{#1}}
+\newcommand{\hse}{h_{se}}
+\title{\textbf{Normalized-hours reparametrization and the scale $\chi$}\\[3pt]
+\large An exact isomorphism: what it changes (the number) and what it cannot (anything else)}
+\author{}
+\date{\today}
+\begin{document}
+\maketitle
+\vspace{-2.2em}
+
+\begin{abstract}\noindent
+Replacing annual hours $h$ by normalized hours $\hh=h/T$ and defining the scale
+$\chi\equiv a\,T^{1+\eta}$ maps the model onto itself: the triple $(w,h,a)$ is replaced by
+$(\Wt,\hh,\chi)=(wT,\;h/T,\;aT^{1+\eta})$ and \emph{every} equation keeps its form. Indirect
+utilities $\Vt{j}$ and choice probabilities $P_{ij}$ are numerically unchanged, so all nine core
+propositions hold verbatim and the model's dynamics are bit-for-bit identical. The \emph{only}
+thing that changes is the number we read off for the scale: $\chi\approx 2.3\times10^{2}$ instead
+of $a\approx 2.6\times10^{-10}$. The reparametrization therefore buys interpretability and nothing
+else --- in particular it does not make the preferences bite. That remains the job of $\sigma$.
+\end{abstract}
+
+\section{The change of variables}
+Hours enter utility only through the consumption they buy and the disutility they cost. Write
+$h=T\hh$ with $\hh=h/T\in[0,1]$ the share of the time endowment devoted to work. For the
+wage-only program,
+\[
+U=\frac{c^{1-\sigma}}{1-\sigma}-a\frac{h^{1+\eta}}{1+\eta},\qquad c=w\,h=w\,T\,\hh .
+\]
+Substituting $h=T\hh$ in both terms,
+\[
+U=\frac{(wT\,\hh)^{1-\sigma}}{1-\sigma}-a\,\frac{(T\hh)^{1+\eta}}{1+\eta}
+ =\frac{(\Wt\hh)^{1-\sigma}}{1-\sigma}-\chi\,\frac{\hh^{1+\eta}}{1+\eta},
+\]
+with the two definitions
+\begin{equation}
+\boxed{\;\Wt\equiv wT\ \text{(full-time earnings)},\qquad \chi\equiv a\,T^{1+\eta}\;}.
+\end{equation}
+This is the \emph{same} functional form with $(w,h,a)\mapsto(\Wt,\hh,\chi)$. Consumption is
+literally unchanged ($c=w h=\Wt\hh$, the same euros); we have only renamed the hours variable and
+absorbed the unit constant $T^{1+\eta}$ into the scale.
+
+\section{The choice problem is invariant}
+A change of variables does not change the value of the objective: for each state $j$ the indirect
+utility $\Vt{j}$ is the \emph{same real number} whether hours are measured in $h$ or in $\hh$
+(the maximiser $\hh^\ast=h^\ast/T$ is the same allocation). Since the multinomial logit depends
+only on the levels $\{\Vt{j}\}$,
+\[
+P_{ij}=\frac{\exp(\Vt{j}_i)}{\sum_k\exp(\Vt{k}_i)}\quad\text{is numerically unchanged.}
+\]
+Every share, every reform response, every comparative static is therefore identical. Nothing in
+the model's behaviour moves.
+
+\paragraph{The remaining symbols, in normalized units.} For completeness, the other
+time-denominated objects simply carry the unit change:
+\[
+\bar h\mapsto \tfrac{\bar h}{T},\quad \underline h\mapsto \tfrac{\underline h}{T},\quad
+\bar m=\tfrac{M}{\mu_y}\mapsto \tfrac{M}{\mu_y T}=\tfrac{\bar m}{T},
+\]
+and the entrepreneurial leg is unchanged because $\mu_y,\tilde y$ are per-hour rates entering as
+$(\text{rate})\times h=(\text{rate}\cdot T)\times\hh$. The FOCs read, e.g.,
+\[
+\Wt^{1-\sigma}\hh^{-\sigma}=\chi\,\hh^{\eta}\quad(W),\qquad
+w_2(\cdot)^{-\sigma}=\chi\,\hh_{w2}^{\eta_{w2}}\ \ \text{(WW, with $\gamma_{MH}$ additive)},
+\]
+i.e.\ identical in form to the annual-hours FOCs with $a\to\chi$, $w\to\Wt$.
+
+\section{Effect on the core propositions: none}
+Each proposition is a statement about the \emph{sign} of a derivative of $\Vt{j}$ with respect to
+a structural parameter. The reparametrization changes neither the $\Vt{j}$ nor the parameters
+differentiated against (which are $M,\tau,\mu_y,\sigma_y^2,\phi,\gamma,\gamma_{MH}$ and the cost
+ratio --- none time-denominated). Hence all nine hold verbatim:
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lll}
+\toprule
+Prop. & Statement (abbrev.) & Status under $(w,h,a)\!\to\!(\Wt,\hh,\chi)$\\
+\midrule
+1 & reform raises $V^{SE},V^{WSE}$ for bunching micro & \textbf{unchanged}; $\partial \hh^c/\partial M=1/(\mu_y T)>0$ (was $1/\mu_y$)\\
+2 & solo vs.\ hybrid reform incidence (revised) & \textbf{unchanged}; wage-buffer vs.\ variety condition identical\\
+3 & $\sigma<1$: substitution dominates & \textbf{unchanged}; sign rests on $(1-\sigma s_e)$, no time units\\
+4 & risk: $SE$ negative, $WSE$ ambiguous & \textbf{unchanged}; same $\sigma_y^2$ derivative structure\\
+5 & intensive-margin response $\partial h^c/\partial M$ & \textbf{unchanged} in sign; magnitude rescaled by $1/T$ (now a share)\\
+6 & cross-wage substitution in $WW$ & \textbf{unchanged}; Hessian signs identical ($a\to\chi$ throughout)\\
+7 & reallocation in $WSE$ & \textbf{unchanged}; IFT signs from $(1+\tau)\rho^m$, untouched\\
+8 & composition: $\gamma_{MH}$ vs.\ $\phi$ (additive spec) & \textbf{unchanged}; $\gamma_{MH}$ additive, no hours units\\
+9 & regime cutoff in cost ratio $c^\ast$ & \textbf{unchanged}; depends on $\rho^m,\rho^r,a_s$, not time\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent The only visible difference is dimensional: hours responses (Prop.\ 5) are now expressed
+as a fraction of the endowment, i.e.\ divided by $T$. That is a change of \emph{units of the
+answer}, not of the answer.
+
+\section{What it does change: the number, and its reading}
+With the hours-matched scale $a\approx2.60\times10^{-10}$ and $T=3848$, $1+\eta=3.33$,
+\[
+\chi=a\,T^{1+\eta}\approx 2.6\times10^{-10}\times 8.7\times10^{11}\approx 2.3\times10^{2},
+\]
+an ordinary number. A clean reading is available: the utility cost of devoting the \emph{entire}
+endowment to work is $\chi/(1+\eta)\approx 68$ utils --- essentially equal to the consumption
+utility $u(\bar c)\approx 68$ of the median worker, i.e.\ ``working flat out costs about what
+median consumption is worth.'' (Under the current $V^W=0$ scale $a\approx2.9\times10^{-9}$ one
+gets $\chi\approx 2.5\times10^{3}$ and a full-time cost $\approx 750$, i.e.\ the $11\times$
+over-weighting shows up here too.) The alien $10^{-10}$ was annual hours raised to $3.33$, nothing
+more.
+
+\section{What it does not change: whether preferences bite}
+The optimum identity is itself invariant:
+\[
+\frac{\psi(\hh^\ast)}{u(c^\ast)}=\frac{1-\sigma}{1+\eta}\approx 9\%,
+\]
+independent of the time unit and of $\chi$. So the \emph{weight} of the disutility block --- where
+$\gamma,\gamma_{MH},\phi$ live --- relative to consumption is untouched by the reparametrization.
+Making $\chi$ a sensible number does not make the preferences more pivotal; that ratio is set by
+$\sigma$ and $\eta$. Compressing the income-utility gaps so the preferences can tip choices is the
+role of $\sigma$ (and, for coexistence, the logit scale) --- a separate lever, addressed next.
+
+\section*{One-line summary}
+$\chi\equiv a\,T^{1+\eta}$ with $\hh=h/T$ is an exact relabelling: $\Vt{j}$, $P_{ij}$ and all nine
+propositions are unchanged, the dynamics are identical, and the sole gain is that the scale reads
+as $\sim\!230$ (full-time cost $\approx u(\bar c)$) instead of $\sim\!10^{-10}$. It is the right
+fix for ``$\chi$ is uninterpretable,'' and the wrong tool for ``preferences don't bite'' --- which
+is why it pairs with raising $\sigma$.
+\end{document}

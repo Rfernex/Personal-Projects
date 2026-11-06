@@ -1,0 +1,75 @@
+{
+  "theta_source": "theta_hat_full.json",
+  "observed": {
+    "SE": 0.009534,
+    "dual": 0.000958,
+    "WSE": 0.002525
+  },
+  "baseline_shares": {
+    "W": 0.874107,
+    "WW": 0.0194,
+    "WSE": 0.007298,
+    "SE": 0.099195
+  },
+  "model_Delta_s": {
+    "SE": 0.000209,
+    "dual": -5.452919e-06,
+    "WSE": -7.508717e-07,
+    "W": -0.000203
+  },
+  "cap": {
+    "atcap_frac": 0.083781,
+    "hi_atcap": 0.182492,
+    "verdict": "CAP-SLACK"
+  },
+  "composition": {
+    "hi_turn_share": 0.999999,
+    "verdict": "CONCENTRATED"
+  },
+  "S_band": [
+    {
+      "S_L": 100,
+      "S_H": 250,
+      "dSE_SE": 0.000281,
+      "dSE_dual": -7.150448e-06,
+      "atcap": 0.089936,
+      "hi_ind": 0.999999,
+      "_row": "100_250"
+    },
+    {
+      "S_L": 195,
+      "S_H": 360,
+      "dSE_SE": 0.000209,
+      "dSE_dual": -5.452919e-06,
+      "atcap": 0.083781,
+      "hi_ind": 0.999999,
+      "_row": "195_360"
+    },
+    {
+      "S_L": 300,
+      "S_H": 450,
+      "dSE_SE": 0.000251,
+      "dSE_dual": -6.5582e-06,
+      "atcap": 0.086994,
+      "hi_ind": 0.999999,
+      "_row": "300_450"
+    },
+    {
+      "S_L": 400,
+      "S_H": 550,
+      "dSE_SE": 0.000237,
+      "dSE_dual": -6.23402e-06,
+      "atcap": 0.084953,
+      "hi_ind": 0.999999,
+      "_row": "400_550"
+    }
+  ],
+  "SE_range": [0.000209, 0.000281],
+  "sign_stable": true,
+  "ratios": {
+    "SE": 0.021871,
+    "dual": -0.005692
+  },
+  "verdict": "CONDITIONAL GO",
+  "elapsed_h": 0.289586
+}

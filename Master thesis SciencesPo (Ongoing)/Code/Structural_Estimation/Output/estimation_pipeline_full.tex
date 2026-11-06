@@ -1,0 +1,2189 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,mathtools,booktabs,array,xcolor,enumitem}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!55!black,citecolor=blue!50!black}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Rm}{\mathcal{R}^{m}}
+\newcommand{\Rr}{\mathcal{R}^{r}}
+\newcommand{\rhom}{\rho^{m}}
+\newcommand{\rhor}{\rho^{r}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.2}
+\definecolor{codebg}{gray}{0.96}
+\lstset{basicstyle=\footnotesize\ttfamily,breaklines=true,columns=fullflexible,
+  commentstyle=\color{blue!45!black}\itshape,keywordstyle=\color{black},language=R,
+  frame=single,framesep=4pt,xleftmargin=6pt,backgroundcolor=\color{codebg},
+  showstringspaces=false,aboveskip=6pt,belowskip=4pt}
+\newtcolorbox{idbox}[1][]{colback=green!4,colframe=green!45!black,boxrule=0.6pt,
+  left=4pt,right=4pt,top=3pt,bottom=3pt,enhanced,breakable,#1}
+\newtcolorbox{codebox}[1][]{colback=gray!7,colframe=gray!55!black,boxrule=0.6pt,
+  left=4pt,right=4pt,top=3pt,bottom=3pt,enhanced,breakable,title={#1},fonttitle=\bfseries\small}
+
+\title{\textbf{The structural estimation pipeline, end to end}\\[3pt]
+\large Every parameter, how it is identified, what the code does, the tradeoffs,\\
+and the full-sample estimates}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+{\hypersetup{linkcolor=black}\tableofcontents}
+\newpage
+
+\section{Overview}
+
+This document describes the complete pipeline that takes the confidential Enqu\^ete Emploi
+microdata to a set of structural parameters. The model is a static discrete-continuous
+occupational-choice model over five states. A worker chooses among wage-only employment
+($W$), dual wage employment ($WW$), a wage job plus a side business ($WSE$, the hybrid),
+solo self-employment ($SE$), and non-employment ($U$). Conditional on a discrete state the
+worker chooses hours continuously. The discrete choice is a scaled logit over the
+state-specific indirect utilities.
+
+Parameters fall into three groups, and the document is organised around them.
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{Calibrated} parameters are fixed before estimation from statute, the policy,
+or external sources. They are inputs, not outputs.
+\item \textbf{Derived} parameters are computed in a preliminary data step from
+model-implied relationships, then treated as known.
+\item \textbf{Estimated} parameters are recovered jointly by two-step GMM, each targeted by
+a pre-reform cross-sectional moment.
+\end{itemize}
+
+The pipeline runs in five stages: (1) build the ability draws, (2) calibrate the statutory
+and dispersion inputs, (3) derive the ability and curvature blocks from the data, (4) solve
+the inner model and match moments by GMM, (5) compute standard errors and test the
+specification. The reform counterfactual then flips the policy inputs and re-solves.
+
+A note on a central identification challenge, since it shapes several choices below.
+The cross-section cannot, on its own, tell apart three forces that all raise the
+micro-entrepreneur share: the residual micro premium $\tau$, the operating-cost dispersion,
+and the regime setup-cost gap. We resolve this by \emph{calibrating} the cost dispersion
+(it is a feature of the world, measurable in principle from firm data) and by identifying
+$\tau$ off the \emph{cross-sector} pattern of micro take-up, which is graded by the
+statutory abatement. The setup costs are then identified off the entrepreneurial hours
+means. This is set out precisely in Sections~5 and~7.
+
+\section{Model primitives}
+
+\subsection{Preferences and the hours problem}
+\label{sec:primitives}
+
+Utility is consumption minus a convex disutility of hours. With constant relative risk
+aversion $\sigma$ and an isoelastic hours cost,
+\[
+u(c)=\frac{c^{1-\sigma}}{1-\sigma},
+\qquad
+\psi_j(h)=\chi\,\frac{h^{1+\eta_j}}{1+\eta_j},
+\]
+where $\chi$ is the common disutility scale (the weight on hours-disutility relative to
+consumption utility) and $\eta_j$ is the curvature for activity $j$. For the primary wage job the
+first-order condition is
+\[
+w_1^{1-\sigma} h^{-\sigma}=\chi\,h^{\eta_{w,1}}
+\quad\Longrightarrow\quad
+h^\star=\Big(\tfrac{w_1^{1-\sigma}}{\chi}\Big)^{1/(\eta_{w,1}+\sigma)} .
+\]
+The Marshallian hours-wage elasticity is $(1-\sigma)/(\eta_{w,1}+\sigma)$. At
+$\sigma$ near $1$ this is small, so hours respond weakly to wages and to fixed costs. This
+fact matters later for the precision of the setup-cost estimates.
+
+\paragraph{How the disutility scale $\chi$ is pinned down.} $\chi$ is not estimated; it is
+\emph{calibrated once, before the GMM, and held fixed}, by requiring the first-order condition of
+a \emph{reference (median) wage-only worker} to hold at that worker's observed wage and hours.
+Inverting the primary-wage FOC above at the median wage $w_1^{P50}$ and the median wage-hours
+$h^{P50}$ gives the closed form
+\[
+\boxed{\ \chi=\big(w_1^{P50}\big)^{1-\sigma}\,\big(h^{P50}\big)^{-(\sigma+\eta_{w,1})}\ }
+\]
+(this is the FOC solved for $\chi$, \emph{not} a zero-utility / indifference condition). The
+economic content is a units normalization: $\chi$ fixes \emph{how many hours the typical worker
+wants to supply}, anchoring the model's labour-supply level to the data so that the median
+wage-only worker optimally chooses exactly the observed median hours. Two consequences follow.
+First, $\chi$ carries the scale of the whole disutility block, so it must be set before the other
+preference parameters, which are then identified \emph{relative} to a labour-supply level that
+already matches the data. Second, because $\chi$ is shared across all four states' disutility
+terms (wage, second job, and entrepreneurship, the latter additionally scaled by $\gamma$ and
+$\gamma\phi$), pinning it on the cleanest and largest margin --- median full-time wage employment
+--- propagates a single, data-consistent scale to the noisier entrepreneurial margins rather than
+letting it be absorbed into $\gamma,\eta_{se}$ or the setup costs.
+
+\subsection{Entrepreneurial income and the two fiscal regimes}
+
+An entrepreneur with gross revenue per hour drawn around $\mu_{y,i}$ keeps a regime-specific
+net share of each euro. Under the micro regime the worker retains $(1+\tau_s)\rhom_i$, under
+the r\'eel regime $\rhor_i$, with
+\[
+\rhom_i=1-c_i-\bigl[\kappa^m_s+t^{IR}(1-a_s)\bigr],
+\qquad
+\rhor_i=(1-c_i)(1-\kappa^r_s)(1-t^{IR}).
+\]
+Here $c_i$ is the operating-cost ratio, $a_s$ the statutory abatement, $\kappa^m_s$ the micro
+social-contribution rate on turnover, $\kappa^r_s$ the r\'eel rate on profit, $t^{IR}$ the
+income-tax rate, and $\tau_s$ the residual micro pecuniary premium that the tax wedges do not
+already capture. The effective entrepreneurial returns that enter expected utility are
+\[
+\Rm_i=\bigl[(1+\tau_s)\rhom_i\bigr]^{1-\sigma}\mu_{y,i}^{1-\sigma}\exp\!\bigl(-\tfrac12\sigma(1-\sigma)\sigma_y^2\bigr),
+\qquad
+\Rr_i=(\rhor_i)^{1-\sigma}\mu_{y,i}^{1-\sigma}\exp\!\bigl(-\tfrac12\sigma(1-\sigma)\sigma_y^2\bigr).
+\]
+
+\subsection{Setup costs, the regime choice, and the eligibility ceiling}
+
+Setting up a business costs hours before the first productive hour pays off. These enter the
+disutility argument, so the solo-SE value in regime $g\in\{m,r\}$ is
+\[
+V^{SE}_{g,i}=\frac{\mathcal R^{g}_i\,h^{1-\sigma}}{1-\sigma}
+-\chi\,\gamma\,\frac{(h+S_g)^{1+\eta_{se}}}{1+\eta_{se}},
+\qquad
+\text{regime}_i=\argmax_{g}V^{SE}_{g,i}.
+\]
+$S_L$ is the micro setup cost, $S_H$ the r\'eel setup cost. Micro hours are capped at the
+eligibility ceiling $\bar h_i=M_s/\mu_{y,i}$, which converts the statutory turnover ceiling
+$M_s$ into an hours limit. The hybrid $WSE$ value adds the primary wage job and integrates
+the entrepreneurial income over its lognormal draw by Gauss-Hermite quadrature, with the
+variety scaling $\phi$ multiplying the marginal SE disutility. Dual jobholding carries an
+\emph{additive} fixed cost $\gamma_{MH}$ subtracted from $V^{WW}$ and $V^{WSE}$, so it drops
+out of the hours first-order conditions.
+
+\subsection{The discrete choice: the logit scale and the IIA factorisation}
+\label{sec:choice}
+
+The four indirect utilities $V^W,V^{WW},V^{WSE},V^{SE}$ of Sec.~\ref{sec:engine} are deterministic
+given $\theta$ and the worker's draw. They are turned into choice probabilities by a
+\emph{scaled} multinomial logit. Over the four working-active states,
+\[
+P_{i,j}^{4}=\frac{\exp\!\big(V_{i,j}/\lambda_L\big)}{\sum_{k}\exp\!\big(V_{i,k}/\lambda_L\big)},
+\qquad j,k\in\{W,WW,WSE,SE\}.
+\]
+
+\paragraph{How the scale $\lambda_L$ works.} $\lambda_L>0$ is the \emph{scale parameter} of the
+logit in the McFadden--Train sense: it divides every value before exponentiation, so it sets how
+sharply the probabilities track the ranking of the $V$'s.\footnote{The same object is called the
+``temperature'' of the softmax in the statistical-mechanics and machine-learning literatures (the
+Gibbs/Boltzmann distribution); in econometric discrete choice the standard name is the scale
+parameter, which is the convention used here.} Three readings make this concrete.
+\begin{itemize}[leftmargin=1.3em,itemsep=1pt]
+\item \textbf{Limits.} As $\lambda_L\to0$ the exponentials of the largest value dominate and
+$P^4_{i,j}\to\mathbf 1\{j=\arg\max_k V_{i,k}\}$: the logit collapses to the deterministic
+argmax. As $\lambda_L\to\infty$ the values are flattened and $P^4_{i,j}\to\tfrac14$: choice
+becomes uniform noise.
+\item \textbf{What it represents.} Equivalently, the worker maximises $V_{i,j}+\lambda_L\,
+\varepsilon_{ij}$ with $\varepsilon_{ij}$ i.i.d.\ standard Type-I extreme value (Gumbel). Here
+$\lambda_L$ is the \emph{scale} of the unobserved, idiosyncratic component of preferences (in
+utils): the term $\lambda_L\varepsilon_{ij}$ has standard deviation $\lambda_L\,\pi/\sqrt6$, so
+$\lambda_L$ is proportional to that standard deviation. It is a ``smoothing'' that absorbs the
+heterogeneity and measurement the structural $V$'s do not capture. A larger $\hat\lambda_L$ means
+the data place more mass on states that are not the deterministic winner, so more of the choice is
+unexplained noise relative to the model's $V$'s.
+\item \textbf{Why it must be estimated, not normalised to $1$.} The $V$'s are in utils whose scale
+is already fixed by the calibrated $\chi$ and $\sigma$ (Sec.~\ref{sec:primitives}); $\lambda_L$ is
+then a free scale that reconciles the spread of those calibrated utils with the observed spread of
+shares. It is identified jointly off how far the share vector sits from the argmax prediction
+(Sec.~\ref{sec:gmm}).
+\end{itemize}
+
+\paragraph{Non-employment by IIA factorisation.} The structural data are \emph{employed-only}, so
+non-employment $U$ is not an estimation state; it is layered on \emph{after} the four-state logit
+as a calibrated outside option. Operationally a fifth alternative with a \emph{homogeneous}
+(worker-invariant) value $\bar u$ is appended to the same softmax,
+\[
+P_{i,j}^{5}=\frac{\exp(V_{i,j}/\lambda_L)}{\underbrace{\textstyle\sum_{k}\exp(V_{i,k}/\lambda_L)}_{\equiv\,D_i}+\exp(\bar u/\lambda_L)},
+\qquad
+P_{i,U}=\frac{\exp(\bar u/\lambda_L)}{D_i+\exp(\bar u/\lambda_L)} .
+\]
+Because the added term enters every working-state denominator identically, the five-state
+probabilities are the four-state ones scaled by a common factor:
+\[
+P_{i,j}^{5}=\big(1-P_{i,U}\big)\,P_{i,j}^{4},
+\qquad\text{equivalently}\qquad
+\frac{P_{i,j}^{5}}{1-P_{i,U}}=P_{i,j}^{4}.
+\]
+This is the \textbf{independence-of-irrelevant-alternatives (IIA)} property of the logit: adding
+$U$ rescales all four working-state probabilities proportionally and leaves their \emph{ratios}
+($P^5_{i,j}/P^5_{i,k}=\exp((V_{i,j}-V_{i,k})/\lambda_L)$) untouched. The factorisation is exact, not
+an approximation.
+
+\paragraph{Why the factorisation is used, and what it buys.} The IIA structure cleanly
+\emph{separates the participation margin from the estimation}. Since the moments are computed on
+the employed sample, they are employment-\emph{conditional}, i.e.\ functions of
+$P^5_{i,j}/(1-P_{i,U})=P^4_{i,j}$, which does not depend on $\bar u$. Two things follow. First,
+$\bar u$ can be calibrated \emph{outside} the GMM without disturbing any estimated parameter: the
+thirteen employed moments are identical with and without $U$ (the code's IIA check returns
+$\max_j|m_j^{5\text{-state}}-m_j^{4\text{-state}}|\approx10^{-12}$). Second, the full estimation is
+therefore run on the four working-active states, and $U$ is restored only as the calibrated
+outside option. $\bar u$ is set by bisection so that the extri-weighted population non-employment
+rate $\overline{P_U}$ matches the data target of $9\%$, giving $\bar u\approx21.5$; it is a single
+scalar shared by all workers.
+
+\paragraph{What $U$ is for.} $U$ plays no role in the static cross-sectional fit (which is
+$\bar u$-invariant by the argument above); its role is the \emph{reform entry margin} ---
+it is the reservoir from which the policy can draw new entrepreneurs along $U\to SE/WSE$. In the
+validation and counterfactual the participation margin is held at its calibrated outside-option
+value and the reform response is read on the four working-state choice; this is why those
+exercises are described as ``four-state choice with $U$ as a calibrated outside option.''
+
+\paragraph{Caveat (the IIA restriction).} IIA imposes that non-employment, and any value change,
+draws proportionally from all four working states (no closer substitution between, say, $SE$ and
+$WSE$ than between $SE$ and $W$). This is the standard logit limitation. It is acceptable here
+because $U$ is a calibrated margin rather than an estimated competitor, and because the reform
+conclusions are reported as a \emph{cross-instrument comparison} on the working-state choice
+(Appendix~\ref{sec:tail}) rather than as a level prediction that would lean on the substitution
+pattern; a nested or mixed-logit relaxation is the natural extension if the participation response
+itself were the object of interest.
+
+\section{Core modelling assumptions}
+\label{sec:assumptions}
+
+The estimates and the reform conclusions rest on the following load-bearing assumptions. They are
+collected here so the reader can judge them at a glance; each is defended where it is used, and the
+ones that bind the conclusions reappear in the limitations section.
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
+\item \textbf{Static discrete choice.} Occupational choice is a single-period decision. There is
+no saving, no dynamic entry/exit, and no forward-looking option value: a worker compares the
+present-period values of the five states and picks. The 2018 reform is analysed as a comparison of
+two static equilibria (pre- and post-ceiling), not as a transition path.
+\item \textbf{Preferences: CRRA consumption, separable isoelastic hours disutility.}
+$u(c)=c^{1-\sigma}/(1-\sigma)$ with $\sigma=0.90$ (calibrated), and additively separable hours
+disutility $\chi\,h^{1+\eta}/(1+\eta)$ with a common scale $\chi$ pinned by the median wage
+worker's FOC. Consumption equals current net income (no borrowing or saving).
+\item \textbf{Logit idiosyncratic shocks and IIA.} Choice is a scaled logit (Type-I extreme-value
+preference shocks of scale $\lambda_L$) over the four working states, with non-employment $U$ added
+as a calibrated outside option through an IIA factor. IIA imposes proportional substitution across
+states (Sec.~\ref{sec:choice}).
+\item \textbf{Two-dimensional lognormal ability (Roy structure).} Each worker has a wage ability
+and an entrepreneurial ability, jointly lognormal within an education$\times$gender cell, with
+correlation $\varrho$. Entrepreneurial revenue is ability $\times$ hours, with within-person
+lognormal risk $\sigma_y^2$ integrated by Gauss--Hermite quadrature.
+\item \textbf{Ability calibrated on observed earnings, then selection-corrected.} The cell ability
+distributions are fit on observed wages and revenues (which are selection-inflated), and the level
+shift $\delta_{sel}$ plus the choice-consistent posterior weighting correct for selection rather
+than a full Heckman / control-function model.
+\item \textbf{Hybrid entrepreneurial ability borrowed from solo SE.} $WSE$ workers have no
+reliable secondary-leg revenue measure, so their entrepreneurial ability is assumed drawn from the
+same per-cell distribution as solo $SE$, with the variety scaling $\phi$ on disutility.
+\item \textbf{Tax and regime accounting is statutory.} Micro versus r\'eel net rates come from the
+statutory abatements and contribution rates; the operating-cost ratio is Beta-dispersed within
+sector with calibrated spread $\sigma_{\text{cost}}$; and the micro premium $\tau$ raises a
+worker's disposable income but does \emph{not} reduce collected public revenue (statutory
+accounting).
+\item \textbf{The reform acts only through $M$ and $\tau$.} The policy enters solely as the
+eligibility ceiling $M$ (an hours cap $h\le M/\mu_y$ on the micro regime) and the micro premium
+$\tau$. Other margins (demand, general-equilibrium prices, enforcement) are held fixed.
+\item \textbf{Setup cost is an hours cost.} $S$ enters disutility as $(h+S)^{1+\eta_{se}}$ ---
+effort that competes with productive hours, not a one-time monetary entry fee. This is the
+settled specification (Sec.~\ref{sec:limitations}).
+\item \textbf{Cells are education $\times$ gender.} Ability heterogeneity is captured at the cell
+level plus the lognormal draw; there is no finer observed-heterogeneity conditioning (age enters
+only the residualisation, sector only the tax map).
+\end{enumerate}
+
+\section{Sample construction and filtering}
+
+\subsection{Filtering and state classification}
+The estimation sample is built from the Enqu\^ete Emploi en Continu. We keep individuals who
+are economically active and employed (\texttt{acteu}~$\in\{1,2\}$), aged 15 to 64, and we
+exclude agriculture (NAF section AZ), which runs under a separate fiscal regime. Each
+retained worker is classified into one working state from declared activity. A single wage
+job is $W$, a second wage job makes $WW$, a second activity that is independent makes the
+hybrid $WSE$, and a solo independent is $SE$, split into micro and r\'eel by the declared
+regime (\texttt{indep\_type}, \texttt{micro\_type}). Non-employment $U$ is \emph{not} an
+estimation state. It is a calibrated outside option layered on through the IIA factor, so
+$U$ individuals do not enter the estimation sample. Every worker carries the survey weight
+\texttt{extri}, and every independent carries an abatement class (1 retail-BIC, 2
+services-BIC, 3 BNC, 99 unknown), which maps to the statutory $a_s,\kappa^m_s$.
+
+\subsection{Composition of the estimation sample}
+The classified sample has $64{,}148$ individuals, distributed across the four working-active
+states as follows.
+
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+State & $N$ & \%\\
+\midrule
+$W$   & 56{,}875 & 88.66\\
+$WW$  & 1{,}503  & 2.34\\
+$WSE$ & 275      & 0.43\\
+$SE$  & 5{,}495  & 8.57\\
+\midrule
+Total & 64{,}148 & 100\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The dual and hybrid states are thin: $WSE$ is only $0.43\%$ of the sample ($275$ individuals)
+and $WW$ is $2.34\%$. That thinness is itself a source of imprecision for the parameters those
+states identify ($\phi$ off the hybrid, $\gamma_{MH}$ off the dual sum), and it is the binding
+constraint on $\phi$ in particular: even the full sample has few hybrid workers to pin it
+tightly.
+
+\section{Stage 1: the ability draws}
+
+Each worker carries a pair of latent log abilities, wage $\log a^W_i$ and entrepreneurial
+$\log a^{SE}_i$, jointly lognormal with correlation $\varrho$ (the Roy correlation). The
+draw file is built once and reused.
+
+\begin{codebox}[What the draw step does]
+For workers observed in $SE$ or $WSE$, $\log a^{SE}_i$ is taken from observed earnings, so it
+is not redrawn. For $W$ and $WW$ workers it is unobserved and is drawn from the conditional
+distribution given $\log a^W_i$, using $R$ common-random-number draws per worker under seed
+$20260514$. The correlation enters through
+\[
+\log a^{SE}_i=\mu_{SE}^{k}+\varrho\frac{\sigma_{SE}}{\sigma_W}(\log a^W_i-\mu_W^{k})
++\sigma_{SE}\sqrt{1-\varrho^2}\,z_i,
+\qquad z_i\sim N(0,1).
+\]
+Changing $\varrho$ later is done CRN-preserving: the standard normal $z_i$ is reconstructed
+from the stored draw and the abilities are rebuilt at the new $\varrho$, so no fresh
+randomness is introduced. The production value is $\varrho=0.23$.
+\end{codebox}
+
+\section{Stage 2: calibrated parameters}
+
+\begin{center}\small
+\begin{tabular}{lll p{5.6cm}}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{Source} & \textbf{Notes}\\
+\midrule
+$\sigma$ & 0.90 & Chetty (2006) & Risk aversion. Sensitivity grid $\{0.5,\dots,1.0\}$; the draft used $0.7$. At $0.9$ the income effect nearly cancels, which weakens hours response.\\
+$M_s^{(0)}\!\to\!M_s^{(1)}$ & policy & 2018 reform & Turnover ceilings. BNC $33.2$k$\to$$70$k; BIC $82.8$k$\to$$170$k.\\
+$T$ & P99(\texttt{nbtot}) & data & Time budget. Sensitivity $T\pm10$.\\
+$\underline h$ & P1(\texttt{hhc},$W$) & data & Hours floor for wage jobs; SE has no floor.\\
+$a_s$ & 0.71 / 0.50 / 0.34 & CGI statute & Micro abatement: retail-BIC / services-BIC / BNC.\\
+$\kappa^m_s$ & 0.128 / 0.22 / 0.22 & URSSAF & Micro contribution rate on turnover.\\
+$\kappa^r_s$ & 0.45 & URSSAF & Effective r\'eel contribution rate on profit, sector median.\\
+$t^{IR}$ & 0.15 & 2018 bar\`eme & Representative effective income-tax rate.\\
+$\sigma_{\text{cost}}$ & \textbf{0.07} & \textbf{cost data + target} & \textbf{Within-sector cost-ratio dispersion. Calibrated, not estimated. See below.}\\
+$\bar c_s$ & 0.76 / 0.60 / 0.54 & \'Esane mean & Mean operating-cost ratio per sector.\\
+$\varrho$ & 0.23 & WSE anchors & Wage-SE ability correlation. Sensitivity $\pm0.2$.\\
+$\kappa$ & 2.5 & Bhandari (2018) & Entrepreneurial-to-wage SD ratio of within-person earnings volatility, used to impute $\sigma_y^2=\kappa^2\sigma^2_{W,y}$ from the panel-identified wage volatility. Bhandari's P10--P90 income-change ratio of $2.5$ maps exactly to an SD ratio under normality; corroborated by Dillon \& Stanton (2017), whose permanent-ability variance ratio $0.63/0.19$ is an SD ratio of $\approx1.8$. Sensitivity grid $\{1.5,2.0,2.5,3.0\}$.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Sources for the calibrated inputs}
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+\item \textbf{Risk aversion $\sigma$:} Chetty (2006), \emph{A New Method of Estimating Risk
+Aversion} (American Economic Review), which bounds the CRRA coefficient near one from labour-supply
+behaviour. We use $0.90$ with a sensitivity grid $\{0.5,\dots,1.0\}$.
+\item \textbf{Turnover ceilings $M_s$:} the 2018 Loi de finances, which roughly doubled the
+micro-entrepreneur ceilings (BIC $82.8$k$\to$$170$k, BNC $33.2$k$\to$$70$k).
+\item \textbf{Abatements $a_s$:} Code G\'en\'eral des Imp\^ots, art.~50-0 (micro-BIC: $71\%$
+retail, $50\%$ services) and art.~102~ter (micro-BNC: $34\%$).
+\item \textbf{Micro contribution rates $\kappa^m_s$:} URSSAF micro-entrepreneur schedule
+(about $12.8\%$ on retail turnover, about $22\%$ on services and BNC).
+\item \textbf{R\'eel contribution rate $\kappa^r_s$ and income tax $t^{IR}$:} URSSAF
+travailleur-non-salari\'e schedule (effective rate on profit, sector median) and the 2018
+income-tax bar\`eme.
+\item \textbf{Mean cost ratios $\bar c_s$:} INSEE \'Esane (\'Elaboration des Statistiques
+Annuelles d'Entreprise), sector value-added and intermediate-consumption aggregates.
+\item \textbf{Cost dispersion $\sigma_{\text{cost}}$:} the within-sector spread is informed by
+the INSEE \emph{Les entreprises en France} (Insee R\'ef\'erences, 2023) \texttt{taux de marge}
+distribution by sector (employer firms, hors micro-entrepreneurs, year 2021), which reports
+quartiles by sector. Because that margin distribution over-disperses for our purpose (it
+also absorbs labour-share and firm-size variation), it serves only as an upper bound, and the
+level is set to reproduce the observed micro share. The clean direct source is the firm-level
+FARE file (Fichier Approch\'e des R\'esultats de l'\'Esane) via the CASD.
+\item \textbf{Roy correlation $\varrho$:} estimated from the workers observed in both wage and
+entrepreneurial activity (the hybrid $WSE$ state), where both abilities are anchored in the
+data.
+\end{itemize}
+
+\subsection{Why the cost ratio is dispersed, and why $\sigma_{\text{cost}}$ is calibrated}
+\label{sec:costdisp}
+
+A single sector-mean cost ratio makes the micro regime lose on rate for \emph{every} worker,
+because the mean sits above the break-even cutoff below which micro is preferred. That is
+unrealistic. The abatement is generous enough that low-cost businesses genuinely do better
+under micro. So the cost ratio is modelled as \emph{dispersed within sector}: instead of giving
+every worker in sector $s$ the same ratio $\bar c_s$, each worker $i$ draws their own operating-cost
+ratio $c_i$ (the share of turnover eaten by costs) from a distribution centred on $\bar c_s$.
+
+The distribution is a \textbf{Beta}. The reason is that a cost ratio is a fraction of turnover, so
+it must lie between $0$ and $1$, and the Beta is the standard distribution on the unit interval
+$[0,1]$: unlike a normal it can never produce a negative cost ratio or one above $100\%$. A Beta
+is usually written with two shape parameters $(\alpha,\beta)$, but those are unintuitive, so we
+re-express them through the mean and standard deviation we actually want. Setting the mean to the
+\'Esane sector mean $\mu=\bar c_s$ and the standard deviation to $\sigma_{\text{cost}}$, the shape
+parameters are
+\[
+\alpha=\mu\!\left(\frac{\mu(1-\mu)}{\sigma_{\text{cost}}^{2}}-1\right),\qquad
+\beta=(1-\mu)\!\left(\frac{\mu(1-\mu)}{\sigma_{\text{cost}}^{2}}-1\right).
+\]
+The practical content is simple: $\sigma_{\text{cost}}$ \emph{is} the within-sector standard
+deviation of the cost ratio. At $\sigma_{\text{cost}}=0$ the distribution collapses to a spike at
+$\bar c_s$ (every worker gets the mean, the single-ratio case); raising $\sigma_{\text{cost}}$
+widens the hump of workers around $\bar c_s$. The draw is capped to keep $\alpha,\beta>1$, i.e.\ a
+single-peaked hump rather than a U-shaped distribution piling mass at $0$ and $1$. Workers who
+land in the low-cost (left) tail of this Beta fall below the break-even cutoff and choose micro on
+rate --- the realistic mechanism that a single sector mean cannot produce, since the mean sits
+above the cutoff for all three sectors.
+
+The break-even cutoff, below which micro beats r\'eel on rate, is
+\[
+c^\ast_s=1-\frac{\kappa^m_s+t^{IR}(1-a_s)}{1-(1-\kappa^r_s)(1-t^{IR})},
+\]
+giving $c^\ast=0.68/0.45/0.40$ across the three sectors against \'Esane means
+$0.76/0.60/0.54$. The means lie above the cutoffs, so dispersion is what lets the low-cost
+tail in.
+
+$\sigma_{\text{cost}}$ is \emph{calibrated, never estimated}. The reason is identification:
+if it were estimated it would compete with $\tau$ and the setup-cost gap, all of which move
+the micro share. Fixing it removes that competition. The natural external source is the
+within-sector dispersion of firm cost ratios. The published \'Esane margin distribution
+(employer firms, hors micro) over-disperses for our purpose because it also absorbs labour
+and firm-size variation, so it gives only an upper bound. We therefore set
+$\sigma_{\text{cost}}=0.07$, the value that reproduces the observed overall micro share
+($\approx0.22$), and we will report a sensitivity sweep around it. The clean upgrade is the
+firm-level FARE file via CASD, which would measure $\sigma_{\text{cost}}$ directly.
+
+\textbf{Tradeoff.} Calibrating $\sigma_{\text{cost}}$ to the micro share borrows information
+from the same data the GMM uses, so $\tau$ is identified \emph{conditional} on this choice.
+The sensitivity sweep makes that dependence explicit. The alternative, estimating it, breaks
+the separation of $\tau$ from the setup costs and is therefore rejected.
+
+\section{Stage 3: derived parameters}
+
+These are computed once from the data and held fixed. They use model-implied relationships
+on the subpopulations where the relationship is cleanest (for example fully-employed wage-only
+workers for the primary hours-wage elasticity).
+
+\subsection{Wage disutility curvatures $\eta_{w,1},\eta_{w,2}$}
+The two curvatures are treated differently, and the distinction matters for what is and is not
+estimated. From the unconstrained $W$ first-order condition the hours-wage elasticity is
+$(1-\sigma)/(\eta_{w,1}+\sigma)$. A weighted regression of $\log h_i$ on $\log w_{1i}$ with
+controls on fully-employed wage-only workers gives the slope $\hat\beta_1$, and the
+\emph{primary} curvature $\eta_{w,1}=(1-\sigma)/\hat\beta_1-\sigma$ is \textbf{calibrated and held
+fixed} throughout (it never enters $\theta$). For the second job, the constrained $WW$
+elasticity $(1-\sigma s_2)/(\eta_{w,2}+\sigma s_2)$ with income share $s_2=w_2h^{w,2}/c$ is
+inverted on $WW$ workers to form a \emph{starting value} for the \emph{secondary} curvature
+$\eta_{w,2}$, but $\eta_{w,2}$ is then \textbf{estimated in the GMM} (moment~4, the variance of
+log second-job hours among constrained dual-wage workers; see Sec.~\ref{sec:gmm}), so its final
+value is the GMM estimate, not the elasticity inversion. \emph{Data issue:} second-wage earnings
+\texttt{salsee} are missing for about $31\%$ of $WW$ workers, which is part of why $\eta_{w,2}$ is
+better pinned by the hours-variance moment than by an earnings-based elasticity.
+
+\subsection{Ability distributions: per-cell truncated lognormal MLE}
+The wage and entrepreneurial ability distributions are NOT read off raw means or a Mincer
+regression. Each is a per-cell maximum-likelihood fit of a \emph{left-truncated} lognormal,
+because the observed wages and revenues are themselves truncated samples (no wage is seen below
+the minimum wage, no entrepreneurial revenue is seen at or below zero), and ignoring that
+truncation biases both the location and the dispersion. Cells $k$ are education $\times$ gender.
+The estimator and the truncation are explicit below.
+
+\paragraph{The truncated-lognormal likelihood, term by term.} A lognormal variable is one whose
+logarithm is normal, $\log x\sim\mathcal N(\mu,\sigma^2)$; its density and CDF are
+\[
+f_{\mathrm{LN}}(x;\mu,\sigma)=\frac{1}{x\,\sigma\sqrt{2\pi}}\exp\!\Big(-\frac{(\log x-\mu)^2}{2\sigma^2}\Big),
+\qquad
+F_{\mathrm{LN}}(x;\mu,\sigma)=\Phi\!\Big(\frac{\log x-\mu}{\sigma}\Big),
+\]
+where $\Phi$ is the standard normal CDF. We use the lognormal because wages and revenues are
+positive and right-skewed, which it captures, and because $(\mu,\sigma)$ are then just the mean
+and standard deviation of the underlying \emph{log} variable.
+
+The complication is that the data never show the whole distribution: no wage below the minimum
+wage and no revenue at or below zero is observed. If one fits an ordinary lognormal to a sample
+that has been cut off below a threshold $\underline x$, the missing left tail is mistaken for a
+genuinely higher, tighter distribution --- $\mu$ is biased up and $\sigma$ down. The fix is to fit
+the \emph{left-truncated} lognormal: the distribution of $x$ \emph{conditional on} $x>\underline x$.
+By definition of a conditional density, that is the ordinary density divided by the probability of
+clearing the threshold,
+\[
+f_{\mathrm{trunc}}(x)=\frac{f_{\mathrm{LN}}(x)}{\Pr(x>\underline x)}=\frac{f_{\mathrm{LN}}(x)}{1-F_{\mathrm{LN}}(\underline x)},
+\]
+so the per-observation log-likelihood is, taking logs,
+\[
+\ell_i(\mu,\sigma)=\underbrace{\log f_{\mathrm{LN}}(x_i;\mu,\sigma)}_{\text{(a) how likely this value is}}\;-\;\underbrace{\log\bigl[1-F_{\mathrm{LN}}(\underline x;\mu,\sigma)\bigr]}_{\text{(b) renormaliser: mass above }\underline x}.
+\]
+Term (a) is the usual lognormal log-density of the observed point. Term (b) subtracts (in logs,
+i.e.\ divides) by the share of the distribution lying above the threshold, which re-inflates the
+density so it integrates to one over the observed region $(\underline x,\infty)$ alone. Term (b)
+is what corrects the truncation: with it, $(\hat\mu,\hat\sigma)$ describe the \emph{full latent}
+distribution rather than the visible truncated sample.
+
+\paragraph{The survey-weighted log-likelihood.} The EEC is a survey with unequal sampling
+probabilities, so each worker carries a population weight $\mathrm{extri}_i$ --- roughly, how many
+people in the population that one respondent stands for. The cell parameters maximise the
+\emph{weighted} log-likelihood
+\[
+(\hat\mu_k,\hat\sigma_k^2)=\arg\max_{\mu,\,\sigma^2}\ \sum_{i\in k}\mathrm{extri}_i\,\ell_i(\mu,\sigma),
+\]
+which is the sample analogue of the \emph{population} log-likelihood: a respondent representing
+twice as many people contributes twice as much, so the estimate targets the population
+distribution rather than the unrepresentative raw sample. The maximisation is over
+$(\mu,\log\sigma^2)$ --- optimising $\log\sigma^2$ rather than $\sigma^2$ keeps the variance
+positive without a constraint --- by quasi-Newton, with standard errors from the inverse numerical
+Hessian.
+
+\paragraph{Wage ability $\mu_W^k,\sigma_W^2$.} Fit on the hourly wage $w_1$ of $W$ and $WSE$
+workers, \emph{left-truncated at the minimum wage} $\underline x=\mathrm{SMIC}=10.03$ per hour
+(observations below SMIC are administrative noise and are excluded, so the truncation is the
+correct likelihood, not a deletion). Thin cells (fewer than 30 workers) fall back to a
+one-parameter fit that estimates $\mu$ only, holding $\sigma^2$ at the pooled cross-cell value,
+to avoid fitting a variance on a handful of points. The secondary wage $w_2$ for $WW$ workers is
+an untruncated lognormal fit.
+
+\paragraph{Entrepreneurial ability $\mu_{SE}^k$ and total dispersion $\sigma^2_{\text{tot}}$.}
+Fit on hourly entrepreneurial revenue $y_i=$ (annual revenue)$/$(annual primary hours) of solo
+$SE$ workers, \emph{left-truncated at} $Y_{\min}=1$. The fit returns $\mu_{SE}^k$ and the
+cross-sectional log-revenue variance $\sigma^2_{\text{tot}}$. There is one extra wrinkle here,
+treated next: annual revenue is reported in brackets, not as a number.
+
+\paragraph{The midpoint basis versus the interval-censored likelihood.} The survey records
+entrepreneurial revenue only as a \texttt{revent} bracket ($200,6\mathrm{k},10\mathrm{k},\dots,
+100\mathrm{k}$, with the top bracket open above $100$k), not as a point. Two ways to use it:
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+\item \textbf{Midpoint basis (used in production).} Replace each worker's bracket by its
+geometric-mean midpoint $\sqrt{y_{lo}\,y_{hi}}$ and treat that as the observed value, then run the
+ordinary truncated-lognormal MLE above. Simple, lets revenue be a continuous input downstream, but
+it pretends a bracketed value is exact and so can distort the fitted dispersion.
+\item \textbf{Interval-censored likelihood (the statistically correct treatment).} Use only what
+the data actually say --- that worker $i$'s revenue lies in $[y_{lo,i},y_{hi,i})$ --- and make the
+likelihood contribution the \emph{probability the lognormal falls in that bracket}, conditional on
+truncation:
+\[
+\ell_i(\mu,\sigma)=\log\!\big[F_{\mathrm{LN}}(y_{hi,i};\mu,\sigma)-F_{\mathrm{LN}}(y_{lo,i};\mu,\sigma)\big]\;-\;\log\!\big[1-F_{\mathrm{LN}}(Y_{\min};\mu,\sigma)\big].
+\]
+The first term is the mass the candidate distribution puts in the worker's bracket (a CDF
+difference between the bracket edges) and replaces the point log-density of the ordinary MLE; the
+second is the same left-truncation renormaliser as before. The top bracket is handled as
+right-open ($y_{hi}=\infty$, so $F_{\mathrm{LN}}=1$). This uses no within-bracket information it
+does not have, so it cannot be fooled by the midpoint placement.
+\end{itemize}
+The \textbf{tradeoff} is precision-of-treatment versus convenience: the censored likelihood is
+exactly right but heavier and yields no point revenue for downstream use, while the midpoint is
+convenient but approximate. We resolved it empirically --- a dedicated diagnostic re-fit every cell
+under the interval-censored likelihood and found that $\mu_{SE}$ and the dispersion barely move
+relative to the midpoint basis (the bracketing is fine enough that the midpoint is not materially
+biased). The midpoint basis is therefore retained, with the censored fit on record as the
+robustness check that licenses it.
+
+\paragraph{Splitting dispersion into ability and risk, $\sigma_{SE}^2$ and $\sigma_y^2$.} The
+cross-sectional $\sigma^2_{\text{tot}}$ mixes between-person ability dispersion with
+within-person revenue risk, and the model needs them separated ($\sigma_{SE}^2$ governs sorting,
+$\sigma_y^2$ governs the lognormal risk adjustment in $\mathcal R$).
+
+\emph{Recovering the within-person risk $\sigma^2_{W,y}$.} We need to split the spread of earnings
+into two parts: how much workers \emph{permanently differ} (ability) and how much a \emph{single
+worker's} earnings randomly wobble from year to year (risk). The risk part, $\sigma^2_{W,y}$, is
+measured from wages, where the panel is clean, and is later scaled to entrepreneurial revenue.
+
+The idea is simple. Take the same worker at two dates and look at the change in their log wage,
+$\delta_i=\log w_{i,\text{last}}-\log w_{i,\text{first}}$. Whatever makes that worker a permanently
+high or low earner is identical at both dates, so it \emph{cancels} in the change: $\delta_i$ is
+pure wobble. The typical size of the wobble is the average of $\delta_i^2$ across workers --- and
+we divide by two, because a change contains \emph{two} years' wobble (one at each date) and is
+therefore twice as variable as a single year's wage. Hence
+\[
+\widehat\sigma^2_{W,y}=\frac{1}{2}\cdot\frac{\sum_i\mathrm{extri}_i\,\delta_i^2}{\sum_i\mathrm{extri}_i}
+\;=\;\tfrac12\times\big(\text{survey-weighted mean squared wage change}\big),
+\]
+computed on $W$ workers seen in at least two waves and bootstrapped for its standard error. (This
+is exactly the standard within-person / fixed-effects wage variance, with the correct
+degrees-of-freedom denominator.)
+
+Two assumptions sit behind the simple formula, both worth stating. \emph{(i) No systematic drift:}
+the change must be wobble, not trend, so we assume wages do not grow systematically over the short
+window --- otherwise $\delta$ would absorb growth and the formula would overstate the wobble.
+\emph{(ii) The wobble is serially uncorrelated} across the two dates: this is what licenses the
+``twice as variable, so halve it'' step (formally $\Var(\delta)=2\sigma^2_{W,y}$ holds only when
+the two dates' shocks are uncorrelated). It is not automatic, but using the \emph{first and last}
+waves --- the most widely separated pair --- makes it safe, since any short-lived autocorrelation
+has decayed by then, and much high-frequency wage variation is measurement error, which is
+uncorrelated by construction. Were the wobble instead positively correlated across dates, the
+formula would \emph{under}-state it, leaving the imputed risk $\sigma_y^2$ conservative and the
+ability dispersion $\sigma_{SE}^2$ correspondingly larger. The
+entrepreneurial within-person risk is then scaled from this wage risk by the volatility ratio
+$\kappa=2.5$,
+\[
+\sigma_y^2=\kappa^2\,\sigma^2_{W,y}\quad(\text{production }\sigma_y^2=0.303),
+\qquad
+\sigma_{SE}^2{}^{,k}=\sigma^2_{\text{tot}}{}^{,k}-\sigma_y^2,
+\]
+the ability dispersion being the cell's cross-sectional variance net of the within-person risk.
+Positivity of $\sigma_{SE}^2$ is checked in every cell. So $\sigma_y^2$ is the panel-based
+within-person wage volatility scaled up for entrepreneurial risk, not a within-cell residual
+variance.
+
+\paragraph{Roy correlation $\varrho$.} $\varrho$ measures whether the people who are good at wage
+work are also the people who are good at running a business --- the correlation between wage
+ability and entrepreneurial ability. It is the only object linking the two latent abilities, so it
+governs selection: how much knowing someone's wage tells you about their business potential, hence
+who is on the margin of entering self-employment. In Roy-model terms it is the
+\emph{comparative-advantage} parameter. A low $\varrho$ means that, among otherwise-similar people,
+being good at wages does not imply being good at business, so the two sectors draw different types
+(strong sorting); a high $\varrho$ means whoever is good at one tends to be good at the other (weak
+sorting, selection mostly on the absolute level). It is estimated on the $WSE$ workers, who are the
+only ones with both a wage $\log w_1$ and an entrepreneurial revenue $\log y$ observed.
+
+\emph{Why not just correlate $\log w_1$ and $\log y$ directly?} Because that raw correlation would
+mostly capture \emph{absolute} advantage from observable human capital, not the talent link we
+want. Education and age raise earnings in \emph{both} sectors, so even if wage talent and business
+talent were unrelated person to person, schooling and experience alone would manufacture a
+positive correlation. We remove that confound first.
+
+\emph{Step 1 --- strip out education and age.} Within each cell $k$ (education $\times$ gender),
+regress each variable on a quadratic in age (weighted by $\mathrm{extri}$) and keep the residuals,
+\[
+e^{w}_i=\log w_{1i}-\widehat{\mathbb E}\big[\log w_1\mid \text{age}_i,\,k\big],\qquad
+e^{y}_i=\log y_{i}-\widehat{\mathbb E}\big[\log y\mid \text{age}_i,\,k\big],
+\]
+i.e.\ how far worker $i$'s wage and revenue sit above or below what their education and age alone
+predict --- their wage ``surprise'' and revenue ``surprise.''
+
+\emph{Step 2 --- correlate the surprises.} $\varrho$ is the survey-weighted correlation of $e^w$
+and $e^y$, pooled across all cells,
+\[
+\widehat\varrho=\frac{\sum_i \mathrm{extri}_i\,e^{w}_i\,e^{y}_i}
+{\sqrt{\big(\sum_i \mathrm{extri}_i\,(e^{w}_i)^2\big)\big(\sum_i \mathrm{extri}_i\,(e^{y}_i)^2\big)}} .
+\]
+This is nothing exotic: it is the ordinary Pearson correlation coefficient --- covariance over the
+product of the standard deviations --- with the survey weights $\mathrm{extri}_i$ attached. It
+looks unfamiliar only because the usual ``subtract the mean'' terms are missing, and they are
+missing because regression residuals already have (weighted) mean zero, so there is nothing to
+subtract. (``Within-cell'' refers to Step 1, residualising cell by cell; ``pooled'' to Step 2, one
+correlation over all the stacked residuals.) One honest caveat: this removes only the
+\emph{observable} absolute-advantage drivers, education and age; unobserved general ability still
+sits inside the residuals, so $\varrho$ is the correlation of the residual abilities --- cleaned of
+the schooling-and-experience artifact, not of every common factor. Bootstrapped over 200 resamples
+for its standard error; production value $\varrho=0.23$.
+
+\section{Stage 4: estimated parameters (GMM)}
+\label{sec:gmm}
+
+The estimated vector has \textbf{ten} parameters,
+\[
+\theta=(\gamma,\ \gamma_{MH},\ \phi,\ \eta_{w,2},\ \eta_{se},\ S_L,\ S_H,\ \tau,\ \lambda_L,\ \delta_{sel}),
+\]
+fit by two-step GMM to \textbf{thirteen} pre-reform moments. The risk aversion $\sigma=0.90$,
+the disutility scale $\chi$ (pinned by the median wage worker's FOC, Sec.~\ref{sec:primitives}),
+and the \emph{primary} wage curvature $\eta_{w,1}=1/0.33-\sigma$ are calibrated outside the GMM
+(Stage~2--3); the \emph{secondary} wage curvature $\eta_{w,2}$ is estimated. With thirteen moments and ten parameters the system is overidentified by three
+restrictions, which the Hansen $J$ test (Sec.~\ref{sec:fullsample}) uses. Below, each parameter
+gets its identifying moment, the moment condition, the identification logic in plain words, the
+tradeoff, and the production full-sample estimate.
+
+\paragraph{The thirteen moments.} All are extri-weighted and computed pre-reform; the model
+counterparts are the choice-probability-weighted analogues (Sec.~\ref{sec:engine}). Writing
+$\hat s^{X}$ for the share in state $X$:
+
+\begin{center}\small
+\begin{tabular}{rlp{5.4cm}l}
+\toprule
+\# & \textbf{Moment} & \textbf{Definition} & \textbf{Targets}\\
+\midrule
+1 & Solo-SE share & $\hat s^{SE}$ & $\gamma$\\
+2 & Dual share & $\hat s^{WW}+\hat s^{WSE}$ & $\gamma_{MH}$\\
+3 & Hybrid share of dual & $\hat s^{WSE}/(\hat s^{WW}+\hat s^{WSE})$ & $\phi$\\
+4 & Var.\ log 2nd-job hours & $\widehat\Var(\log h_2\mid WW,\text{constrained})$ & $\eta_{w,2}$\\
+5 & Var.\ log SE hours & $\widehat\Var(\log h\mid SE)$ & $\eta_{se}$\\
+6 & Mean log SE hours, micro & $\widehat{\E}(\log h\mid SE,\text{micro})$ & $S_L$\\
+7 & Mean log SE hours, r\'eel & $\widehat{\E}(\log h\mid SE,\text{r\'eel})$ & $S_H$\\
+8--10 & Micro share by sector & $\hat\pi^{\text{micro}}_s$, $s\in\{$goods, services, BNC$\}$ & $\tau$\\
+11 & Mean log SE earnings & $\widehat{\E}(\log y\mid SE)$ & $\delta_{sel}$\\
+12--13 & Micro share by turnover & $\hat\pi^{\text{micro}}$ for SE below / above median turnover & $\tau$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent The logit scale $\lambda_L$ has no dedicated moment; it is identified jointly off how
+far all the discrete shares sit from the deterministic argmax. The turnover-split pair (12--13)
+and the sectoral triple (8--10) together overidentify $\tau$.
+
+\paragraph{The principle of identifying variation.} Identification rests on each parameter
+moving a \emph{distinct} feature of the cross-section, so that the thirteen moments respond to
+the ten parameters in close to a block-diagonal way. The features are chosen to be
+near-orthogonal: a \emph{level} of participation ($\gamma$ on the SE share), a \emph{count}
+of dual jobs versus its \emph{composition} ($\gamma_{MH}$ on the sum, $\phi$ on the split),
+two \emph{dispersions} versus two \emph{means} of hours ($\eta_{w,2}$ on the second-job hours
+variance and $\eta_{se}$ on the SE hours variance, $S_L,S_H$ on the micro and r\'eel hours
+means), a \emph{cross-sector and cross-turnover gradient} of regime choice ($\tau$ on the
+graded micro shares), and an earnings \emph{level} ($\delta_{sel}$).
+The danger arises only when two parameters move the same feature. The clearest case is the
+micro share, which $\tau$, the cost dispersion, and the setup-cost gap all push. We break
+that by calibrating the dispersion and by reading $\tau$ off the \emph{shape} of the response
+across sectors and turnover bins rather than its \emph{level}, since only $\tau$ inherits the
+statutory $\rhom_s$ gradient. Each subsection below names the specific contrast in the data that
+carries the parameter.
+
+\subsection{The identification argument, made precise}
+Formally, GMM identifies $\theta$ if the population moment map $\theta\mapsto m(\theta)$ is
+locally injective at the truth $\theta_0$: the Jacobian $G=\partial m/\partial\theta'$ (here
+$13\times10$) must have full column rank, so that no direction in parameter space leaves all
+thirteen moments unchanged. Consistency requires $G'WG$ nonsingular; the standard errors are
+small when $G$'s columns are large and well separated (strong identification) and explode when a
+column is near zero (weak identification, the $S_L,S_H$ case). The numerical column sensitivity
+reported with each full-sample estimate is exactly $\max_j|G_{jk}|$, the empirical magnitude of
+the $k$-th Jacobian column, so it is the direct quantitative counterpart of the arguments below:
+a large value means a steep, well-identified direction.
+
+The moments were chosen to make $G$ as close to \textbf{block-diagonal} as possible, so that each
+parameter moves primarily one moment (or one tight group) and the moment$\to$parameter inversion
+is well conditioned. When that holds, ``moment $j$ identifies parameter $k$'' is literally true to
+first order. Each subsection therefore establishes three things:
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item \textbf{Mechanism} --- the structural channel through which the parameter moves its moment,
+traced to the first-order conditions of Sec.~\ref{sec:engine};
+\item \textbf{Comparative static} --- the sign and, where tractable, the magnitude of
+$\partial m_j/\partial\theta_k$ (a diagonal Jacobian entry);
+\item \textbf{Separation} --- why the parameter leaves the \emph{other} moments roughly fixed
+(small off-diagonal Jacobian entries), which is what makes the inversion clean.
+\end{enumerate}
+Two pairs/triples deliberately break the clean block structure and are handled explicitly. First,
+$(\gamma,\delta_{sel})$ both raise the attractiveness of SE; they are separated by a
+\emph{triangular} Jacobian --- $\delta_{sel}$ moves mean SE earnings one-for-one while $\gamma$
+moves it only through compositional reweighting, so the earnings moment pins $\delta_{sel}$ and
+the participation moment then pins $\gamma$ given $\delta_{sel}$. Second, $(\tau,\,S_H-S_L,\,
+\sigma_{\text{cost}})$ all raise the micro share; they are separated by calibrating
+$\sigma_{\text{cost}}$ out of the GMM entirely and by the graded-versus-flat sectoral and
+turnover fingerprint of $\tau$ relative to the setup-cost gap.
+
+Finally, the three overidentifying restrictions ($13-10$) play no role in \emph{identification};
+they \emph{test} it. If the near-block-diagonal structure is a faithful description of the data
+generating process, the three excess moments should be matched up to sampling error once the ten
+parameters are set, which is precisely what the Hansen $J\sim\chi^2(3)$ statistic checks
+(Sec.~\ref{sec:fullsample}). A large $J$ would say the model cannot simultaneously fit all
+thirteen features, flagging misspecification rather than a labelling error in the table above.
+
+\subsection{$\gamma$ — relative entrepreneurial disutility}
+\begin{idbox}
+\textbf{Moment:} aggregate solo-SE share. \quad
+$g_\gamma=\hat s^{SE}-\frac1N\sum_i P_{i,SE}(\theta)$.
+\end{idbox}
+\textbf{Mechanism.} $\gamma$ multiplies the entrepreneurial hours disutility,
+$\psi_{se}=\chi\gamma(h+S)^{1+\eta_{se}}/(1+\eta_{se})$ in solo SE and $\chi\gamma\phi(\cdot)$ in the
+hybrid. Raising $\gamma$ lowers $V^{SE}$ and $V^{WSE}$ for \emph{every} worker by making
+entrepreneurial effort uniformly more costly, and through the scaled logit this lowers each
+$P_{i,SE}(\theta)$. The aggregate solo-SE share is the population average of $P_{i,SE}$, so it
+falls. $\gamma$ is the only preference scalar with this uniform, level-shifting action on
+entrepreneurship.
+
+\textbf{Comparative static.} $\partial\bar P_{SE}/\partial\gamma<0$, monotone and global. Because
+$\gamma$ enters multiplicatively in the disutility, its effect compounds over the whole SE
+population rather than tilting any subgroup, so the single aggregate SE share is a near-sufficient
+statistic for $\gamma$ given the calibrated abilities. This is why a low-dimensional moment
+suffices and why the direction is steep.
+
+\textbf{Separation.} $\gamma$ shifts the \emph{level} of SE participation but not the \emph{shape}
+of the conditional SE distribution: it scales a term symmetric across all entrepreneurial hours,
+so it leaves the SE-hours dispersion ($\eta_{se}$), the micro/r\'eel split ($\tau$, the
+setup-cost gap), and the dual margin ($\gamma_{MH}$, $\phi$) essentially unchanged. The one real
+overlap is with $\delta_{sel}$, since both raise SE attractiveness; it is broken because
+$\delta_{sel}$ moves mean SE earnings one-for-one whereas $\gamma$ moves earnings only through
+compositional reweighting of who selects into SE (see $\delta_{sel}$ below). The Jacobian in the
+$(\gamma,\delta_{sel})\times(m_1,m_{11})$ block is therefore triangular and invertible.
+
+\textbf{What the data contrast is, and the caveat.} $\gamma$ is pinned by the gap between the SE
+share the calibrated abilities $\mu_{SE}^k$ \emph{predict} and the SE share actually
+\emph{observed}: attractive abilities paired with a low observed share force a high $\gamma$.
+Because $\mu_{SE}^k$ is estimated on observed (positively selected) SE workers it is
+selection-inflated, so $\hat\gamma$ absorbs that inflation. It is thus an internally consistent
+normalization --- the entrepreneurial disutility \emph{relative to} the calibrated abilities ---
+not a deep structural constant comparable across studies. \textbf{Estimate:} $\gamma=1.491$
+(well identified).
+
+\subsection{$\gamma_{MH}$ — dual-jobholding fixed cost}
+\begin{idbox}
+\textbf{Moment:} total dual share $\hat s^{WW}+\hat s^{WSE}$. \quad
+$g_{\gamma_{MH}}=(\hat s^{WW}+\hat s^{WSE})-\frac1N\sum_i[P_{i,WW}+P_{i,WSE}]$.
+\end{idbox}
+\textbf{Mechanism.} $\gamma_{MH}$ is subtracted \emph{additively} from both $V^{WW}$ and
+$V^{WSE}$ (it is the fixed cost of holding any two jobs) and enters neither $V^W$ nor $V^{SE}$.
+Because it is additive it drops out of every hours first-order condition (Sec.~\ref{sec:engine})
+and acts purely as a level penalty on the two dual states. Raising $\gamma_{MH}$ lowers $V^{WW}$
+and $V^{WSE}$ by the same amount, so through the logit it reduces $P_{WW}+P_{WSE}$ without
+touching their ratio.
+
+\textbf{Comparative static.} $\partial(\bar P_{WW}+\bar P_{WSE})/\partial\gamma_{MH}<0$, monotone.
+Since the penalty is common to the two dual states, its signal is the \emph{sum} of the dual
+shares; it is silent on the $WW$-versus-$WSE$ composition by construction.
+
+\textbf{Separation.} $\gamma_{MH}$ moves the dual sum, $\phi$ moves the dual split: the two are
+orthogonal features of the dual margin, so the $(\gamma_{MH},\phi)\times(m_2,m_3)$ Jacobian block
+is essentially diagonal. $\gamma_{MH}$ does not enter the SE or wage-only margins, so it leaves
+$m_1$ and the SE moments alone.
+
+\textbf{What the data contrast is, and why the value is large.} $\gamma_{MH}$ is pinned by the
+gap between predicted and observed dual-jobholding. Without it the model predicts roughly $72\%$
+dual-jobholding --- holding a second job is mechanically attractive because it adds income at a
+separate disutility curve --- against the $\sim2.6\%$ observed. $\gamma_{MH}=11.62$ (SE $0.025$)
+is the additive wedge that closes that gap. The large value is \emph{not} a weak-identification
+artifact: the dual share is a sharp moment, so the parameter is very precisely estimated. Rather,
+$\gamma_{MH}$ is structurally \emph{overloaded} --- a catch-all for the moonlighting frictions
+(search, scheduling, fixed time and administrative costs of a second activity) that the static,
+frictionless model omits. It is therefore interpreted as a reduced-form wedge, not as a literal
+$11.6$-util taste against two jobs; a defense answer to ``why so large?'' is exactly this:
+precision around a structurally overloaded parameter, signalling an omitted-friction margin, not
+noise. \textbf{Estimate:} $\gamma_{MH}=11.62$.
+
+\subsection{$\phi$ — preference for occupational variety}
+\begin{idbox}
+\textbf{Moment:} WSE share of dual workers. \quad
+$g_\phi=\dfrac{\hat s^{WSE}}{\hat s^{WW}+\hat s^{WSE}}-\dfrac{\sum_iP_{i,WSE}}{\sum_i[P_{i,WW}+P_{i,WSE}]}$.
+\end{idbox}
+\textbf{Mechanism.} $\phi$ scales the entrepreneurial disutility \emph{in the hybrid state only},
+where the coefficient is $\gamma\phi$ rather than $\gamma$ (Sec.~\ref{sec:engine}). With
+$\phi<1$ the entrepreneurial leg of a hybrid is discounted relative to a solo business, capturing
+a preference for combining a wage job with a side activity (occupational variety). A lower $\phi$
+raises $V^{WSE}$ and so raises the hybrid share among dual-jobholders; a higher $\phi$ pushes
+second activities toward a second wage job ($WW$).
+
+\textbf{Comparative static.} Holding the dual count fixed (that is, holding $\gamma_{MH}$),
+$\partial[\,\bar P_{WSE}/(\bar P_{WW}+\bar P_{WSE})\,]/\partial\phi<0$, monotone. Conditioning on
+the dual count is exactly what the moment does by taking the WSE share \emph{of dual workers}, so
+it nets out the level set by $\gamma_{MH}$ and isolates $\phi$.
+
+\textbf{Separation.} The pair of dual moments $(m_2,m_3)=(\text{sum},\text{ratio})$ maps bijectively
+to $(\gamma_{MH},\phi)$ locally: $\gamma_{MH}$ moves the sum at fixed ratio, $\phi$ moves the ratio
+at fixed sum. $\phi$ enters only the WSE branch, so it does not disturb the solo-SE moments or the
+wage-only margin. \textbf{Estimate:} $\phi=0.758$.
+
+\subsection{$\eta_{w,2}$ — secondary-job disutility curvature}
+\begin{idbox}
+\textbf{Moment:} variance of log second-job hours among \emph{constrained} dual-wage workers.
+\[
+g_{\eta_{w,2}}=\widehat\Var(\log h_2\mid WW,\text{constrained})-\Var_\theta(\log h_2^\star\mid WW,\text{constrained}).
+\]
+\end{idbox}
+\textbf{Mechanism.} $\eta_{w,2}$ is the curvature of the disutility of \emph{second}-job wage
+hours (the primary curvature $\eta_{w,1}$ is calibrated from the Frisch elasticity and held
+fixed, not estimated here). From the constrained second-job FOC $w_2\,c^{-\sigma}=\chi\,h_2^{\eta_{w,2}}$,
+optimal second-job hours respond to the second wage with elasticity
+$\partial\log h_2^\star/\partial\log w_2\approx(1-\sigma s_2)/(\eta_{w,2}+\sigma s_2)$, where
+$s_2$ is the second job's income share. A low $\eta_{w,2}$ means a flat marginal-disutility curve,
+so second-job hours fan out strongly with the wage; a high $\eta_{w,2}$ compresses them.
+
+\textbf{Comparative static.} The cross-sectional variance of log second-job hours is, to first
+order, $\Var(\log h_2)\approx\big[(1-\sigma s_2)/(\eta_{w,2}+\sigma s_2)\big]^2\Var(\log w_2)+\cdots$,
+so $\partial\Var(\log h_2)/\partial\eta_{w,2}<0$. The hours-dispersion moment is thus a direct,
+monotone read on the curvature, which is why $\eta_{w,2}$ comes out precisely estimated.
+
+\textbf{Separation.} The moment is restricted to \emph{constrained} dual-wage workers, whose
+primary hours are fixed at the observed level, so the second-job allocation is a clean
+one-dimensional problem isolating $\eta_{w,2}$ rather than a joint primary-secondary allocation
+that would also load on $\eta_{w,1}$. And $\eta_{w,2}$ enters only the $WW$ and $WSE$ second-leg
+FOCs, so it leaves the SE margin, the participation levels, and the regime split untouched ---
+its Jacobian column is concentrated on $m_4$. \textbf{Why estimate $\eta_{w,2}$ but calibrate
+$\eta_{w,1}$?} The primary elasticity is cleanly estimable from the large wage-only population,
+whereas the secondary one is noisy (second-wage earnings \texttt{salsee} are missing for $\sim31\%$
+of $WW$ workers), so $\eta_{w,2}$ is better pinned by the in-model hours-variance moment than by an
+earnings-based elasticity. \textbf{Estimate:} $\eta_{w,2}=1.849$ (SE $0.010$, precisely
+estimated).
+
+\subsection{$\eta_{se}$ — SE disutility curvature}
+\begin{idbox}
+\textbf{Moment:} variance of log hours among solo SE. \quad
+$g_{\eta_{se}}=\widehat\Var(\log h\mid SE)-\Var_\theta(\log h^\star\mid SE)$.
+\end{idbox}
+\textbf{Mechanism.} From the SE hours FOC $R\,h^{-\sigma}=\chi\gamma(h+S)^{\eta_{se}}$ with
+$R\propto\mu_y^{1-\sigma}$ and $\mu_y\propto e^{a^{SE}}$, optimal hours rise with ability. The
+strength of that response is the SE hours-ability elasticity
+$\partial\log h^\star/\partial\log a^{SE}\approx(1-\sigma)/(\eta_{se}+\sigma)$. A low $\eta_{se}$
+(gently rising marginal disutility) lets high-ability entrepreneurs stretch hours far, widening
+the spread; a high $\eta_{se}$ compresses it.
+
+\textbf{Comparative static.} Propagating the ability dispersion through that elasticity,
+$\Var(\log h\mid SE)\approx\big[(1-\sigma)/(\eta_{se}+\sigma)\big]^2\,\Var(\log a^{SE})+\cdots$, so
+$\partial\Var(\log h\mid SE)/\partial\eta_{se}<0$, sharply. This is the steepest direction in the
+whole estimation (sensitivity $3.05$), so $\eta_{se}$ is the most precisely identified parameter:
+the SE-hours dispersion pins it tightly.
+
+\textbf{Separation.} $\eta_{se}$ governs the \emph{dispersion} of SE hours, not their level (the
+two means, $S_L,S_H$) nor the SE participation level ($\gamma$). Its Jacobian column concentrates
+on $m_5$.
+
+\textbf{Estimate:} $\eta_{se}=1.898$ (sharply identified, the steepest direction in the model).
+\textbf{Tradeoff/limitation:} the model under-predicts the SE-hours variance (a known miss),
+because at $\sigma$ near $1$ the income and substitution effects nearly cancel and hours are
+pinned near full time, muting the part-time margin. $\eta_{se}$ is then identified to best-match
+the compressed dispersion the model can generate; the residual miss is a disclosed model
+limitation (static, $\sigma\!\approx\!1$), and it does not feed the reform conclusions, which run
+through $\tau$ and the eligibility cap rather than through the SE-hours variance.
+
+\subsection{$S_L,S_H$ — regime-specific setup costs}
+\begin{idbox}
+\textbf{Moments:} mean log hours among solo micro and solo r\'eel entrepreneurs.
+\[
+g_{S_L}=\hat m_L-\E_\theta[\log h^{\star,m}\mid SE,\text{micro}],\qquad
+g_{S_H}=\hat m_H-\E_\theta[\log h^{\star,r}\mid SE,\text{r\'eel}].
+\]
+\end{idbox}
+\textbf{Mechanism.} The setup cost shifts the disutility \emph{argument}: $\psi_{se}=\chi\gamma(h+S)^{1+\eta_{se}}/(1+\eta_{se})$.
+A higher $S$ places the entrepreneur further up the convex disutility curve before the first
+productive hour, so the marginal disutility at any $h$ is higher. In the FOC $R\,h^{-\sigma}=\chi\gamma(h+S)^{\eta_{se}}$,
+raising $S$ raises the right-hand side at given $h$, which lowers optimal productive hours
+$h^\star$. Micro entrepreneurs working few hours therefore force a high $S_L$ (given that
+$\eta_{se}$, $\gamma$ and the returns are pinned by their own moments); the r\'eel hours mean
+gives $S_H$ the same way.
+
+\textbf{Comparative static.} $\partial\E[\log h\mid SE,\text{micro}]/\partial S_L<0$ and
+$\partial\E[\log h\mid SE,\text{r\'eel}]/\partial S_H<0$. Crucially these are \emph{two distinct
+data means}, so $S_L$ and $S_H$ are identified \emph{separately}, not merely through their
+difference $S_H-S_L$.
+
+\textbf{Separation.} $S_L,S_H$ move the two hours \emph{means}; $\eta_{se}$ moves the hours
+\emph{variance}; $\gamma$ moves the participation \emph{level}. They are orthogonal features. The
+overlap that matters --- the setup-cost gap $S_H-S_L$ also shifts the micro share, as does $\tau$
+--- is broken by the sectoral fingerprint (see $\tau$): the gap shifts micro take-up \emph{flatly}
+across sectors, $\tau$ shifts it in a \emph{graded} way.
+
+\textbf{The central limitation (weak identification), stated honestly.} At $\sigma$ near $1$ the
+hours channel is shallow: SE hours barely respond to the setup cost,
+$\partial\,\overline{\log h}/\partial S\approx3\times10^{-4}$ per hour. The objective is therefore
+nearly flat in the $S$ direction, so although $S_L,S_H$ are \emph{separable} from each other and
+from $\tau$ (no confounding once $\sigma_{\text{cost}}$ is calibrated), their standard errors are
+large --- a \emph{precision} problem, not a confounding one. This is the main reason the
+production run uses the full sample, and even then $S_L,S_H$ are flagged weakly identified. It
+does not contaminate the conclusions: the reform response is shown invariant across the entire
+$S$ band (the validation S-sweep), and the policy story runs through $\tau$ and the cap, not the
+level of $S$. The weak identification and why it does not threaten the conclusions are discussed under the limitations (Sec.~\ref{sec:limitations}).
+\textbf{Estimates:} $S_L=195$ h, $S_H=360$ h (gap $\approx165$ h; both weakly identified, as the
+limitation paragraph above explains).
+
+\subsection{$\tau$ — micro-regime pecuniary premium}
+\begin{idbox}
+\textbf{Moments:} micro share among solo SE, \emph{by sector}
+$s\in\{\text{retail-BIC},\text{services-BIC},\text{BNC}\}$.
+\[
+g_{\tau,s}=\hat\pi^{\text{micro}}_s-\frac{\sum_{i:s_i=s}P_{i,SE}\,\mathbf 1\{V^{SE,m}_i>V^{SE,r}_i\}}{\sum_{i:s_i=s}P_{i,SE}}.
+\]
+\end{idbox}
+\textbf{Mechanism.} $\tau$ enters entrepreneurial net income through the micro net rate
+$(1+\tau)\rhom_s$: it is a proportional premium on the micro-regime take-home rate. Raising
+$\tau$ raises $V^{SE}_{\text{micro}}$ relative to $V^{SE}_{\text{r\'eel}}$ (and the micro leg of
+$V^{WSE}$), so more entrepreneurs choose the micro regime. Because the statutory $\rhom_s$ already
+differs by sector (the abatement $a_s$ and the contribution rate $\kappa^m_s$ differ across
+goods/services/BNC), $(1+\tau)\rhom_s$ is \emph{graded} across sectors: the model predicts a
+baseline sectoral micro pattern from the tax structure alone, and $\tau$ is read off the gap
+between that prediction and the observed pattern.
+
+\textbf{Comparative static.} $\partial\hat\pi^{\text{micro}}_s/\partial\tau>0$ in every sector,
+but \emph{unevenly}: the response rises across goods/services/BNC in step with the statutory
+generosity $\rhom_s$, because $\tau$ enters multiplicatively as $(1+\tau)\rhom_s$. That graded
+response vector across sectors is the fingerprint.
+
+\textbf{Separation (the crucial argument).} Three forces raise the micro share --- $\tau$, the
+setup-cost gap $S_H-S_L$, and the cost dispersion $\sigma_{\text{cost}}$ --- so $\tau$'s
+identification rests entirely on distinguishing them. The setup-cost gap is a \emph{flat} hours
+saving in the micro regime: it shifts micro take-up by essentially the same (near-zero) amount in
+all three sectors, a \emph{flat} response. $\tau$ acts through
+$(1+\tau)\rhom_s$, which is \emph{graded}, so it tilts take-up unevenly. \textbf{A flat shift is
+the setup-cost gap; a graded shift is $\tau$} --- that is what the three sectoral moments
+distinguish, and it is why $\tau$ is read off the \emph{shape} of the cross-sector response, not
+its level. The third force, $\sigma_{\text{cost}}$, is removed from the GMM by calibration (it
+would otherwise be collinear with $\tau$ on the micro level); the residual dependence of
+$\hat\tau$ on the calibrated $\sigma_{\text{cost}}$ is reported in the sensitivity sweep. \textbf{A second identifying dimension --- the turnover-split
+moments (12--13).} Beyond the three sectoral micro shares, the production GMM adds the micro
+share among solo SE \emph{below} and \emph{above} the median SE turnover. Micro take-up varies
+with scale because the eligibility cap and the micro-versus-r\'eel net-rate comparison both depend
+on the revenue level; a uniform setup-cost saving cannot bend the take-up--turnover \emph{profile},
+whereas $(1+\tau)\rhom_s$ interacts with revenue and does. This gives $\tau$ a second graded
+fingerprint, orthogonal to the sectoral one, so the production run overidentifies $\tau$ along
+both a sector and a scale dimension.
+\textbf{Tradeoff (conditional identification).} $\tau$ is identified \emph{conditional} on the
+calibrated $\sigma_{\text{cost}}$, because both move the micro level; this is the deliberate
+design choice (calibrate the one collinear nuisance, estimate the policy-relevant premium). The
+sensitivity sweep reports how $\hat\tau$ moves with $\sigma_{\text{cost}}$, and the $6$--$9$
+CPIE-ratio band of the counterfactual traces directly to this single conditional dependence.
+\textbf{Estimate:} $\tau=0.0694$ (SE $0.003$). This is the most policy-relevant estimate
+in the model and the identification argument a defense is most likely to probe; the
+graded-versus-flat logic above is the answer.
+
+\subsection{$\lambda_L$ — logit scale}
+\begin{idbox}
+\textbf{Moment:} jointly from the discrete-share moments (no dedicated single moment).
+\end{idbox}
+\textbf{Mechanism.} $\lambda_L$ is the scale parameter of the scaled logit
+$P_{i,X}=\exp(V^X_i/\lambda_L)/\sum_{X'}\exp(V^{X'}_i/\lambda_L)$. As $\lambda_L\to0$ the choice
+becomes deterministic and all mass piles on the highest-value state (shares go to corners); as
+$\lambda_L$ grows the choice becomes noisy and shares spread toward uniform. So $\lambda_L$
+governs how far the observed shares sit from the deterministic argmax of the four indirect
+utilities.
+
+\textbf{Comparative static.} Increasing $\lambda_L$ flattens \emph{all} the predicted shares
+toward each other simultaneously. There is no single share whose derivative isolates it; the
+signal is the overall ``spread'' of the share vector relative to the argmax prediction.
+
+\textbf{Separation and limitation.} Because $\lambda_L$ rescales the entire utility vector, it has
+no dedicated moment and is identified jointly off the full set of discrete-share moments. This
+makes it the least sharply identified of the well-behaved parameters. Like any logit scale it also
+absorbs a portion of unmodelled heterogeneity and misspecification; it is interpreted as the
+standard discrete-choice scale, identified relative to the model's deterministic $V$ predictions,
+not as a structural taste. \textbf{Estimate:} $\lambda_L=2.298$.
+
+\subsection{$\delta_{sel}$ — SE ability level shift}
+\begin{idbox}
+\textbf{Moment:} mean log SE earnings. \quad
+$g_{\delta}=\hat m_{11}-\E_\theta[\log y\mid SE]$.
+\end{idbox}
+\textbf{Mechanism.} $\delta_{sel}$ adds a uniform shift to log entrepreneurial ability, so the
+model uses $\log a^{SE}_i+\delta_{sel}$ everywhere. Mean log SE earnings is the
+$P_{SE}$-weighted average of $\log a^{SE}_i+\delta_{sel}$, so $\delta_{sel}$ moves it
+\emph{one-for-one}: $\partial m_{11}/\partial\delta_{sel}=1$ exactly (plus a small compositional
+term). This is the cleanest single derivative in the estimation.
+
+\textbf{Why it is needed.} The cell means $\mu_{SE}^k$ are calibrated on \emph{observed} SE
+workers, who are positively selected (those who chose SE tend to have high $a^{SE}$), so
+$\mu_{SE}^k$ is selection-inflated relative to the population. $\delta_{sel}$ (typically negative)
+shifts the level so the model's mean SE earnings, taken over the \emph{model-selected} SE
+population, matches the data moment. It is the structural correction for the selection bias in the
+ability calibration.
+
+\textbf{Separation from $\gamma$ (the key pairing).} Both $\delta_{sel}$ and $\gamma$ raise SE
+attractiveness and hence the SE share, so they could in principle trade off. They do not, and the
+reason is visible by writing the moment out. Mean log SE earnings is the
+choice-probability-weighted average of log ability across workers,
+\[
+m_{11}=\frac{\sum_i \mathrm{extri}_i\,P_{i,SE}(\theta)\,\big(\log a^{SE}_i+\delta_{sel}\big)}
+{\sum_i \mathrm{extri}_i\,P_{i,SE}(\theta)} .
+\]
+$\delta_{sel}$ enters the quantity being averaged \emph{additively}, so it shifts $m_{11}$
+one-for-one, $\partial m_{11}/\partial\delta_{sel}=1$. $\gamma$ does \emph{not} appear in the
+averaged quantity at all; it enters $m_{11}$ \emph{only through the weights} $P_{i,SE}(\theta)$.
+This is what ``compositional reweighting'' means concretely: raising $\gamma$ lowers every
+worker's $P_{i,SE}$, but not by the same proportion, so it changes \emph{which} workers carry
+weight in the average --- the \emph{composition} of the probability-weighted entrepreneurial pool.
+$\gamma$ can therefore move $m_{11}$ only by reshuffling weight across workers who differ in
+$\log a^{SE}$ (a second-order effect that is zero if abilities are unrelated to how $P_{SE}$
+shifts), never by moving the level of $\log a^{SE}$ itself. Hence
+$\partial m_{11}/\partial\delta_{sel}=1$ dominates the small $\partial m_{11}/\partial\gamma$.
+Conversely $\gamma$ moves the SE share ($m_1$) directly while $\delta_{sel}$ moves it only
+indirectly. The $(\delta_{sel},\gamma)\times(m_{11},m_1)$ Jacobian block is therefore triangular
+with a near-unit diagonal, hence invertible: $m_{11}$ pins $\delta_{sel}$, and $m_1$ then pins
+$\gamma$ given $\delta_{sel}$. This is the canonical ``level-of-ability versus
+level-of-disutility'' separation.
+
+\textbf{Estimate:} $\delta_{sel}=-0.407$ (well identified), a downward correction to latent SE
+productivity that offsets the positive selection in observed SE earnings. Because it shifts a
+level it does not interfere with the hours FOCs; this is also why the tail-sweep re-anchoring
+(Appendix~\ref{sec:tail}) can hold the baseline through this same channel.
+
+\section{The estimation engine, concretely}
+\label{sec:engine}
+
+This section gives the equations the solver actually solves, then says what the code does at
+each step.
+
+\subsection{Utility and the first-order conditions}
+Each worker has CRRA consumption utility and isoelastic hours disutility. With risk aversion
+$\sigma$ (calibrated at $0.90$) and disutility scale $\chi$ (calibrated so the median wage
+worker's first-order condition holds at observed median hours, Sec.~\ref{sec:primitives}), the
+per-state indirect utilities are built from
+\[
+u(c)=\frac{c^{1-\sigma}}{1-\sigma},\qquad
+\psi_w(h)=\chi\,\frac{h^{1+\eta_{w}}}{1+\eta_{w}},\qquad
+\psi_{se}(h)=\chi\,\gamma\,\frac{(h+S)^{1+\eta_{se}}}{1+\eta_{se}},
+\]
+where the entrepreneurial disutility is shifted by the setup cost $S$ (so the first productive
+hour starts at $h=0$ but on the part of the curve already raised by $S$) and scaled by the
+relative entrepreneurial disutility $\gamma$. The four states' optima are:
+
+\paragraph{Wage only ($V^W$).} Consumption $c=w_1h$, so the hours FOC $w_1\,c^{-\sigma}=\chi\,h^{\eta_{w,1}}$
+has the closed form
+\[
+h_{w_1}^\star=\Big(\tfrac{w_1^{\,1-\sigma}}{\chi}\Big)^{1/(\eta_{w,1}+\sigma)},
+\quad\text{clamped to }[\underline h,T],\qquad V^W=u(w_1h^\star_{w_1})-\psi_w(h^\star_{w_1}).
+\]
+Constrained workers keep their observed hours $\bar h$.
+
+\paragraph{Dual wage ($V^{WW}$).} With $c=w_1h_1+w_2h_2$ the interior optimum solves the
+two-equation system
+\[
+w_1\,c^{-\sigma}=\chi\,h_1^{\eta_{w,1}},\qquad w_2\,c^{-\sigma}=\chi\,h_2^{\eta_{w,2}},
+\]
+by Newton (a one-dimensional FOC in $h_2$ when primary hours are fixed, and a time-boundary
+corner solver as fallback). The dual-jobholding fixed cost enters \emph{additively},
+$V^{WW}=u(c^\star)-\psi_w(h_1^\star)-\chi\,h_2^{\star\,1+\eta_{w,2}}/(1+\eta_{w,2})-\gamma_{MH}$, so
+$\gamma_{MH}$ drops out of the FOCs and shifts only the level.
+
+\paragraph{Solo self-employment ($V^{SE}$).} Net entrepreneurial income per hour is the
+net-of-tax revenue rate times the hourly ability $\mu_y$. Writing the micro and r\'eel net rates
+as $(1+\tau)\rhom$ and $\rhor$, the regime-$g$ hours FOC is
+\[
+\big[(\text{net rate})_g\,\mu_y\big]^{1-\sigma}\,h^{-\sigma}=\chi\,\gamma\,(h+S_g)^{\eta_{se}},
+\qquad S_{\text{micro}}=S_L,\ S_{\text{r\'eel}}=S_H,
+\]
+with the micro branch additionally capped at the eligibility ceiling $h\le\bar h=M/\mu_y$. The
+value is $V^{SE}_g=(\text{net rate})_g^{1-\sigma}\mu_y^{1-\sigma}\,h^{\star\,1-\sigma}/(1-\sigma)-\chi\gamma(h^\star+S_g)^{1+\eta_{se}}/(1+\eta_{se})$,
+and the worker takes the higher-value regime, $V^{SE}=\max(V^{SE}_{\text{micro}},V^{SE}_{\text{r\'eel}})$.
+
+\paragraph{Hybrid ($V^{WSE}$).} Here entrepreneurial productivity is stochastic: income is
+$c=w_1h_1+(\text{net rate})_g\,h_{se}\,Y$ with $Y$ a lognormal draw of within-person revenue
+($\log Y\sim\mathcal N(\log a^{SE},\sigma_y^2)$), and the expectation is taken by nine-node
+Gauss--Hermite quadrature, $\E[f(Y)]\approx\sum_{k=1}^{9}\tfrac{\omega_k}{\sqrt\pi}\,f\!\big(\exp(\log a^{SE}+\sqrt2\,\sigma_y z_k)\big)$.
+The interior optimum solves
+\[
+w_1\,\E[c^{-\sigma}]=\chi\,h_1^{\eta_{w,1}},\qquad
+(\text{net rate})_g\,\E[Y\,c^{-\sigma}]=\chi\,\gamma\,\phi\,(h_{se}+S_g)^{\eta_{se}},
+\]
+where the hybrid entrepreneurial disutility is variety-scaled by $\gamma\phi$. The value adds the
+primary-wage utility and subtracts the additive $\gamma_{MH}$:
+$V^{WSE}=\E[u(c^\star)]-\psi_w(h_1^\star)-\chi\gamma\phi(h_{se}^\star+S_g)^{1+\eta_{se}}/(1+\eta_{se})-\gamma_{MH}$.
+
+\subsection{Inner solver (per worker, per draw)}
+\begin{codebox}[\texttt{solve\_inner\_par} / \texttt{step6\_inner\_solver.R}]
+Given $\theta$ and the precomputed inputs, the solver returns the four indirect utilities,
+the chosen hours, and the SE regime for every (worker, draw) row.
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+\item $V^W$: closed-form primary hours from the wage FOC, clamped to $[\underline h,T]$, or
+fixed at observed hours if the worker is constrained.
+\item $V^{WW}$: a one-dimensional FOC for the second job if primary hours are fixed, else a
+two-dimensional Newton solve for both, with a time-boundary corner solver as fallback. The
+additive $\gamma_{MH}$ is subtracted at the end.
+\item $V^{SE}$: solve the hours FOC twice, once for micro with hours capped at
+$\bar h=M/\mu_y$ and once for r\'eel uncapped, then take the regime with the higher value.
+\item $V^{WSE}$: the entrepreneurial income is integrated over its lognormal draw by
+nine-node Gauss-Hermite quadrature, micro and r\'eel branches as above, primary wage utility
+added, $\gamma_{MH}$ subtracted.
+\end{itemize}
+The FOCs are solved by vectorised bisection or Newton across all rows at once. An internal
+check verifies that micro SE hours never exceed the eligibility cap.
+\end{codebox}
+
+\subsection{Precompute and the cost-dispersion injection}
+
+\paragraph{Why there is a precompute step.} The GMM optimiser solves the model hundreds of times,
+at many different $\theta$. Most of the per-worker inputs do not depend on $\theta$ at all --- a
+worker's wage, their ability draw, whether their hours are constrained, their eligibility cap, the
+tax rates --- so recomputing them at every $\theta$ would be wasteful. \texttt{precompute\_inner}
+builds all of these $\theta$-independent quantities \emph{once} and hands them to the solver as
+fixed inputs; only the genuinely $\theta$-dependent parts (the FOC solutions and values) are
+recomputed inside the loop. This is purely a speed device, not a modelling choice: the answer is
+identical to recomputing everything each time, just far faster.
+
+\begin{codebox}[\texttt{precompute\_inner} --- the $\theta$-independent inputs]
+Computed once and reused at every $\theta$:
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+\item the expected hourly revenue rate $\mu_y=\exp(\log a^{SE}+\tfrac12\sigma_y^2)$ (the mean of
+the lognormal revenue with log-mean $\log a^{SE}$ and log-variance $\sigma_y^2$);
+\item the nine Gauss--Hermite nodes and weights that approximate the expectation over the
+stochastic revenue $Y$ in the hybrid state;
+\item the wage levels $w_1,w_2$, the constrained-hours flag and observed hours $\bar h$, the
+eligibility cap $\bar h=M/\mu_y$, and the per-worker net-income shares $\rhom,\rhor$.
+\end{itemize}
+\end{codebox}
+
+\paragraph{The cost-dispersion injection.} The protected draw file carries each worker's
+net-income shares $\rhom,\rhor$ built from the \emph{sector-mean} cost ratio $\bar c_s$.
+\texttt{apply\_cost\_dispersion} replaces that single mean by the per-worker Beta draw of
+Sec.~\ref{sec:costdisp}, in memory, without rewriting the confidential file. The steps:
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item back out each worker's implied mean cost ratio from their stored $\rhor$ (invert the
+r\'eel net-rate formula);
+\item draw a per-worker $c_i$ from the Beta with that mean and the calibrated spread
+$\sigma_{\text{cost}}$, seeded by common random numbers (Sec.~\ref{sec:crn}) so the same draw is
+reused across $\theta$ evaluations and across scenarios, and capped to stay single-peaked;
+\item rebuild $\rhom,\rhor$ from $c_i$, holding the statutory micro/r\'eel tax wedge fixed, so
+the \emph{only} thing perturbed is the operating-cost ratio, not the tax treatment.
+\end{enumerate}
+
+\subsection{Discrete choice, choice-consistent weights, and moments}
+\begin{codebox}[\texttt{rescaleP}, \texttt{cc\_weights}, \texttt{model\_moments\_cc}, \texttt{data\_moments}]
+\texttt{rescaleP} turns the four indirect utilities into choice probabilities through the scaled
+logit
+\[
+P_{i,X}(\theta)=\frac{\exp(V^X_i/\lambda_L)}{\sum_{X'}\exp(V^{X'}_i/\lambda_L)},\qquad X\in\{W,WW,WSE,SE\},
+\]
+(non-employment $U$ is layered on as a calibrated outside option through an IIA factor with the
+bisected $\bar u$; the estimation choice set is the four working-active states).
+
+\texttt{cc\_weights} forms the \emph{choice-consistent} draw weights, which condition each
+worker's simulation on the occupation actually observed. Each worker $i$ carries $R=25$ draws of
+latent ability but is seen in exactly one state $X_i^{\text{obs}}$ in the data. Let
+$p_{i,d}^{\text{obs}}=P_{i,X_i^{\text{obs}}}$ evaluated at draw $d$ be the model probability that
+draw $d$ delivers that observed state. The weight on draw $d$ is its share of that probability
+within the worker,
+\[
+\omega_{i,d}=\frac{p_{i,d}^{\text{obs}}}{\sum_{d'=1}^{R}p_{i,d'}^{\text{obs}}} .
+\]
+This is exactly the Bayesian posterior over the worker's draws given the observed occupation
+(uniform prior across the $R$ draws, likelihood $p^{\text{obs}}$): draws under which the worker
+would have chosen what they did are up-weighted, draws pointing elsewhere are down-weighted. The
+purpose is to use the information in the observed allocation: averaging a worker's draws with
+\emph{equal} weight would integrate over the unconditional ability distribution and ignore what
+the worker actually chose, whereas the posterior weight makes, say, an SE worker's contribution to
+mean SE hours come from the draws that actually make that worker an entrepreneur. It is a
+\emph{soft} conditioning (a weighting, not a hard assignment of each worker to one draw). The
+implementation nests a tuning exponent, $\omega_{i,d}\propto(p_{i,d}^{\text{obs}})^{\lambda_{cc}}$,
+which was swept as a robustness diagnostic and \textbf{fixed at $\lambda_{cc}=1$} --- the natural
+posterior value --- in every production run, so the simple ratio above is what the estimation
+uses. (Larger $\lambda_{cc}$ would harden toward the single best-matching draw, $\lambda_{cc}\to0$
+toward equal weights; neither is used.) Note $\lambda_{cc}$ is unrelated to the logit scale
+$\lambda_L$.
+
+\texttt{model\_moments\_cc} aggregates the (worker, draw) probabilities, chosen hours, and
+earnings into the thirteen-moment vector, weighting each row by the external sampling weight
+$\text{extri}_i$ times $\omega_{i,d}$. For example the SE share is $\sum_{i,d}\text{extri}_i\,\omega_{i,d}\,P_{i,SE}/\sum_i\text{extri}_i$,
+the conditional hours means use the same weights restricted to the relevant state and regime, and
+the mean log SE earnings is the $P_{SE}$-weighted average of $(\log a^{SE}_i+\delta_{sel})$.
+\texttt{data\_moments} computes the same thirteen quantities from the observed microdata.
+\end{codebox}
+
+\subsection{Two-step GMM, weights, and standard errors}
+\begin{codebox}[The GMM driver, \texttt{estimation\_full.R}]
+The objective is the standard quadratic form in the thirteen-moment gap
+$g(\theta)=\hat m-m(\theta)$, minimised in two stages over the ten parameters:
+\[
+\hat\theta=\arg\min_\theta\; g(\theta)'\,W\,g(\theta).
+\]
+\textbf{Stage 1} uses the diagonal weight $W_0=\operatorname{diag}\big(1/\widehat{\Var}(\hat m_j)\big)$, the
+inverse bootstrap variances ($B=500$ resamples of the worker frame), minimised by Nelder--Mead
+warm-started from a prior staged estimate (\texttt{maxit}~100). \textbf{Stage 2} sets the efficient
+weight $\hat W=\hat S^{-1}$, where $\hat S=\widehat\Cov(\hat m)$ is the full bootstrap moment
+covariance, and re-minimises from three starts (the Stage-1 point plus two perturbations) to
+guard against local minima (each start warm-started from the previous staged optimum). $\hat S$
+is conditioned before inversion: a diagonal fallback if the condition number exceeds $10^{10}$, a
+small ridge if it exceeds $10^{8}$.
+
+The standard errors are the sandwich
+\[
+\hat V=\frac1N\,(G'\hat WG)^{-1}\,G'\hat W\,\hat S\,\hat W G\,(G'\hat WG)^{-1},
+\]
+with $N$ the number of individuals and $G=\partial m/\partial\theta'$ a central-difference
+Jacobian (step $2$ hours for $S_L,S_H$, $10^{-3}$ otherwise). If $G'\hat WG$ is near singular
+(reciprocal condition below $10^{-12}$) the code switches to the Moore--Penrose generalised
+inverse $\,\mathrm{ginv}\,$ and flags as weakly identified any parameter whose Jacobian column has
+maximum sensitivity below $10^{-3}$ (this is what flags $S_L,S_H$).
+\end{codebox}
+
+\paragraph{What two-step GMM is doing, in words.} GMM picks $\theta$ to make the thirteen model
+moments as close as possible to their data values, where ``close'' is measured by the weighted
+quadratic form $g'Wg$. The weighting matrix $W$ decides how much each moment matters and how
+correlated-moment information is combined. A first stage uses a simple diagonal $W_0$ (each moment
+weighted by the inverse of its own bootstrap variance, so noisy moments count less); that gives a
+consistent but not-yet-efficient $\hat\theta$. The second stage uses the statistically efficient
+weight $\hat W=\hat S^{-1}$, the inverse of the full moment covariance $\hat S$, which also
+accounts for correlations \emph{between} moments. Re-minimising with $\hat W$ delivers the
+efficient estimator. The sandwich formula above is the standard GMM variance; it reduces to
+$(G'\hat S^{-1}G)^{-1}/N$ at the efficient weight, and the explicit sandwich form is kept because
+of the conditioning safeguards on $\hat S$.
+
+\paragraph{The Hansen $J$ overidentification test.} With thirteen moments and ten parameters there
+are three more moment conditions than parameters, so the model cannot in general set all thirteen
+gaps to zero at once; how small the irreducible residual is tests whether the model is consistent
+with all the moments jointly. The Hansen statistic is the efficiently-weighted minimised objective
+scaled by the sample size,
+\[
+J=N\cdot\min_{\theta} g(\theta)'\,\hat W\,g(\theta)\ \xrightarrow{\ d\ }\ \chi^2(q),\qquad q=13-10=3,
+\]
+which under correct specification is distributed $\chi^2$ with degrees of freedom equal to the
+number of overidentifying restrictions ($q=3$ here). \emph{Interpretation:} a small $J$ (a
+$p$-value above, say, $0.05$) means the three extra moments are matched up to sampling error ---
+the model is not rejected; a large $J$ means the model cannot fit all thirteen features at once,
+flagging misspecification. \textbf{Important caveat in this application:} at $N=64{,}148$ the
+bootstrap standard errors are tiny, so even economically trivial gaps are many SEs wide and the
+$J$ test rejects mechanically (the reported $J\approx1.3\times10^{8}$ is not informative). This is
+the well-known tendency of overidentification tests to reject in large structural samples where no
+parsimonious model matches every moment exactly; fit is therefore judged by \emph{economic}
+closeness of the key moments (Sec.~\ref{sec:fullsample}), with $J$ reported for completeness rather
+than as a pass/fail.
+
+All randomness (ability draws, cost-dispersion draws, bootstrap resamples) uses seed $20260514$,
+and the full sample is solved through the memory-bounded chunked solver in ten sequential batches
+(validated exact-match against the one-shot solve).
+
+\subsection{Common random numbers (CRN), in detail}
+\label{sec:crn}
+
+The model has no closed form for the choice probabilities once entrepreneurial revenue is
+stochastic, so it is solved by \emph{simulation}: each worker's latent abilities are represented
+by $R=25$ random draws, and population quantities are Monte-Carlo averages over those draws. This
+raises a problem that ``common random numbers'' solves.
+
+\paragraph{The problem CRN fixes.} The GMM optimiser evaluates the objective at many trial values
+of $\theta$. If the random draws were \emph{re-drawn afresh} at each evaluation, two nearby
+$\theta$'s would differ partly because of $\theta$ and partly because they happened to use
+different random numbers. That ``simulation noise'' makes the objective surface jagged: the
+optimiser sees bumps that are pure noise, gradients are unreliable, and convergence is erratic.
+Worse, a counterfactual comparison (flip $M$, or change $\alpha$ in the tail sweep) would confound
+the policy change with a change in the luck of the draw.
+
+\paragraph{What CRN means here.} Fix one set of random numbers \emph{once} and reuse it for every
+evaluation. Concretely, the primitive draws are standard normals $u^W_{i,d},u^{SE}_{i,d},
+u^{W2}_{i,d}$ drawn once under seed $20260514$ (Step~5). The abilities are then \emph{deterministic
+transformations} of these fixed normals given the parameters --- for instance an entrepreneurial
+ability is built as
+\[
+\log a^{SE}_{i,d}=\mu_{SE,c}+\varrho\,\tfrac{\sigma_{SE,c}}{\sigma_{W,c}}\big(\log a^{W}_{i,d}-\mu_{W,c}\big)+\sigma_{SE,c}\sqrt{1-\varrho^{2}}\;u^{SE}_{i,d},
+\]
+and the cost ratio $c_i$ is built from a fixed per-worker uniform mapped through the Beta. When a
+parameter changes, the \emph{same} $u$'s are pushed through the \emph{new} formula; the normals are
+never re-drawn. So the difference in the objective between two $\theta$'s reflects only $\theta$.
+The objective becomes smooth in $\theta$, the optimiser behaves, and every run is bit-for-bit
+reproducible.
+
+\paragraph{What ``CRN-preserving'' means when we change $\varrho$ or $\sigma_{\text{cost}}$ (or run
+a scenario).} It means we re-use those fixed primitive draws rather than generating new ones, by
+\emph{recovering} the standardised normal a worker was assigned and \emph{re-mapping} it through
+the new parameters. For the entrepreneurial ability that is
+\[
+\begin{aligned}
+&\underbrace{u^{SE}_{i,d}=\frac{\log a^{SE}_{i,d}-\mu_{SE,c}-\varrho\,\tfrac{\sigma_{SE,c}}{\sigma_{W,c}}(\log a^{W}_{i,d}-\mu_{W,c})}{\sigma_{SE,c}\sqrt{1-\varrho^{2}}}}_{\text{recover the worker's fixed normal}}\\[2pt]
+\longrightarrow\quad
+&\underbrace{\log a^{SE}_{i,d}{}'=\mu'_{SE,c}+\varrho'\,\tfrac{\sigma'_{SE,c}}{\sigma_{W,c}}(\cdots)+\sigma'_{SE,c}\sqrt{1-\varrho'^{2}}\;u^{SE}_{i,d}}_{\text{re-map with the new parameters}} .
+\end{aligned}
+\]
+The practical consequence is that a worker who drew a high-ability normal \emph{stays} high across
+scenarios --- their rank/quantile in the distribution is preserved, only the distribution's
+parameters move. That is exactly what makes the cross-scenario comparisons clean: in the tail
+sweep, the $\sigma_{\text{cost}}$ sweep, and the validation $M$-flip, the only thing that changes
+between two solves is the object under study (the tail index, the cost spread, the ceiling), not
+which workers happened to get lucky draws. Re-drawing instead would inject fresh noise and make
+the differences uninterpretable.
+
+\paragraph{Scope.} The same seed governs the ability draws, the cost-dispersion draws, and the
+bootstrap resamples used for $W_0$ and $\hat S$, so the entire pipeline --- estimation, standard
+errors, validation, counterfactual, and the sensitivity sweeps --- is reproducible end to end and
+every comparative exercise is CRN-preserving by construction.
+
+\section{Identification at a glance}
+
+\begin{center}\small
+\begin{tabular}{llp{4.4cm}l}
+\toprule
+\textbf{Parameter} & \textbf{Group} & \textbf{Identified by} & \textbf{Value}\\
+\midrule
+$\sigma$ & calibrated & Chetty (2006), grid & 0.90\\
+$a_s,\kappa^m_s,\kappa^r_s,t^{IR}$ & calibrated & statute / URSSAF & --\\
+$\sigma_{\text{cost}}$ & calibrated & cost data + micro share & 0.07\\
+$\varrho$ & calibrated & WSE anchors & 0.23\\
+$\kappa$ & calibrated & Bhandari (2018), grid & 2.5\\
+$\eta_{w,1}$ & calibrated & primary hours-wage elasticity (fixed) & --\\
+$\mu_W^k,\sigma_W^2,\mu_{SE}^k,\sigma_y^2,\sigma_{SE}^2$ & derived & per-cell truncated lognormal MLE (SMIC / $Y_{\min}$), panel split for $\sigma_y^2$ & --\\
+$\eta_{w,2}$ & estimated & var.\ log 2nd-job hours (constrained $WW$) & 1.849\\
+$\gamma$ & estimated & aggregate SE share & 1.491\\
+$\gamma_{MH}$ & estimated & total dual share & 11.62\\
+$\phi$ & estimated & WSE share of dual & 0.758 (imprecise)\\
+$\eta_{se}$ & estimated & variance of SE log hours & 1.898\\
+$S_L$ & estimated & mean micro log hours & 195 (weak-ID)\\
+$S_H$ & estimated & mean r\'eel log hours & 360 (weak-ID)\\
+$\tau$ & estimated & sector \& turnover micro shares (graded) & 0.069\\
+$\lambda_L$ & estimated & discrete shares jointly & 2.298\\
+$\delta_{sel}$ & estimated & mean SE log earnings & $-0.407$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Full-sample results}
+\label{sec:fullsample}
+
+The production estimation was run on all $64{,}148$ individuals with the calibrated cost
+dispersion $\sigma_{\text{cost}}=0.07$. A note on mechanics, since it shaped the result. The
+fork-parallel solver deadlocks on the full sample on a 16\,GB machine (each of several forked
+workers materialises a working set over the 1.6M rows at once, a child is killed under memory
+pressure, and the parent blocks). The fix was a memory-bounded \emph{chunked} solver that
+processes the rows in ten sequential batches, capping peak memory at one batch. It was
+validated to reproduce the original solver exactly (maximum difference $0$ across all values
+and hours, regime agreement $1.0$). Stage 1 and Stage-2 starts 1 and 2 converged; the third
+Stage-2 start (a robustness restart) stalled on a pathological draw, so the reported estimate
+is the converged Stage-2 optimum from the first two starts, with standard errors computed at
+that point. Stage 1 and the two converged Stage-2 starts agree on the same optimum, which is the
+main reassurance that the figure below is sound.
+
+\begin{center}\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccccc}
+\toprule
+ & $\gamma$ & $\gamma_{MH}$ & $\phi$ & $\eta_{w,2}$ & $\eta_{se}$\\
+\midrule
+estimate (SE) & $1.491\,(0.0009)$ & $11.62\,(0.025)$ & $0.758\,(0.219)$ & $1.849\,(0.010)$ & $1.898\,(0.0001)$\\
+sensitivity   & $0.26$ & $0.008$ & $0.010$ & $0.21$ & $3.12$\\
+\midrule
+ & $S_L$ & $S_H$ & $\tau$ & $\lambda_L$ & $\delta_{sel}$\\
+\midrule
+estimate (SE) & $195.4\,(1.29)^{\dagger}$ & $360.0\,(1.33)^{\dagger}$ & $0.0694\,(0.0001)$ & $2.298\,(0.0003)$ & $-0.407\,(0.0001)$\\
+sensitivity   & $0.0006$ & $0.0006$ & $1.52$ & $0.15$ & $0.99$\\
+\bottomrule
+\end{tabular}
+\end{center}
+$^\dagger$The setup-cost SEs are regularisation artifacts, not real precision. With
+sensitivity near zero the information matrix is near singular in the $S$ directions, so the
+reported SE is not informative. $S_L,S_H$ are weakly identified because no moment responds to
+$S$ (sensitivity $\approx0.0006$, near zero), which makes the non-identification
+\emph{structural} rather than a small-sample precision issue.
+
+\subsection{Moment fit on the full sample}
+
+\begin{center}\small
+\begin{tabular}{lccl}
+\toprule
+moment & model & data & note\\
+\midrule
+Solo SE share              & 0.106 & 0.084 & close in level\\
+Dual share ($WW+WSE$)      & 0.020 & 0.026 & close\\
+Hybrid $WSE$ / dual        & 0.294 & 0.161 & over (thin hybrid)\\
+Var log 2nd-job hours      & 0.069 & 0.809 & structural hours miss\\
+Var log SE hours           & 0.003 & 0.277 & structural hours miss\\
+Mean log SE hours (micro)  & 7.865 & 7.261 & structural hours miss\\
+Mean log SE hours (r\'eel) & 7.824 & 7.786 & matched\\
+Micro share: goods         & 0.150 & 0.233 & dispersion lifted from $0$\\
+Micro share: services      & 0.190 & 0.256 & dispersion lifted from $0.11$\\
+Micro share: liberal/BNC   & 0.213 & 0.224 & \textbf{matched}\\
+Mean log SE earnings       & 2.070 & 1.931 & close in level\\
+Micro share, low turnover  & 0.211 & 0.374 & flat profile\\
+Micro share, high turnover & 0.218 & 0.108 & flat profile\\
+\midrule
+Overall micro share among SE & \textbf{0.217} & $\approx0.22$ & \textbf{matched}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Three readings. First, the calibrated dispersion \emph{fixed the micro level}: the overall
+micro share is $0.217$ against a data value near $0.22$, and the sector shares went from the
+no-dispersion $0/0.11/0$ to $0.15/0.19/0.21$ (the liberal sector matches outright). The
+rate-domination collapse is gone. Second, the \emph{turnover gradient is still flat}: the
+model puts micro at $0.21$ in both the low and high turnover bins, where the data fall from
+$0.37$ to $0.11$. Because the cost ratio is assumed independent of scale, dispersion shifts
+micro uniformly and cannot bend the profile. Third, the \emph{hours dispersion} remains
+missed (the variance of SE hours and of second-job hours, and the micro hours mean), the
+documented consequence of $\sigma$ near one muting the part-time margin.
+
+The Hansen $J$ is astronomically large ($1.3\times10^{8}$, df $3$) and is not informative
+here. At $N=64{,}148$ the bootstrap standard errors are tiny, so every moment is many SEs from
+the data and the overidentification test rejects mechanically. Fit must be judged by economic
+closeness, where the participation levels and the micro level match well and the hours
+dispersion and the turnover gradient are the known misses.
+
+\subsection{$\phi$ and $\gamma_{MH}$: two different problems}
+
+It is tempting to lump these two together as ``poorly behaved,'' but they fail in opposite
+ways, and the distinction matters for what to tell the supervisor.
+
+\textbf{$\phi$ is genuinely imprecise.} Its standard error on the full sample is $0.219$, about
+$\pm29\%$ of the estimate. $\phi$ is identified only by the WSE-versus-WW split within the hybrid
+state, which is tiny ($WSE$ is $0.43\%$ of the sample, $275$ individuals), so there is little
+information about it. A compounding fit problem: the hybrid share of dual is $0.161$ in the data
+and the model overshoots it at $0.294$, partly because the cost dispersion makes the hybrid's
+entrepreneurial leg more attractive; with $\phi$'s gradient flat, the optimiser cannot pull it
+back. So $\phi$ is weakly identified off a thin state, and its imprecision is intrinsic.
+
+\textbf{$\gamma_{MH}$ is the opposite: precisely estimated, but at an economically implausible
+value, and that is a model-misfit symptom rather than an identification problem.} Its SE is
+$0.025$ ($\pm0.2\%$), so it is sharply pinned. The puzzle is the magnitude (money-equivalent
+about a full year's income). The cause is direct: the model massively over-predicts
+dual-jobholding. With the dual-job fixed cost switched off, it predicts that \textbf{72\% of
+workers would hold a second job}, against $2.6\%$ in the data. Anyone can add second-job hours
+at the second wage with only the convex hours-disutility as a brake, and for most workers the
+extra consumption beats that cost. To force the model down to the observed $2.6\%$, the fixed
+cost must be enormous. The table below shows the model dual share collapsing from $0.72$ to
+$0.00$ as $\gamma_{MH}$ rises, passing through the data at $\gamma_{MH}\approx11.6$:
+
+\begin{center}\small
+\begin{tabular}{lccccccc}
+\toprule
+$\gamma_{MH}$ & 0 & 2 & 5 & 8 & \textbf{11.6} & 16 & 22\\
+\midrule
+model dual share & 0.72 & 0.53 & 0.24 & 0.085 & \textbf{0.020} & 0.003 & 0.000\\
+\bottomrule
+\end{tabular}\quad (data $=0.026$)
+\end{center}
+
+So $\gamma_{MH}$ is not measuring a preference. It is a reduced-form catch-all absorbing every
+second-job friction the model omits -- search and matching frictions, employer restrictions on
+moonlighting, the indivisibility of finding a second job, and time constraints. The model has
+this single knob to stand in for all of them, so it is loaded up to an implausible level. Its
+size is itself a finding: second jobs are far more deterred in reality than the model's
+frictionless structure implies, and the gap is exactly what an explicit moonlighting friction
+would carry. It is well identified; it is just not the clean utility cost the symbol suggests.
+
+\subsection{Verdict on the full-sample estimate}
+
+The estimate is usable for the policy analysis. The policy parameter $\tau=0.069$ is well
+identified, as are $\eta_{se}$, $\delta_{sel}$, $\gamma$, $\eta_{w,2}$, and $\lambda_L$. The setup costs $S_L,S_H$ are weakly
+identified, confirmed now on the full sample to be a structural feature rather than a
+precision shortfall. $\phi$ is genuinely imprecise (the hybrid state is too thin to pin it),
+while $\gamma_{MH}$ is the opposite -- precisely estimated but at a value that is a reduced-form
+catch-all for the second-job frictions the model omits, since the model over-predicts
+dual-jobholding roughly thirty-fold absent that cost. The central caveat is that the reported SEs are \emph{statistical} (driven by
+the large $N$) and \emph{conditional on the calibrated} $\sigma_{\text{cost}}$. Because the
+rebate and cost dispersion are substitutes for the micro level, the policy-relevant uncertainty
+on $\tau$ comes from the $\sigma_{\text{cost}}$ sensitivity sweep, not from the $0.0001$
+sandwich SE. That sweep is the natural next step.
+
+\section{Out-of-sample validation (Step 8)}
+\label{sec:val}
+
+Before using the model for policy, I test it against an event it was \emph{not} fitted to: the
+actual 2018 ceiling reform. The model is estimated on the pooled cross-section with no reform
+information, so its predicted response to doubling the eligibility ceiling $M$ is a genuine
+out-of-sample object. The empirical target is the interrupted-time-series (ITS) fitted level
+change at 2019Q4 relative to the pre-reform mean, estimated on the EEC with individual-quarter
+weighting, clustering on \texttt{individual\_id}, and HC1 standard errors. The model is flipped
+from $M^{(0)}$ to $M^{(1)}$ at the full-sample estimate with all draws frozen.
+
+\paragraph{Results.} Doubling the ceiling raises the model's SE share by $+0.0002$; the ITS
+measures a fitted-2019Q4 level change of $+0.0095$ (SE $0.0015$). The two agree in sign and in
+the SE-over-WSE ranking, but the model's level is about $1/50$ of the data's.
+
+\begin{center}\small
+\begin{tabular}{l c c}
+\toprule
+& \textbf{Model $\Delta$} & \textbf{ITS-observed $\Delta$ (SE)}\\
+\midrule
+SE share          & $+0.0002$ & $+0.0095\ (0.0015)$\\
+WSE share         & $-0.0000$ & $+0.0025\ (0.0005)$\\
+SE vs WSE ranking & SE $>$ WSE & SE $>$ WSE\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Two further facts characterise the predicted response. First, its \emph{composition}: the
+induced entry is $100\%$ high-turnover, $89\%$ BNC, and $100\%$ micro at $M^{(1)}$ --- exactly
+the population the old ceiling bound. Second, its \emph{stability in $S$}: across the setup-cost
+band $(100,250)$ to $(400,550)$ the SE response is $+0.0002$ at every point, the at-cap fraction
+stays $8.7$--$9.6\%$, and the induced entry stays $100\%$ high-turnover.
+
+\paragraph{Interpretation.} The model reproduces the \emph{sign}, the \emph{SE-over-WSE
+ranking}, and the \emph{composition} of the realised reform out of sample (it was fitted with no
+reform information), and these features are invariant to the unidentified setup cost $S$. It
+identifies \emph{who} the reform pulls in --- high-turnover BNC micro-entrepreneurs at the old
+ceiling --- correctly. What it does not reproduce is \emph{how many}: the predicted level is
+roughly fiftyfold too small.
+
+\paragraph{By regime and type (a sharper read).} Splitting the response into the four
+regime$\times$type cells refines this aggregate picture. Comparing the model's M-reform response
+to the ITS-fitted change cell by cell:
+\begin{center}\small
+\begin{tabular}{l c c}
+\toprule
+\textbf{Category} & \textbf{model $\Delta$} & \textbf{ITS-observed $\Delta$}\\
+\midrule
+micro only (SE-micro)          & $+0.0029$ & $+0.0089$\\
+independent only (SE-r\'eel)    & $-0.0027$ & $+0.0007$\\
+wage + micro (WSE-micro)        & $+0.00002$ & $+0.0024$\\
+wage + independent (WSE-r\'eel) & $-0.00002$ & $\approx+0.0001$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Two things emerge that the aggregate hid. First, the \emph{micro} margin is far less attenuated
+than the headline: model SE-micro $+0.0029$ against data $+0.0089$ is a ratio of about $0.33$, not
+the $0.02$ of the aggregate SE response. The aggregate ``fiftyfold'' gap is partly an artifact of
+\emph{cancellation} --- in the model the micro gain ($+0.0029$) nets against a r\'eel loss
+($-0.0027$), collapsing the SE total to $+0.0002$, whereas the data show micro entry with no
+r\'eel offset (r\'eel even rises slightly). Second, the residual discrepancy is one of
+\emph{mechanism}: the model sources its micro gain from r\'eel$\to$micro \emph{switching} (r\'eel
+falls), while the data show net \emph{entry} into micro (r\'eel rises $+0.0007$). So the model
+gets the micro pull, its sign, and the dominant category right, but mis-sources it --- from
+existing r\'eel entrepreneurs rather than from non-employment. This is the same scale-flat
+r\'eel/micro margin that produces the flat turnover profile in estimation, resurfacing in the
+reform.
+
+\paragraph{Limitations.} The fiftyfold magnitude gap (ratio $0.02$) has a single mechanical
+cause. At baseline only $9.4\%$ of micro workers sit at the eligibility cap ($0\%$ at low and
+mid turnover, $21\%$ at high turnover), so doubling the ceiling has almost no eligibility margin
+to act on, and the reform works only through that thin high-turnover at-cap group. This
+cap-slack is a symptom of the bracketed, open-topped entrepreneurial-revenue measure, which
+cannot resolve the high-turnover entrepreneurs who actually bind the ceiling. A smaller, second
+contributor is that the model level is computed on the four-state employed base while the ITS is
+on an all-actives base. The consequence for the analysis is that the absolute level of any reform
+response is not a calibrated quantity; only its sign, its stability, and its composition are.
+
+\section{Policy counterfactual (Step 10): ceiling reform versus a flat micro subsidy}
+
+The counterfactual compares two instruments \emph{matched on the same aggregate
+entrepreneurship response}: the realised ceiling reform (doubling $M$) against a hypothetical
+flat increase in the micro pecuniary premium $\tau$ calibrated to induce the same number of
+entrepreneurs. Matching on the common response is what makes the two arms comparable and, as
+shown below, makes the headline ratio invariant to the magnitude attenuation documented in the
+validation. Both arms use the full-sample $\theta$, frozen draws ($\varrho=0.23$,
+$\sigma_{\text{cost}}=0.07$), and the statutory accounting in which $\tau$ raises disposable
+income but does not reduce collected revenue. Matching required a premium increase of
+$\Delta\tau=+0.0118$ ($1.18$ percentage points) to reproduce the reform's response of
+$\Delta E=+0.00022$ ($\approx 8{,}057$ induced entrepreneurs).
+
+\paragraph{How the counterfactual is run.} Everything is on the frozen full-sample $\theta$ and the
+frozen draw panel, with common random numbers preserved (Sec.~\ref{sec:crn}); nothing is
+re-estimated. Four steps:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+\item \textbf{Baseline.} Solve the model at the pre-reform policy $(M^{(0)},\tau)$ over all
+(worker, draw) rows, producing each row's choice probabilities $P_X$, hours, and chosen regimes.
+From these compute the baseline entrepreneurship pool $E_0$ (the extri-weighted $SE+WSE$ share) and
+the baseline collected revenue $R_{\text{baseline}}$ (next paragraph).
+\item \textbf{M-reform arm.} Raise the ceiling $M^{(0)}\!\to\!M^{(1)}$, which enters \emph{only}
+through the micro hours cap $\bar h=M/\mu_y$ (per sector: BIC $82.8\text{k}\!\to\!170\text{k}$, BNC
+$33.2\text{k}\!\to\!70\text{k}$); re-solve and read off $E_M$ and $R_{\text{reform}}^{M}$. The
+induced response is $\Delta E_M=E_M-E_0$.
+\item \textbf{$\tau$-subsidy arm (matched).} Keep the ceiling at $M^{(0)}$ and raise the micro
+premium to $\tau+\Delta\tau$, choosing $\Delta\tau$ by a one-dimensional root-find so the subsidy
+induces the \emph{same} response, $E_\tau-E_0=\Delta E_M$ (it takes $\Delta\tau=+0.0118$). Re-solve
+for $R_{\text{reform}}^{\tau}$.
+\item \textbf{Compare.} Form $\mathrm{CPIE}_M$ and $\mathrm{CPIE}_\tau$ (below), their ratio, and
+the composition of the induced entrants (Result 2).
+\end{enumerate}
+Matching the two arms on $\Delta E$ is the whole design: it removes the (attenuated) level and
+isolates the difference in \emph{how} each instrument raises revenue.
+
+\paragraph{How collected revenue $R$ is computed.} $R$ is the tax and contributions actually
+collected by the public purse, summed (extri-weighted) over the population and averaged over the
+draws. For a solved allocation, each (worker, draw) row contributes its \emph{expected} collected
+revenue across the four states,
+\[
+\begin{aligned}
+\text{tax}_i={}&P_{i,W}\,\tau_{\text{soc}} w_1 h^{w_1}_{i,W}
++P_{i,WW}\,\tau_{\text{soc}}\big(w_1 h^{w_1}_{i,WW}+w_2 h^{w_2}_{i,WW}\big)\\
+&+P_{i,WSE}\big(\tau_{\text{soc}} w_1 h^{w_1}_{i,WSE}+\rho^{\text{coll}}_i T^{se}_{i,WSE}\big)
++P_{i,SE}\,\rho^{\text{coll}}_i T^{se}_{i,SE},
+\end{aligned}
+\]
+where $\tau_{\text{soc}}$ is the wage social-contribution rate, $T^{se}=\mu^{e}_y\,h_{se}$ is
+entrepreneurial \emph{turnover} (the revenue rate $\mu^e_y$ times entrepreneurial hours), and
+$\rho^{\text{coll}}_i$ is the \emph{collected} rate on that turnover --- the share of turnover that
+goes to contributions and income tax rather than to operating costs or to the entrepreneur's own
+pocket. With operating-cost ratio $c_i$ and the worker's disposable shares $\rho^m_i,\rho^r_i$, and
+selecting the branch by the row's chosen regime,
+\[
+\rho^{\text{coll,micro}}_i=1-c_i-\rho^m_i\;\big(=\kappa^m_s+t^{IR}(1-a_s)\big),\qquad
+\rho^{\text{coll,r\'eel}}_i=(1-c_i)-\rho^r_i .
+\]
+\textbf{Statutory accounting, crucially:} the micro premium $\tau$ raises the entrepreneur's
+\emph{disposable} income through $(1+\tau)\rho^m$ but is \emph{absent} from $\rho^{\text{coll}}$, so
+a $\tau$-subsidy costs the purse only through behaviour (workers choosing micro, or scaling up
+turnover), never through a direct cut to the collected rate. Aggregating gives the population
+total,
+\[
+R=\frac{1}{R_{\text{draws}}}\sum_i \mathrm{extri}_i\,\text{tax}_i,\qquad R_{\text{draws}}=25,
+\]
+and $R_{\text{baseline}}$, $R_{\text{reform}}$ are this same object evaluated at the baseline solve
+and at the relevant arm's solve. Their difference is the numerator of the CPIE.
+
+\paragraph{Definition of the CPIE.} The comparison weighs two objects against each other. The
+\emph{induced entrepreneurs} $\Delta E$ is the reform-induced increase in the entrepreneurship
+pool --- the change in the extri-weighted share of workers in $SE$ or $WSE$ between baseline and
+reform (here $\Delta E=+0.00022$, about $8{,}057$ people once weighted up to the population). The
+\emph{cost} is the revenue \emph{forgone}, $R_{\text{baseline}}-R_{\text{reform}}$, with $R$ the
+collected revenue computed above. The \textbf{cost per induced entrepreneur} is their ratio,
+\[
+\mathrm{CPIE}=\frac{R_{\text{baseline}}-R_{\text{reform}}}{\Delta E}
+\qquad(\text{euros of forgone revenue per induced entrepreneur}),
+\]
+i.e.\ how much public revenue is given up to bring one additional worker into entrepreneurship.
+The sign comes from the numerator: a \emph{negative} CPIE means the instrument \emph{raises} more
+revenue than it forgoes (revenue-positive), a positive CPIE that it is a net drain. The headline
+compares the two instruments at the \emph{same} induced response,
+$\mathrm{CPIE}_{M}/\mathrm{CPIE}_{\tau}$; because $\Delta E$ is matched across the arms it cancels
+in the ratio, so the ratio equals the ratio of revenue changes $\Delta\mathrm{Tax}_M/\Delta\mathrm{Tax}_\tau$
+--- which is exactly why the common magnitude attenuation drops out of it.
+
+\paragraph{Result 1 --- revenue efficiency, and which channel drives it.} The cost per induced
+entrepreneur ratio is
+\[
+\mathrm{CPIE}_{M}/\mathrm{CPIE}_{\tau}=7.39,
+\]
+both instruments being revenue-\emph{positive} (they raise more collected revenue than they
+forgo), so the M-reform raises about $7.4$ times more net revenue per induced entrepreneur than
+the flat subsidy. To see \emph{why}, the total revenue change
+$\Delta\mathrm{Tax}=R_{\text{baseline}}-R_{\text{reform}}$ splits exactly into three channels,
+$\Delta\mathrm{Tax}=A+B+C$:
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+\item $A$ --- \emph{wage-side}: the change in collected wage social contributions as workers move
+between states and adjust their wage hours;
+\item $B$ --- \emph{entrepreneurial residual}: the entrepreneurial tax paid by new entrants, plus
+the revenue effect of r\'eel$\leftrightarrow$micro regime switching;
+\item $C$ --- \emph{micro scale-up}: the extra micro tax from entrepreneurs who were pinned at the
+old ceiling expanding their turnover toward the new one.
+\end{itemize}
+Each entry below is a baseline-minus-reform contribution, so a \emph{negative} number is a revenue
+\emph{gain}:
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+ & $A$ (wage-side) & $B$ (entre.\ residual) & $C$ (scale-up) & total $\Delta\mathrm{Tax}$\\
+\midrule
+M-reform        & $+5.8\times10^{7}$ & $-1.5\times10^{8}$ & $-2.3\times10^{8}$ & $-3.2\times10^{8}$\\
+$\tau$-subsidy  & $+4.6\times10^{7}$ & $-5.8\times10^{7}$ & $-3.0\times10^{7}$ & $-4.3\times10^{7}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The gap between the two totals is driven \textbf{overwhelmingly by the scale-up channel $C$}: it
+contributes a revenue gain of $-2.3\times10^{8}$ under the M-reform against only
+$-3.0\times10^{7}$ under the subsidy --- roughly $70\%$ of the difference. The mechanism is
+specific to the ceiling: doubling $M$ lets high-turnover micro-entrepreneurs who were bound at the
+old cap expand toward the new one and pay micro tax on the larger turnover, whereas the flat
+$\tau$-subsidy leaves the ceiling unchanged and so cannot unlock any scale-up. A secondary part of
+the gap is $B$ (more r\'eel$\to$micro switching and entrant entrepreneurial tax under the higher
+ceiling, $-1.5\times10^{8}$ vs $-5.8\times10^{7}$); the wage-side channel $A$ is similar across the
+two arms and slightly offsets. The deeper point: because the two instruments are \emph{matched on
+entry} ($\Delta E$ equal by construction), the efficiency difference cannot come from pulling in
+more entrepreneurs --- it comes entirely from what each does on the \emph{intensive} margin, and
+only the ceiling reform acts there by letting constrained entrepreneurs grow. Because both arms
+share the logit scale and the frozen draws and are matched on the aggregate response, the common
+magnitude attenuation cancels in this ratio, so it is interpretable even though the underlying
+levels are attenuated (see Limitations).
+
+\paragraph{Result 2 --- who each instrument pulls in.} Matched on the same total response, the
+composition of the induced entrants diverges sharply:
+
+\begin{center}\small
+\begin{tabular}{l c c}
+\toprule
+\textbf{Induced entrants, by characteristic} & \textbf{M-reform} & \textbf{$\tau$-subsidy}\\
+\midrule
+turnover low / mid / high      & $0$ / $0$ / $100\%$  & $22$ / $34$ / $44\%$\\
+sector retail / services / BNC & $3$ / $9$ / $89\%$   & $15$ / $36$ / $48\%$\\
+top-2 ability-decile share     & $100\%$              & $26\%$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The M-reform induces only high-turnover, top-ability, BNC-concentrated, ceiling-bound
+entrepreneurs --- exactly the margin the old ceiling bound. The flat $\tau$-subsidy induces a
+broad spread across turnover, ability, and sector. The interpretation is that the two
+instruments are not interchangeable even when calibrated to an identical aggregate
+entrepreneurship effect: the ceiling reform is a targeted instrument acting on the constrained
+high-turnover margin, while the flat subsidy is a broad instrument. This composition contrast,
+like the revenue ratio, does not depend on the magnitude being correct.
+
+\paragraph{Result 3 --- by regime and type: a r\'eel-to-micro switch, not entry.} Splitting the
+entrepreneurship pool into the four regime$\times$type cells shows where the matched response
+lands. Both instruments move the pool by the same net $+0.00022$, but underneath sits a
+reallocation an order of magnitude larger, from r\'eel to micro:
+\begin{center}\small
+\begin{tabular}{l c c c}
+\toprule
+\textbf{Category} & \textbf{baseline} & \textbf{$\Delta$ M-reform} & \textbf{$\Delta$ $\tau$-subsidy}\\
+\midrule
+micro only (SE-micro)            & $0.0235$ & $+0.0029$ & $+0.0015$\\
+independent only (SE-r\'eel)     & $0.0848$ & $-0.0027$ & $-0.0013$\\
+wage + micro (WSE-micro)         & $0.0018$ & $+0.00002$ & $+0.00006$\\
+wage + independent (WSE-r\'eel)  & $0.0041$ & $-0.00002$ & $-0.00006$\\
+\midrule
+total $SE+WSE$ pool              & $0.1141$ & $+0.00022$ & $+0.00022$\\
+\bottomrule
+\end{tabular}
+\end{center}
+In the model the reform works mainly as a \emph{regime switch}: micro rises $+0.0029$ while r\'eel
+falls $-0.0027$, so the net entry into entrepreneurship ($+0.0002$) is dwarfed by the within-pool
+reallocation. The M-reform reallocates about twice as much as the matched subsidy (micro $+0.0029$
+vs $+0.0015$), because doubling the ceiling lets high-turnover r\'eel entrepreneurs who sat just
+above the old cap re-enter micro --- the same scale-up margin behind its revenue-efficiency edge
+(channel $C$). The hybrid cells barely move. The validation (Sec.~\ref{sec:val}) compares these
+model cells to the data and finds the model gets the micro direction right but sources it from
+switching rather than entry.
+
+\paragraph{Robustness.} The CPIE ratio is stable across the unidentified setup-cost band
+($[6.94,7.85]$ over $S$ from $(100,250)$ to $(400,550)$, composition $100\%$ high-turnover at
+every point), so neither headline depends on $S$. The ratio \emph{is} sensitive in magnitude to
+the one calibration the estimation could not pin, $\sigma_{\text{cost}}$: it rises monotonically
+from $6.08$ to $8.75$ across $\sigma_{\text{cost}}\in\{0.05,0.07,0.09\}$. The qualitative
+conclusion holds across the whole band --- the M-reform is always $6$ to $9$ times more
+revenue-efficient --- so the result is best read as a \textbf{range (about $6$ to $9$, central
+$7.4$)} with the dependence on $\sigma_{\text{cost}}$ stated, rather than as a point estimate. A
+direct measurement of $\sigma_{\text{cost}}$ from firm-level cost data (FARE) would pin it.
+
+\paragraph{Limitations.} The absolute revenue figures and induced-entrant counts inherit the
+same $\approx 50\times$ attenuation as the validation, from the same cause: bracketed open-topped
+entrepreneurial revenue and a cap that binds for only about $9\%$ of micro workers. So the two
+interpretable objects here are the cross-reform revenue \emph{ratio} and the \emph{composition
+contrast}, both of which are invariant to the attenuation; the absolute euro magnitudes and
+induced-entrant counts are not, and should not be read as calibrated quantities. The revenue
+ratio additionally carries the $\sigma_{\text{cost}}$ sensitivity above (range $6$ to $9$),
+whereas the composition contrast is invariant to both the attenuation and $\sigma_{\text{cost}}$
+and is the most robust object the counterfactual produces.
+
+\section{Key choices and major limitations}
+\label{sec:limitations}
+
+This closing section consolidates the modelling and estimation choices that actually drive the conclusions, then lists the major limitations with their cause and their consequence. It is the single place to look for ``what is this resting on, and where is it fragile.''
+
+\subsection{The choices that drive the conclusions}
+\begin{center}\footnotesize
+\begin{tabular}{p{2.4cm} p{4.7cm} p{6.4cm}}
+\toprule
+Choice & Why it was made & Effect on the conclusions\\
+\midrule
+$\sigma=0.90$ (CRRA) & Chetty (2006) bounds it near 1 & The single biggest driver of the magnitude limitation. Near $\sigma=1$ the income and substitution effects on hours nearly cancel (Frisch elasticity $0.36$), so SE hours sit at full time and barely respond to the setup cost or the ceiling. This is why $S$ is unidentified, the cap binds only $\sim9\%$ of micro workers, and the reform magnitude is attenuated $\sim50\times$.\\
+Hours-form setup cost $(h+S)^{1+\eta}$ & Economic stance that setup is hours competing with production (supervisor) & Keeps $S$ economically meaningful but empirically unidentified here. The additive alternative would identify $S$ but changes the object measured. The thesis rests on the identified objects, not on the level of $S$.\\
+$\sigma_{\text{cost}}=0.07$, calibrated not estimated & A fixed cost-ratio dispersion gives micro a genuine low-cost niche on rate, and estimating it would be collinear with $\tau$ & Restores the micro share from the no-dispersion collapse. It is the ONE calibration the headline ratio is sensitive to (ratio $6$ to $9$ across $0.05$ to $0.09$), so the ratio is reported as a range. A direct FARE measurement would pin it.\\
+Four-state choice, $U$ calibrated outside option & Tractability, and the estimation is on classified workers & The model cannot pull people from non-employment into self-employment. The reform's $U$-to-$SE$ flow (seen in the data, $U$ falls $1.5$ pp) is outside the model, part of why the model magnitude is below the all-actives data change.\\
+Bracketed open-topped revenue (\texttt{revent}) & The only entrepreneurial income available in the data & Cannot resolve the high-turnover entrepreneurs who bind the ceiling, which is the second cause of the magnitude attenuation. Direction and composition survive, scale does not.\\
+Additive $\gamma_{MH}$ & Respecification so it drops from the FOCs & $\gamma_{MH}$ is precisely estimated but economically a catch-all (it absorbs all the missing second-job frictions, since the frictionless model would put $72\%$ in dual jobs). Read it as the total deterrent to second jobs, not a taste cost.\\
+Statutory accounting ($\tau$ does not cut collected revenue) & Locked-plan convention & Both arms cost revenue only through behaviour, not a direct rate cut, so both reforms come out revenue-positive and the comparison is about behavioural efficiency.\\
+Headline is the ratio, not the magnitude & The ratio is attenuation-invariant, the magnitude is not & Positions the thesis as a credible cross-reform comparison rather than a fragile magnitude measurement. This is the central methodological choice.\\
+$\varrho=0.23$ (Roy correlation) & From the workers observed in both activities (the hybrid state) & Governs entrepreneurial selection. Sensitivity $\pm0.2$ is the stated robustness band.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Major limitations}
+\paragraph{Identification limits.}
+\begin{enumerate}[leftmargin=1.6em,itemsep=3pt]
+\item \textbf{$S_L,S_H$ are weakly identified (structural, not small-sample).} At $\sigma=0.9$ the
+SE-hours FOC is nearly flat in $S$ (response $\approx3\times10^{-4}$ per hour), so no moment
+responds to the setup cost and its sensitivity is $\approx0.0006$, orders of magnitude below the
+other parameters. They are cleanly \emph{separable} (from each other and from $\tau$), so this is
+weak identification, not confounding, and more data cannot fix it. \emph{Consequence:} $S_L,S_H$
+are reported but not interpreted quantitatively. This does not threaten the conclusions, which are
+shown invariant to $S$ (the validation $S$-sweep and Appendix~\ref{sec:tail}).
+\item \textbf{$\tau$ is identified only conditional on $\sigma_{\text{cost}}$.} Both move the
+micro level, so $\sigma_{\text{cost}}$ is calibrated out and $\tau$ is read off the graded sectoral
+and turnover pattern. \emph{Consequence:} $\tau$'s policy-relevant uncertainty is the
+$\sigma_{\text{cost}}$ sensitivity band, not its tiny sandwich SE; a direct $\sigma_{\text{cost}}$
+measurement from firm-level FARE data would remove the caveat.
+\item \textbf{$\phi$ is imprecise.} It is identified only off the WSE-versus-WW split within the
+hybrid state, which is $0.43\%$ of the sample (275 individuals), so its SE is large ($\pm29\%$).
+\emph{Consequence:} the hybrid-margin quantities carry wide uncertainty; the conclusions do not
+lean on $\phi$.
+\end{enumerate}
+
+\paragraph{Specification and tractability limits.}
+\begin{enumerate}[leftmargin=1.6em,itemsep=3pt,start=4]
+\item \textbf{Static model.} No dynamics, savings, or option value; the reform is two static
+equilibria compared, so genuine transition and anticipation effects are outside the model.
+\item \textbf{Hours-variance miss.} At $\sigma$ near 1 the part-time margin is muted, so the model
+under-predicts the dispersion of SE hours and the micro--r\'eel hours gap. A disclosed tractability
+tradeoff, not patched; $\eta_{se}$ matches the dispersion the model \emph{can} generate.
+\item \textbf{$\gamma_{MH}$ is a reduced-form catch-all.} Precisely estimated but economically
+large, because it is the additive wedge that reconciles a frictionless model (which over-predicts
+dual-jobholding $\sim$30-fold) with the data. It stands in for omitted moonlighting frictions and
+is not given a structural reading.
+\item \textbf{IIA in the discrete choice.} The logit imposes proportional substitution across
+states (no special $SE$--$WSE$ closeness), and $U$ enters only as a calibrated outside option. A
+nested/mixed logit is the natural relaxation if the participation response itself were the target.
+\end{enumerate}
+
+\paragraph{Data and measurement limits.}
+\begin{enumerate}[leftmargin=1.6em,itemsep=3pt,start=8]
+\item \textbf{Selection in the ability calibration.} $\mu_{SE}^k$ is fit on observed (positively
+selected) SE earnings, hence inflated; $\gamma$ and $\delta_{sel}$ absorb the inflation, so the
+estimates are internally consistent but not directly comparable across studies that handle
+selection differently. This is a level correction, not a full Heckman/control-function model.
+\item \textbf{Bracketed, open-topped entrepreneurial revenue.} \texttt{revent} is interval-coded
+with a top bracket open above 100k, so the high-turnover entrepreneurs who bind the ceiling are not
+resolved in level. \emph{Consequence (policy-relevant):} this is the single identified cause of the
+$\approx50\times$ \emph{magnitude} attenuation of the reform response (the eligibility cap binds
+for only $\approx9\%$ of micro workers at baseline). The right-tail sensitivity analysis
+(Appendix~\ref{sec:tail}) shows the attenuation is robust to any tail thickness the bracket data
+permit, so the conclusions are framed as a cross-reform \emph{comparison}, not a magnitude
+measurement.
+\item \textbf{No WSE-leg revenue.} Hybrid entrepreneurial ability is borrowed from the solo-SE
+distribution because the secondary leg has no reliable revenue measure; the model's near-zero WSE
+reform response is a structural property of this and of the slack cap, not a fitted result.
+\item \textbf{Coarse heterogeneity cells.} Ability is conditioned only on education$\times$gender
+plus the lognormal draw; richer observed heterogeneity (detailed sector, age profiles, region) is
+not modelled.
+\end{enumerate}
+
+\paragraph{Inference limits.}
+\begin{enumerate}[leftmargin=1.6em,itemsep=3pt,start=12]
+\item \textbf{The Hansen $J$ rejects mechanically.} At $N=64{,}148$ the bootstrap SEs are tiny, so
+the overidentification test rejects on economically trivial gaps ($J\approx1.3\times10^{8}$, df 3)
+and is not informative; fit is judged by economic closeness of the key moments
+(Sec.~\ref{sec:fullsample}).
+\item \textbf{Reported SEs are statistical and conditional.} They are driven by the large $N$ and
+are conditional on all calibrated inputs ($\sigma,\sigma_{\text{cost}},\varrho,\kappa,\eta_{w,1}$,
+the tax map); the economically meaningful uncertainty is captured by the sensitivity sweeps, not by
+the sandwich SEs.
+\end{enumerate}
+
+\appendix
+
+\section{The computational pipeline, end to end}
+
+This appendix walks the whole machine from the raw data to the counterfactual, in the order the
+code runs, so the chain can be checked for absurdities and explained from end to end. Each stage
+names the object it produces and the one decision in it that matters most.
+
+\subsection*{B.1  Data and the sample base}
+The raw input is the confidential Enqu\^ete Emploi en Continu, a rotating quarterly individual
+panel. Two distinct samples are built from it. The \emph{estimation} sample is a cross-section
+of $64{,}148$ workers classified into the four working states $W,WW,WSE,SE$ (non-employment $U$
+is held out as a calibrated outside option, not an estimation state). The \emph{validation}
+sample is the all-actives quarterly series ($2015Q1$ to $2019Q4$, twenty quarters), where every
+active person including the unemployed is classified per quarter. Both use the SAME classifier,
+the inline rule reproduced verbatim in \texttt{state\_classifier\_standalone.R}: micro-type then
+indep-type then occupation-state, from \texttt{stc}, \texttt{plract}, \texttt{autoent},
+\texttt{statuts}, \texttt{uneprof}, \texttt{nbtemp}, with agriculture (NAF AZ) excluded and ages
+restricted to 15 to 64. The denominator is all actives, weighted by \texttt{extri} within each
+quarter. The unclassifiable residual is about two percent (the adding-up check below).
+
+\subsection*{B.2  Ability draws (common random numbers)}
+Each worker carries a pair of latent log abilities, wage and entrepreneurial, jointly lognormal
+with Roy correlation $\varrho$. For workers observed in self-employment the entrepreneurial
+ability is taken from observed earnings, for wage workers it is drawn from the conditional
+distribution given wage ability. There are $R=25$ draws per worker under seed $20260514$. The
+production value $\varrho=0.23$ is imposed CRN-preserving: the standard normal is reconstructed
+from the stored draw and the ability rebuilt, so no fresh randomness enters. The revenue scale
+is $\mu_y=\exp(\log a^{SE}+\tfrac12\sigma_y^2)$, the mean turnover per hour.
+
+\subsection*{B.3  Calibration and derivation}
+Calibrated before estimation: $\sigma=0.90$, the ceilings $M$, the abatements $a_s$
+($0.71/0.50/0.34$), the micro contribution rates $\kappa^m_s$, the r\'eel rate
+$\kappa^r=0.45$, the income tax $t^{IR}=0.15$, the wage contribution rate $\tau_{soc}=0.2145$,
+the cost dispersion $\sigma_{\text{cost}}=0.07$, and $\varrho=0.23$. Derived from the data:
+the wage and entrepreneurial ability distributions by per-cell \emph{left-truncated lognormal
+MLE} (wages truncated at SMIC, entrepreneurial revenue at $Y_{\min}=1$, with the truncation in
+the likelihood not as a deletion), the split of the cross-sectional revenue dispersion into
+between-person ability $\sigma_{SE}^2$ and within-person risk $\sigma_y^2=\kappa^2\sigma^2_{W,y}$
+(the within-person term identified from the panel, $\kappa=2.5$), the Roy correlation $\varrho$
+from the within-cell $WSE$ residuals, and the hours curvatures $\eta_w$ from observed
+hours-wage elasticities. The interval censoring of \texttt{revent} was checked against a
+censored-likelihood diagnostic and found not to materially move the estimates. The body
+subsection "Ability distributions: per-cell truncated lognormal MLE" gives the full estimator.
+
+\subsection*{B.4  The inner solver (the heart of the model)}
+For every worker-draw row the solver returns the indirect utility, chosen hours, and regime of
+each of the four states. The first-order conditions are:
+\begin{itemize}[leftmargin=1.3em,itemsep=1pt]
+\item $W$: closed-form primary hours from $w_1^{1-\sigma}h^{-\sigma}=\chi h^{\eta_{w,1}}$,
+clamped to $[\underline h,T]$, or fixed at observed hours for constrained workers.
+\item $WW$: a one-dimensional second-job FOC if primary hours are fixed, else a two-dimensional
+Newton solve, with a time-boundary corner fallback. The additive dual-job cost $\gamma_{MH}$ is
+subtracted at the end and drops out of the FOCs.
+\item $SE$: the hours FOC $\mathcal R_g h^{-\sigma}=\chi\gamma(h+S_g)^{\eta_{se}}$ solved twice,
+micro (hours capped at $\bar h=M/\mu_y$) and r\'eel (uncapped), then the regime with the higher
+value is taken.
+\item $WSE$: the entrepreneurial income is integrated over its lognormal draw by nine-node
+Gauss-Hermite quadrature, micro and r\'eel branches as above, primary wage utility added,
+$\gamma_{MH}$ subtracted.
+\end{itemize}
+The FOCs are solved by vectorised bisection (60 iterations) and Newton (100), capped so they
+cannot loop. The selection shift $\delta_{sel}$ scales effective ability by $\exp(\delta_{sel})$
+and the cap inversely by $\exp(-\delta_{sel})$, so that at the cap turnover equals $M$ exactly.
+The solver is run through a memory-bounded chunked wrapper (\texttt{solve\_inner\_chunked}): the
+$1.6$M rows are processed in ten sequential batches so peak memory is one batch, which fixed a
+fork-parallel deadlock on the 16\,GB machine. The chunked output was validated to equal the
+original solver exactly (maximum difference zero across all values and hours).
+
+\subsection*{B.5  Discrete choice, moments, GMM}
+The four values become choice probabilities through a scaled logit at $\lambda_L$. Non-employment
+is layered on by the IIA factor with $\bar u$ calibrated to a nine percent rate. The cost
+dispersion is injected at solve time: each worker's mean cost ratio is held at its \'Esane value
+and a per-class Beta spread (calibrated $\sigma_{\text{cost}}$) is drawn CRN-seeded, without
+touching the protected draw file. Thirteen moments are matched by two-step GMM (diagonal
+inverse-bootstrap-variance weight at stage one, the efficient inverse-covariance weight at stage
+two), with sandwich standard errors clustered through the bootstrap and a generalised inverse
+when the information matrix is near singular.
+
+\subsection*{B.6  Validation (flip the ceiling only)}
+Holding $\theta$ fixed on the frozen draws, only the micro cap $\bar h=M/\mu_y$ is moved to the
+reform value, the inner solver is re-run, and the predicted steady-state share change is compared
+to the end-of-window fitted level change from the interrupted-time-series targets (built per
+Step 8.1 with the chapter's individual-quarter estimator, clustered on individual id). The
+comparison object is the level change, never the slope.
+
+\subsection*{B.7  The counterfactual (two matched arms)}
+A per-worker per-state collected-revenue function is built: wage tax $\tau_{soc}$ times wage
+income, micro tax (the statutory wedge $1-c-\rho^m$ times turnover), r\'eel tax
+($(1-c)-\rho^r$ times turnover), zero for non-employment. The premium $\tau$ raises disposable
+income through $(1+\tau)\rho^m$ but, by the statutory-accounting rule, does not reduce collected
+revenue. Arm A flips $M$. Arm B holds $M$ and raises $\tau$ until it matches Arm A's aggregate
+entrepreneurship response by a one-dimensional root find. The headline is the ratio of fiscal
+cost per induced entrepreneur, which is first-order invariant to the common logit attenuation,
+plus the contrast in who each instrument induces. The fiscal change is decomposed exactly into a
+wage-side (entry), an entrepreneurial-residual (switching), and a micro scale-up channel.
+
+\subsection*{B.8  The common-random-number discipline}
+One seed ($20260514$) governs the ability draws, the cost-dispersion draws, and the bootstrap.
+Every counterfactual reuses the exact frozen draw panel. $\varrho$ and $\sigma_{\text{cost}}$
+changes are applied by reconstruction, never by re-drawing. This is what makes the cross-reform
+ratio clean: both arms run on identical noise, so the attenuation cancels.
+
+\section{Right-tail sensitivity of the reform conclusions}
+\label{sec:tail}
+
+The validation and counterfactual both attach a caveat to one object: the entrepreneurial
+revenue measure \texttt{revent} is bracketed, and its top bracket is right-open at
+$100$k euros per year. Doubling the ceiling acts on high-turnover entrepreneurs, exactly the
+group whose revenue is least resolved. This section asks whether the reform conclusions depend
+on what is assumed about that unresolved upper tail. It proceeds in two stages: first estimate
+how thick the tail actually is from the bracket data, then re-impute the open bracket across the
+range of tail thickness the data permit (and one case they reject) and re-run the frozen-$\theta$
+validation and counterfactual. Throughout, $\theta$ is held at the full-sample estimate and the
+common random numbers are preserved.
+
+\subsection{Stage 1: estimating the tail index from the bracket structure}
+
+\texttt{revent} records annual entrepreneurial revenue in ten contiguous brackets $A,\dots,J$
+with edges (euros)
+\[
+200,\ 6\text{k},\ 10\text{k},\ 15\text{k},\ 20\text{k},\ 25\text{k},\ 30\text{k},\ 35\text{k},\
+50\text{k},\ 100\text{k},
+\]
+where $J=[100\text{k},\infty)$ is right-open (the production midpoint code capped $J$ at $150$k
+only to form a geometric midpoint). From the extri-weighted bracket counts of solo-SE workers
+(WSE carries no usable revenue, so the population is solo SE, $N\approx3.13$M extri), the
+survival function $S(t)=\Pr(\text{revenue}>t)$ is known exactly at every internal edge. A Pareto
+tail implies
+\[
+\log S(t) = \text{const} - \alpha\,\log t,
+\]
+so $\alpha$ is the negative slope of $\log S$ on $\log t$. Fitting by OLS across the closed
+upper-bracket edges gives a clear \emph{rejection of a single global Pareto}: the log--log
+relation is markedly concave. The local index rises with the threshold,
+\[
+\alpha_{[6\text{k},20\text{k}]}\approx 0.44,\qquad
+\alpha_{[20\text{k},50\text{k}]}=1.509\ (\text{SE }0.082,\ R^2=0.991),\qquad
+\alpha_{[50\text{k},100\text{k}]}=1.904,
+\]
+the signature of a thinning (lognormal-type) tail rather than a constant Pareto. A consistency
+check confirms the direction: extrapolating the upper-window fit ($\alpha=1.509$) to the open
+floor predicts $S(100\text{k})=0.0417$, whereas the observed open-bracket mass is only
+$S(100\text{k})=0.0304$, a ratio of $0.73<1$. The open bracket holds \emph{less} mass than even
+the upper-window Pareto predicts: the tail is thinning, not fattening. The mass-matched local
+index between $50$k and $100$k,
+\[
+\alpha^{\text{match}}=-\frac{\log\!\big(S(100\text{k})/S(50\text{k})\big)}{\log(100\text{k}/50\text{k})}
+=-\frac{\log(0.0304/0.1138)}{\log 2}=1.90,
+\]
+is the steepest (thinnest) of all, consistent with continued thinning. A single Pareto index is
+therefore not a faithful tail model; this is why the sweep below treats $\alpha$ as a scenario
+knob rather than an estimate, and brackets it by the data-implied local indices.
+
+\subsection{Stage 2: re-imputation, re-anchoring, and re-run}
+
+\paragraph{Scenarios.} Four cases, indexed by the top-bracket tail index $\alpha$:
+\begin{center}\small
+\begin{tabular}{llp{8.2cm}}
+\toprule
+$S_0$ & midpoint & current basis (no re-imputation), reference\\
+$S_1$ & $\alpha=1.90$ & THIN, data-consistent: the observed $[50\text{k},100\text{k}]$ local index extended above $100$k\\
+$S_2$ & $\alpha=1.51$ & GENEROUS: the flatter $[20\text{k},50\text{k}]$ index extrapolated outward (the true local index out there is steeper, so this is generous)\\
+$S_3$ & $\alpha=0.44$ & ADVERSARIAL, \textbf{data-rejected}: the body index, assuming the open bracket hides far more mass than observed. $\alpha<1$ is an infinite-mean Pareto; run only for contrast\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Re-imputation (J-bracket only).} For each of the $159$ solo-SE workers whose modal
+bracket is $J$, a single uniform $U_i\sim\mathrm{U}(0,1)$ is drawn once (seed $20260514$) and
+\emph{reused across all scenarios}, so only the mapping changes. The scenario annual revenue is
+the inverse-CDF of a Pareto anchored at $x_m=100$k,
+\[
+R_i(\alpha)=x_m\,U_i^{-1/\alpha},
+\]
+converted to the model's hourly ability $y_i=R_i/h_i$ and $\log a^{SE}_i=\log y_i$. Nothing else
+in the draws is re-imputed: non-$J$ solo-SE and WSE workers keep their observed ability.
+
+\paragraph{Re-fitting the dispersion (the tail shape).} With the $J$ workers re-imputed, the
+per-cell entrepreneurial ability is re-fit by the same left-truncated lognormal MLE as
+Stage~3.4 (truncation at $Y_{\min}=1$, extri-weighted), giving a new cell mean and total
+variance $(\mu_c,\sigma^2_{\text{tot},c})$, hence
+\[
+\sigma^2_{SE,c}=\sigma^2_{\text{tot},c}-\sigma_y^2,
+\]
+with the within-person risk $\sigma_y^2=\kappa^2\sigma^2_{W,y}$ held at its scenario-invariant
+value. The fatter the imputed tail, the larger $\sigma_{SE,c}$. The W/WW workers' SE ability is
+re-drawn from the new cell parameters while \emph{preserving the CRN}: the standardised residual
+of the production draw is recovered with the original parameters and re-mapped with the new ones,
+\[
+\begin{aligned}
+z_i&=\frac{\log a^{SE}_{i,0}-\mu_{SE,c,0}-\varrho\frac{\sigma_{SE,c,0}}{\sigma_{W,c}}\big(\log a^{W}_i-\mu_{W,c}\big)}{\sigma_{SE,c,0}\sqrt{1-\varrho^2}},\\[2pt]
+\log a^{SE}_{i}&=\mu_{SE,c}+\varrho\tfrac{\sigma_{SE,c}}{\sigma_{W,c}}\big(\log a^{W}_i-\mu_{W,c}\big)+\sigma_{SE,c}\sqrt{1-\varrho^2}\,z_i .
+\end{aligned}
+\]
+
+\paragraph{Re-anchoring (the level, held fixed).} Re-imputing the tail changes both the
+dispersion and the level of entrepreneurial ability. To isolate the tail \emph{shape}, the level
+is pinned: a uniform ability shift $\Delta$ is applied through the solver's $\delta_{SE}$ channel,
+$\delta_{SE}=\delta_{sel}^{\text{frozen}}+\Delta$, with the other nine $\theta$ parameters frozen.
+$\Delta$ is found by bisection so that the solved baseline aggregate SE share equals the $S_0$
+value ($0.1082$). This is not a re-estimation of $\theta$; it is the re-anchoring the brief
+requires, so that across scenarios \emph{only the upper-tail shape differs, never the baseline
+level}. The required shifts are small ($\Delta=-0.023,\,-0.033,\,-0.182$ for $S_1,S_2,S_3$) and
+hold the baseline SE share exactly. Each re-anchored scenario then re-runs the frozen-$\theta$
+validation (flip $M$) and the matched-arm counterfactual.
+
+\subsection{Results: the four-row cause-to-conclusion chain}
+
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+& \textbf{$S_0$ midpoint} & \textbf{$S_1$ $\alpha{=}1.90$} & \textbf{$S_2$ $\alpha{=}1.51$} & \textbf{$S_3$ $\alpha{=}0.44$}\\
+& & (thin) & (generous) & (\emph{rejected})\\
+\midrule
+re-anchor $\Delta$ (SE share held) & $0$ & $-0.023$ & $-0.033$ & $-0.182$\\
+share $>170$k (tail being moved)   & $0.000$ & $0.013$ & $0.015$ & $0.028$\\
+\midrule
+1. cap incidence (micro)           & $0.0950$ & $0.0950$ & $0.0948$ & $0.0965$\\
+2. validation $\Delta_s[SE]$       & $+0.00022$ & $+0.00021$ & $+0.00021$ & $+0.00017$\\
+\quad ratio to ITS $+0.0095$        & $0.023$ & $0.022$ & $0.022$ & $0.018$\\
+3. CPIE efficiency ratio           & $7.39$ & $7.19$ & $7.26$ & $-105.8^{\dag}$\\
+4a. high-turnover induced          & $1.00$ & $1.00$ & $1.00$ & $1.00$\\
+4b. top-ability induced            & $1.00$ & $1.00$ & $1.00$ & $1.00$\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\footnotesize $\dag$ The $S_3$ ratio is numerically degenerate, not an economic value: see below.}
+
+The manipulation worked as intended. The share of solo SE above $170$k --- the only quantity the
+re-imputation can move, since everything below the $100$k floor is held --- rises from $0.000$
+under the midpoint basis (capped at $122$k) to $0.013,0.015,0.028$ as the tail fattens, while the
+shares above $33.2$k, $70$k and $82.8$k (all below the floor) are unchanged by construction.
+
+\subsection{Verdict}
+
+\textbf{The reform conclusions are robust to the upper tail across the entire range the bracket
+data permit.} Across $S_1$ (thin) and $S_2$ (generous), every row is flat: cap incidence
+$\approx9.5\%$, validation magnitude $\approx2\%$ of the ITS, efficiency ratio $7.2$--$7.4$, and
+composition $100\%$ high-turnover and top-ability. The $S_1$--$S_2$ spreads are negligible
+(cap incidence $0.0002$, $\Delta_s[SE]$ essentially $0$, ratio $0.07$).
+
+Two readings sharpen the result. First, \emph{the magnitude attenuation is not a tail-censoring
+artifact}. It does not recover even under the data-rejected $S_3$: the validation ratio stays at
+$0.018$--$0.023$ throughout and $S_3$ if anything lowers it. The mechanism is that each scenario
+is re-anchored to the same baseline, so a fatter upper tail, re-centred, leaves the same fraction
+of micro workers at the binding cap ($0.095$--$0.097$ throughout). The attenuation is intrinsic
+to the slack cap and the regime boundary, not to the censored tail; conditional on matching the
+observed baseline, no permitted tail generates a larger reform response. Second, the
+\emph{composition contrast is invariant to tail thickness} in every scenario, including the
+rejected one, reinforcing that it is the most robust object in the analysis.
+
+The single non-robust entry, the $S_3$ efficiency ratio of $-105.8$, is a numerical artifact of
+the $\alpha=0.44$ infinite-mean Pareto ($\alpha<1$ has no finite mean): under it the
+collected-revenue accounting in one arm flips sign and the matched $\Delta\tau$ collapses toward
+zero, so the ratio explodes. It must be read as ``the data-rejected tail breaks the revenue
+accounting,'' not as ``the M-reform becomes a hundred times worse.'' The data-permitted efficiency
+ratio is $7.2$--$7.4$, and its only material sensitivity remains $\sigma_{\text{cost}}$ (the $6$--$9$
+band of the counterfactual), not the tail.
+
+\section{Sanity checks, and what is a limitation rather than an absurdity}
+
+The following internal checks passed and are the guardrails against absurdity.
+\begin{itemize}[leftmargin=1.3em,itemsep=1pt]
+\item \textbf{Adding-up.} The five all-actives state shares sum to $0.979$ to $0.981$ every
+quarter (residual is the unclassifiable two percent), inside $[0.97,1.0]$.
+\item \textbf{Baseline reproduction.} The counterfactual baseline reproduces the in-sample model
+shares (SE $0.108$, dual $0.020$, hybrid-of-dual $0.291$), so the frozen-draw frame is the same
+model that was estimated.
+\item \textbf{Channel exactness.} The three fiscal channels sum to the total revenue change to
+$1.5\times10^{-11}$ relative.
+\item \textbf{Chunked-solver exactness.} The memory-bounded solver matches the original to
+machine zero, so the deadlock fix changed nothing substantive.
+\item \textbf{Cross-check.} The individual-quarter and aggregate ITS regressions give identical
+fitted 2019Q4 points (difference $<10^{-14}$).
+\item \textbf{Validation sign.} The reform raises the SE share in the model with the same sign as
+the data, stable across the entire setup-cost band.
+\end{itemize}
+
+These are genuine limitations, disclosed, and they are not absurdities.
+\begin{itemize}[leftmargin=1.3em,itemsep=1pt]
+\item \textbf{Setup costs $S_L,S_H$ are unidentified.} A structural consequence of $\sigma=0.90$,
+not a bug. Their SEs are regularisation artifacts and are not interpreted.
+\item \textbf{The reform magnitude is attenuated about fifty-fold.} Two identified causes
+(bracketed revenue, slack cap). It is why the thesis leads with the ratio and the composition,
+both attenuation-invariant, and carries the magnitude as a flagged secondary number.
+\item \textbf{$\phi$ is imprecise and $\gamma_{MH}$ is a catch-all.} Both trace to thin dual and
+hybrid states, disclosed in the body.
+\item \textbf{The Hansen $J$ rejects.} Expected at $N=64{,}148$ with tiny bootstrap standard
+errors. Fit is judged by economic closeness, not the test.
+\item \textbf{The turnover gradient is flat.} The model puts micro at a roughly constant share
+across turnover where the data fall, the same limitation that drives the small reform magnitude.
+\end{itemize}
+
+The one place a reader might suspect an absurdity is that both reforms come out
+\emph{revenue-positive}. This is not an error. It follows from the statutory-accounting rule
+(the premium does not cut collected revenue) together with the scale-up channel (relaxing the
+ceiling lets bound entrepreneurs produce and be taxed on more turnover). It is a property of the
+accounting convention, stated plainly, and the headline is the ratio of these revenue effects,
+not their level.
+
+\end{document}

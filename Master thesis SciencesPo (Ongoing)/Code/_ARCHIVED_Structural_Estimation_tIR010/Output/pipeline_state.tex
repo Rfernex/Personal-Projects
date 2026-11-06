@@ -1,0 +1,787 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{eurosym}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\titleformat{\section}{\large\bfseries\color{blue!30!black}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small Structural Estimation --- Pipeline State}\rhead{\small\thepage}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\file}[1]{\texttt{\small #1}}
+
+\title{\vspace{-1.2cm}\textbf{Structural Occupational-Choice Estimation}\\[2pt]
+\large Full State of the Code, Methods, Decisions, and Open Issues}
+\author{Master Thesis --- Structural Estimation pipeline}
+\date{Documentation generated 10 June 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent This document is a complete audit of the structural-estimation pipeline as it currently
+stands. It describes (i) the economic model being estimated, (ii) the estimation strategy, (iii) every
+step of the data-and-estimation pipeline with its inputs, methods, outputs, and \emph{code structure}
+(the functions, data structures, and control flow actually implemented), (iv) a dedicated section
+listing the \emph{arbitrages and judgment calls} embedded in the code --- including several not
+previously surfaced --- (v) the problems encountered and how each was resolved, (vi) the issues that
+remain open and the simplifications still baked in, and (vii) what is left to do. It is written so that
+every quantity and every modelling choice can be checked before any large computation is launched.
+Section~\ref{sec:arbitrages} (arbitrages) is the one to read most critically: it collects the decisions
+where a defensible alternative exists and the result may move.
+\end{abstract}
+
+\tableofcontents
+\vspace{0.4cm}
+
+% =====================================================================
+\section{The economic model}
+% =====================================================================
+
+\subsection{What the model is about}
+We model how a worker chooses among five mutually exclusive occupational situations, given their
+abilities and the institutional environment (taxes, social contributions, and the French micro-entrepreneur
+regime). The ultimate aim is counterfactual policy analysis: once the model's parameters are estimated on
+pre-reform data, we can ask how the distribution of these situations would change under a reform.
+
+\subsection{The five occupational states}
+Each worker chooses exactly one of:
+\begin{description}[leftmargin=2.2cm,style=nextline,font=\bfseries]
+  \item[W] Wage employment only (a single salaried job).
+  \item[WW] Dual wage employment (two salaried jobs simultaneously).
+  \item[WSE] Hybrid: a salaried job \emph{plus} self-employed/independent activity on the side.
+  \item[SE] Solo self-employment (independent activity only, no salaried job).
+  \item[U] Unemployment / non-employment (the outside option).
+\end{description}
+In the data, the state observed for each worker is the \emph{modal} (most frequent) state across the
+quarters in which we observe them (see Step~0).
+
+\subsection{Preferences}
+Utility is the sum of a consumption term and an hours-disutility term. Consumption $c$ (annual euros of
+net income) enters through a constant-relative-risk-aversion (CRRA) utility
+\[
+  u(c)=\frac{c^{1-\sigma}}{1-\sigma},
+\]
+with the risk-aversion / inverse-intertemporal-elasticity parameter $\sigma$ \emph{calibrated} to $0.7$
+(externally, not estimated). Hours of work $h$ (annual) carry an increasing, convex disutility of the
+isoelastic form
+\[
+  \psi(h)=a\,\frac{h^{1+\eta}}{1+\eta},
+\]
+where $\eta$ is a curvature (elasticity) parameter that differs by activity, and $a>0$ is a common
+\textbf{disutility scale}. Different hours legs are penalised separately and additively:
+\begin{itemize}[leftmargin=1.4cm]
+  \item primary salaried hours $h_{w1}$ use curvature $\eta_{w1}$;
+  \item secondary salaried hours $h_{w2}$ use curvature $\eta_{w2}$ and an \emph{extra} multi-jobholding
+        penalty factor $(1+\gamma_{MH})$;
+  \item entrepreneurial hours $h_{se}$ use curvature $\eta_{se}$, a relative weight $\gamma$, and (in the
+        hybrid state) a variety/complementarity adjustment through $\phi$.
+\end{itemize}
+
+\subsection{The disutility scale \texorpdfstring{$a$}{a} and reservation utility \texorpdfstring{$b$}{b}}
+The scale $a$ is not free. It is pinned down, \emph{inside every model evaluation}, so that the
+worker at the 5th percentile of the wage distribution among pure-wage (W) workers, working the median
+number of wage hours, is exactly indifferent between working and the outside option. Writing
+$V^{U}=b$ for the (estimated) reservation utility, the calibration condition $V^{W}=b$ at the anchor
+point $(w_{1,P5},\,h_{\mathrm{med}})$ gives
+\[
+  a=\frac{1+\eta_{w1}}{1-\sigma}\,
+       \frac{(w_{1,P5}\,h_{\mathrm{med}})^{1-\sigma}-(1-\sigma)\,b}{h_{\mathrm{med}}^{\,1+\eta_{w1}}}.
+\]
+The numerator must stay positive (otherwise $a\le 0$ is nonsensical); a candidate $b$ that violates this
+is rejected by the estimator. This device was introduced to fix a degeneracy in which the hours
+disutility, measured in annual hours, dwarfed the consumption utility so that \emph{every} worker
+preferred unemployment (see \S\ref{sec:fixed}).
+
+\subsection{Income / net returns by state}
+Consumption equals net income, which differs by state:
+\begin{itemize}[leftmargin=1.4cm]
+  \item \textbf{W}: $c=w_1 h_{w1}$, where $w_1$ is the worker's primary hourly wage (an ability draw).
+  \item \textbf{WW}: $c=w_1 h_{w1}+w_2 h_{w2}$, with $w_2$ a secondary-wage ability draw.
+  \item \textbf{SE}: independent income net of costs, taxes and social contributions. The worker chooses
+        the more attractive of two tax regimes:
+        \begin{itemize}
+          \item the \emph{micro} regime (simplified, flat abatement), giving a net-income share
+                $\rho_m$ and a small non-pecuniary premium $\tau$; subject to a regulatory revenue
+                ceiling $\bar m$ (turned into an hours cap $\bar h$);
+          \item the \emph{r\'eel} / standard regime, giving a net-income share $\rho_r$.
+        \end{itemize}
+        Because entrepreneurial revenue is lognormal, the certainty-equivalent returns $R_m,R_r$ have
+        closed forms in the ability draw and the variance $\sigma_y^2$.
+  \item \textbf{WSE}: salaried income plus independent income. Because the two add inside the consumption
+        argument, the lognormal expectation no longer factorises, so the expected utility is integrated
+        numerically with 9-node Gauss--Hermite quadrature.
+  \item \textbf{U}: $V^{U}=b$ (the reservation utility).
+\end{itemize}
+The net-income shares $\rho$ are sector-specific and are computed for \emph{every} worker (see Steps~1--2),
+separately for the micro and r\'eel regimes, and separately for the primary sector (used when evaluating
+SE) and the secondary sector (used when evaluating WSE).
+
+\subsection{From utilities to choice probabilities}
+Given the five indirect utilities $V^{W},V^{WW},V^{WSE},V^{SE},V^{U}$ for a worker--draw, the choice
+probabilities follow a logit (a Type-I extreme-value taste shock), computed stably via the
+log-sum-exp transform:
+\[
+  P^{j}=\frac{\exp(V^{j})}{\sum_{k}\exp(V^{k})}.
+\]
+Probabilities are then averaged over the simulated ability draws and over workers to form model-implied
+aggregate shares.
+
+\subsection{The parameter vector and the calibrated quantities}
+The estimated parameter vector has \textbf{nine} elements:
+\begin{center}\small
+\begin{tabular}{llrr}
+\toprule
+Symbol & Meaning & Lower & Upper \\
+\midrule
+$\gamma$        & weight on entrepreneurial hours disutility            & 0.20 & 2.00 \\
+$\gamma_{MH}$   & extra disutility of holding a second job (multi-jobholding) & 0.00 & 1.00 \\
+$\phi$          & variety/complementarity in the hybrid state           & 0.10 & 1.00 \\
+$\eta_{w2}$     & curvature of secondary-wage hours disutility          & 0.05 & 5.00 \\
+$\eta_{se}$     & curvature of entrepreneurial hours disutility         & 0.50 & 3.50 \\
+$S_L$           & fixed cost of the micro regime (hour-equivalents)     & 0    & 200  \\
+$S_H$           & fixed cost of the r\'eel regime ($>S_L+50$ enforced)  & 50   & 600  \\
+$\tau$          & non-pecuniary premium of the micro regime             & 0.00 & 1.00 \\
+$b$             & reservation utility $V^{U}$ (log-uniform in sampling)  & 0.10 & 24.0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The following are \emph{calibrated outside} the estimation (held fixed):
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+Symbol & Value & Source \\
+\midrule
+$\sigma$ (risk aversion)             & 0.70   & calibrated \\
+$\eta_{w1}=1/\varepsilon_H-\sigma$   & 2.33   & Chetty (2012), Hicksian elasticity $\varepsilon_H=0.33$ \\
+$\sigma_y^2$ (log-revenue variance)  & 0.303  & estimated in Step~3 \\
+$T$ (annual hours ceiling)           & 3900   & $52\times$ weighted 99th pctile of total weekly hours \\
+$\underline h$ (annual hours floor)  & 416    & $52\times$ weighted 1st pctile of W weekly hours \\
+$M_0^{BIC},M_0^{BNC}$ (micro ceilings) & 82\,800;\,33\,200 & statutory turnover thresholds \\
+$\kappa_{reel}$ (r\'eel cost wedge)  & 0.45   & calibrated \\
+$\kappa_{vol}$ (volatility scaling)  & 2.5    & calibrated \\
+$t_{IR}$ (income-tax rate)           & 0.15   & calibrated \\
+$\tau_{soc}$ (payroll/social rate)   & 0.2145 & calibrated \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{Estimation strategy}
+% =====================================================================
+The model is estimated by \textbf{two-step Generalised Method of Moments} (GMM, Hansen 1982). We choose
+$\theta$ to make eleven model-implied moments as close as possible to their data counterparts. Because
+there are eleven moments and nine parameters, the model is \emph{over-identified} by two degrees of
+freedom, which lets us test it (the J-test).
+
+\subsection{The eleven moments}
+\begin{center}\small
+\begin{longtable}{clp{9.2cm}}
+\toprule
+\# & Short name & Definition \\
+\midrule
+\endhead
+1  & solo SE share        & share of workers in solo self-employment (SE) \\
+2  & dual share           & share in either dual-wage (WW) or hybrid (WSE) \\
+3  & hybrid-within-dual    & WSE as a fraction of (WW+WSE) \\
+4  & var.\ log sec.\ hours & variance of log secondary hours among hours-\emph{constrained} WW workers \\
+5  & var.\ log SE hours    & variance of log hours among solo self-employed \\
+6  & mean log hours, micro & mean log hours among micro-regime solo SE \\
+7  & mean log hours, r\'eel & mean log hours among r\'eel-regime solo SE \\
+8  & micro share, sector 1 & micro-regime fraction within SE of abatement class 1 (commerce/BIC) \\
+9  & micro share, sector 2 & micro-regime fraction within SE of abatement class 2 (BIC services) \\
+10 & micro share, sector 3 & micro-regime fraction within SE of abatement class 3 (BNC liberal) \\
+11 & unemployment share    & share of workers in U \\
+\bottomrule
+\end{longtable}
+\end{center}
+All moments are computed with survey weights (the \code{extri} weight). Model moments weight each
+worker--draw by its choice probability for the relevant state.
+
+\subsection{The two-step procedure}
+\begin{enumerate}[leftmargin=1.5cm]
+  \item \textbf{First stage.} Minimise the moment distance with the identity weight matrix, starting from
+        many quasi-random (Sobol) starting points to avoid local minima. Optimisation is by Nelder--Mead
+        (derivative-free), optionally polished with a bounded gradient method (L-BFGS-B).
+  \item \textbf{Optimal weight matrix.} Estimate the variance of the data moments by block bootstrap
+        (resampling workers with replacement) and invert it to get the efficient weight matrix
+        $\widehat W$. This step uses only the \emph{data} moments, so it is fast.
+  \item \textbf{Second stage.} Re-minimise with $\widehat W$, restarting from the first-stage optimum plus
+        a few perturbations.
+  \item \textbf{Inference.} Standard errors by (i) the analytical sandwich formula using a numerical
+        Jacobian of the moments, and (ii) -- in the full configuration only -- a block bootstrap that
+        refits the whole estimator on each resample.
+  \item \textbf{Specification test.} The J-statistic $N\,g'\widehat W g$ is compared to a chi-squared
+        distribution with 2 degrees of freedom.
+  \item \textbf{Identification diagnostics.} The Jacobian columns measure how strongly each parameter moves
+        the moments; near-zero columns flag weak identification.
+\end{enumerate}
+
+\subsection{Common random numbers}
+The simulated ability draws ($R=25$ per worker) are drawn once with a fixed seed (\code{20260514}) and
+\emph{reused unchanged} at every candidate $\theta$. This ``common random numbers'' device makes the
+objective smooth in $\theta$, which is essential for the optimiser and the numerical Jacobian.
+
+% =====================================================================
+\section{Pipeline architecture}
+% =====================================================================
+The pipeline is orchestrated by \file{main.R}, which runs the steps in order and writes all outputs to
+\file{Structural\_Estimation/Data/}. The inner solver (Step~6) and the estimator (Step~7) are not part of
+the auto-run sequence; they are invoked explicitly because of their cost. The data flow is:
+
+\begin{center}\small
+\file{df\_arrow} (empirical panel) $\;\to\;$ \textbf{Step 0} $\;\to\;$ \file{panel\_pre.parquet}
+$\;\to\;$ \textbf{Steps 1--2} $\;\to\;$ \file{panel\_step2\_v2.parquet} + \file{calib\_scalars.json} \\
+$\;\to\;$ \textbf{Step 3} $\;\to\;$ \file{ability\_params.json}
+$\;\to\;$ \textbf{Step 4} $\;\to\;$ \file{eta\_w\_v2.json}
+$\;\to\;$ \textbf{Step 5} $\;\to\;$ \file{draws.parquet} \\
+$\;\to\;$ \textbf{Step 6} (solver function)
+$\;\to\;$ \textbf{Step 7} (GMM) $\;\to\;$ \file{theta\_hat.json}.
+\end{center}
+
+% =====================================================================
+\section{Step-by-step detail}
+% =====================================================================
+
+\subsection{Setup --- empirical panel and sector costs}
+\file{main.R} first rebuilds (or reuses) \code{df\_arrow}, the fully classified worker panel produced by
+the empirical-analysis pipeline, using a guard (\code{BUILD\_DF\_ONLY}) so the heavy output loops are
+skipped. It then attaches the sector intermediate-cost ratio $c_s=1-\text{value-added rate}$ from INSEE
+ESANE 2023, choosing the secondary sector for hybrid workers and the primary sector otherwise.
+
+\subsection{Step 0 --- the frozen pre-reform panel}
+\file{step0\_build\_panel.R}. Builds the analysis panel on which everything else rests.
+\begin{itemize}[leftmargin=1.4cm]
+  \item Keeps only workers fully observed across the pre-reform window 2015Q1--2017Q4.
+  \item Assigns each worker their \textbf{modal} occupational state and tax-regime sub-label across waves
+        (ties are dropped), and a stability flag. The modal assignment, and the consistency checks it
+        requires, were moved \emph{into} Step~0 (they used to live in Steps 1--2) so that the state a
+        worker is assigned and the earnings that state needs are guaranteed to coexist.
+  \item Demographics are anchored at the first observed wave. Age is collapsed to four bands, and within
+        the 15--34 band the low- and middle-education groups are \emph{merged}; this yields
+        \textbf{22 demographic cells} (\code{cell = age\_band | education | sex}). The merge fixed a
+        thin-cell problem (\S\ref{sec:fixed}).
+  \item Hours are annualised per observation: primary $=52\times$ weekly primary hours; secondary
+        $=52\times\max(\text{total}-\text{primary},0)$.
+  \item Per-worker wages $w_1,w_2$ and an annual-earnings estimate are formed; an
+        hours-\emph{constrained} indicator marks workers at the legal full-time ceiling.
+  \item \emph{Anchor drops}: under the modal state, workers are required to have strictly positive
+        values for the income quantities that their state's utility needs ($w_1>0$, and where relevant
+        $y_{SE}>0$, $y_{WSE}>0$), matching the logarithms taken downstream.
+  \item Scalars $T$ (annual hours ceiling, $\approx 3900$) and $\underline h$ (annual hours floor, $=416$)
+        are written out.
+\end{itemize}
+\textbf{Outputs:} \file{panel\_pre.parquet}; \file{step0\_scalars.\{rds,csv\}}. About
+\textbf{75{,}471 workers} are retained.
+
+\textit{Code structure.} The script is one long \code{dplyr} pipeline. It reads \code{df\_arrow},
+filters to the balanced 2015Q1--2017Q4 window with a \code{group\_by(individual\_id)} count check,
+then computes the modal state with a helper that tabulates \code{model\_state} across waves and returns
+the unique argmax (returning \code{NA}, hence a later drop, on ties). Demographics are taken with
+\code{first()} after \code{arrange(date)}; hours are mutated per row; per-worker wages are formed by a
+second \code{group\_by} summarise. The scalars $T$ and $\underline h$ are computed with a small
+weighted-quantile helper (\code{wq}) reused throughout the project. Everything is written with
+\code{arrow::write\_parquet}; the scalars also go to a two-column \code{csv}/\code{rds}.
+
+\subsection{Steps 1--2 --- filters, sector refinement, calibration, income shares}
+\file{step1\_2\_modal\_shares\_v2.R} (now simplified, since the modal logic moved to Step~0):
+\begin{itemize}[leftmargin=1.4cm]
+  \item Applies the analysis-sample (``Table~1'') filter and reports cell-coverage diagnostics, with
+        checkpoints that every cell has at least 20 workers on each margin needed for the ability
+        estimation.
+  \item \textbf{Trade-sector (G/H/I) refinement}: the aggregate ``GI'' sector is split using the finer
+        \code{nafg021} code into Trade (G: cost 0.843, abatement 0.71, $\kappa$ 0.128), Transport
+        \& accommodation (H: 0.65 / 0.50 / 0.220), and Information/other services (I: 0.60 / 0.50 / 0.220),
+        because their cost structures differ materially.
+  \item Writes the calibration constants to \file{calib\_scalars.json} (the values listed in \S1.7,
+        plus the abatement-rate and micro-cost maps by activity class).
+\end{itemize}
+\textbf{Outputs:} \file{panel\_step2\_v2.parquet}; \file{calib\_scalars.json}.
+
+\textit{Code structure.} The GI refinement is a lookup: the aggregate code is replaced by a finer
+\code{nafg021}-based branch through nested \code{case\_when} assignments that overwrite the cost,
+abatement, and micro-contribution columns. Calibration constants are assembled into a named R list and
+serialised with \code{jsonlite::write\_json(auto\_unbox=TRUE)}; the abatement-rate and micro-cost maps
+are stored as JSON objects keyed by the integer activity class (with \code{99} $\to$ \code{null} for the
+unclassifiable). Cell coverage is checked with \code{group\_by(cell)} tallies and \code{stopifnot}-style
+guards that halt the run if any margin falls below the 20-worker floor.
+
+\subsection{Step 2 patch --- income shares for everyone}
+\file{step2\_rho\_imputation.R}. Computes the four net-income-share columns used by the solver, for
+\emph{every} worker (not just those observed as entrepreneurs), so that counterfactual entrepreneurship is
+defined for all:
+\[
+  \rho_m = 1-c_s-\bigl(\kappa+t_{IR}(1-a_s)\bigr),\qquad
+  \rho_r = (1-c_s)(1-\kappa_{reel})(1-t_{IR}),
+\]
+computed for the \emph{primary} sector (columns \code{rho\_m\_SE\_i}, \code{rho\_r\_SE\_i}, used by the SE
+state) and the \emph{secondary} sector (\code{rho\_m\_WSE\_i}, \code{rho\_r\_WSE\_i}, used by the WSE
+state; equal to the SE values for non-hybrid workers). Here $c_s$ is the sector cost ratio, $a_s$ the
+micro abatement rate, $\kappa$ the micro social-contribution rate. A five-tier imputation fills the share
+for workers with no observed sector (mostly the unemployed, only $\sim$19\% of whom ever have a recorded
+sector): (1) own-sector data; (2) own-sector history from an earlier employed spell; (3) cell mean over
+SE+WSE; (4) cell mean over all sectored workers; (5) population mean. The source tier is recorded in
+\code{rho\_imputation\_source}. This patch overwrites \file{panel\_step2\_v2.parquet}.
+
+\textit{Code structure.} The four shares are vectorised \code{mutate} expressions joining the
+sector-level cost/abatement/contribution columns onto each worker. The five-tier imputation is a
+sequence of \code{coalesce()} fallbacks: own-sector value, then a worker-history lookup (a self-join on
+earlier waves), then cell means and the population mean, each computed by a \code{group\_by} summarise
+and joined back; the first non-missing tier wins and its rank is recorded as an integer code in
+\code{rho\_imputation\_source}. A non-WSE worker's secondary-leg shares are set equal to its primary-leg
+shares by direct assignment, so the WSE columns are always populated.
+
+\subsection{Step 3 --- ability distributions}
+\file{step3\_ability\_params.R}. Estimates, per demographic cell, the parameters of the ability
+distributions used to draw counterfactual types:
+\begin{itemize}[leftmargin=1.4cm]
+  \item \textbf{primary-wage ability}: lognormal, fit on W and WSE workers, left-truncated at the minimum
+        wage (SMIC, 10.03\,\euro/h);
+  \item \textbf{secondary-wage ability}: lognormal, fit on WW workers, untruncated;
+  \item \textbf{entrepreneurial ability}: lognormal, fit on \textbf{SE workers only} (the WSE contribution
+        was dropped at your instruction, because there is no reliable continuous entrepreneurial-revenue
+        measure for hybrids), left-truncated at 1.
+\end{itemize}
+Estimation is by maximum likelihood (BFGS with a central-difference Hessian), with cell weights normalised.
+Cells where the wage distribution bunches at the floor (flagged when the standard error of the mean
+exceeds 0.5) have their dispersion fixed at the pooled value. Scalars produced: the cross-ability
+correlation $\rho_{12}\approx-0.006$ (between primary-wage and entrepreneurial ability), the hybrid
+covariance term $\varrho\approx0.144$, and the log-revenue variance $\sigma_y^2\approx0.303$.
+\textbf{Output:} \file{ability\_params.json}.
+
+\textit{Code structure.} The script loops over cells. For each it builds the weighted subsample and
+maximises a (possibly truncated) lognormal log-likelihood with \code{optim(method="BFGS")}; the truncated
+density divides the normal density by the survival probability at the truncation point. Standard errors
+come from a central-difference Hessian inverted at the optimum. A guard inspects $\mathrm{se}(\hat\mu)$;
+if it exceeds $0.5$ (the floor-bunching signal) the cell is refit with $\sigma$ pinned to a pooled value.
+Cell results accumulate into a named list written as nested JSON; the cross-ability scalars are computed
+once on the pooled WW/WSE samples and stored under a separate \code{scalars} key.
+
+\subsection{Step 4 --- hours-disutility curvatures}
+\file{step4\_eta\_w\_calibration.R} (production). The primary-wage curvature is set externally,
+$\eta_{w1}=1/\varepsilon_H-\sigma=2.33$, using the Hicksian labour-supply elasticity
+$\varepsilon_H=0.33$ from Chetty (2012). The secondary-wage curvature $\eta_{w2}$ is \emph{not}
+identified from the data (the 35-hour legal workweek flattens the variation, and a reduced-form
+regression gave a wrong-signed/insignificant coefficient), so it is left as a free GMM parameter with
+bounds $[0.05,5]$. The abandoned regression script \file{step4\_eta\_w.R} is retained only as a
+diagnostic (it halts by design). \textbf{Output:} \file{eta\_w\_v2.json}.
+
+\subsection{Step 5 --- ability draws}
+\file{step5\_draws.R}. Draws $R=25$ ability vectors per worker by sequential conditioning (primary wage,
+then secondary wage and entrepreneurial ability conditional on it), using the cell-specific parameters
+and common random numbers (seed \code{20260514}). It broadcasts onto each draw all the per-worker
+quantities the solver needs (constrained flag, mean primary hours, the four $\rho$ columns, micro
+abatement and cost, the micro revenue ceiling $\bar m$, the abatement class). \textbf{Output:}
+\file{draws.parquet}, with $75{,}471\times25=1{,}886{,}775$ rows.
+
+\textit{Code structure.} The seed is set once; the per-cell parameters are joined onto workers, then for
+each draw index the primary log-wage is drawn, and the secondary-wage and entrepreneurial log-abilities
+are drawn from the conditional normal implied by the cell means and the $2\times2$ covariance built from
+$\rho_{12}$ and $\varrho$. The 25 draws are stacked into a long data frame (one row per worker--draw);
+the per-worker covariates are attached by a single \code{left\_join} so the solver reads everything from
+\code{draws.parquet} without further lookups. Common random numbers are guaranteed by drawing all
+standard normals from the seeded stream in a fixed order.
+
+\subsection{Step 6 --- the inner solver}
+\file{step6\_inner\_solver.R} defines \code{solve\_inner(theta, dat, ext)}, the kernel called at every
+GMM evaluation. For each worker--draw it returns the five indirect utilities, the five choice
+probabilities, the optimal hours in each state, and the chosen tax regime. It is fully vectorised:
+\begin{itemize}[leftmargin=1.4cm]
+  \item W: closed-form optimal hours (or the constrained hours if the worker is at the ceiling).
+  \item SE: closed-form certainty-equivalent returns $R_m,R_r$; one-dimensional first-order conditions
+        solved by vectorised bisection; the regime is the higher-value of micro and r\'eel.
+  \item WW and WSE: a bounded two-dimensional Newton solver (central-difference Jacobian) for the interior
+        optimum, with an interior-validity test and a dedicated one-dimensional \emph{corner} solver on the
+        time boundary $h_{w1}+h_{w2}=T$ (resp.\ $h_{w1}+h_{se}=T$) for workers who want to use all their
+        available time. WSE integrates expected utility with 9-node Gauss--Hermite quadrature.
+  \item Choice probabilities via log-sum-exp; the disutility scale $a$ is recomputed from $b$ at the top
+        of each call.
+\end{itemize}
+A self-test runs when the file is sourced directly and validates a battery of checkpoints (probabilities
+sum to one; utilities finite or $-\infty$; hours non-negative; regime caps respected; the calibration
+identity $V^{W}(\text{anchor})=b$ holds to $10^{-6}$). At a representative trial $\theta$, all checkpoints
+pass and the WW corner solver eliminated the previous 67\% non-convergence (now $\sim$0\% spurious
+$-\infty$).
+
+\textit{Code structure.} The file defines two numerical primitives --- \code{vsolve1d} (vectorised
+bisection for a monotone residual, with boundary handling) and \code{vsolve2d} (vectorised bounded 2-D
+Newton with a central-difference Jacobian and an \code{if (all(conv)) break} early exit) --- and then
+\code{solve\_inner}, which is one large vectorised body returning a list: a per-row \code{out} data frame
+plus scalar diagnostics ($a$, the $-\infty$ rates, the corner shares). The WSE branch is wrapped in an
+internal closure \code{solve\_wse\_branch(rho\_g, S\_g, cap)} called twice (micro, r\'eel); each builds
+the $n\times9$ consumption matrix from the precomputed lognormal nodes and runs the constrained 1-D,
+unconstrained 2-D, and corner solvers, then takes the better regime row-wise.
+
+\textit{Performance work (implemented and benchmarked).} Four optimisations were applied; each was
+verified to preserve the solver's output (choice probabilities, hours, and regime splits unchanged on the
+5{,}000-worker test).
+\begin{itemize}[leftmargin=1.4cm]
+  \item \emph{(Lever 2 --- kept)} \code{precompute\_inner(dat, ext)} computes every $\theta$-independent
+        quantity once --- hourly wages, the $n\times9$ Gauss--Hermite ability matrix (previously rebuilt
+        every call, $\sim$135\,MB), feasibility flags --- passed to the solver via a \code{pre} argument.
+  \item \emph{(Lever 3 --- kept)} The Gauss--Hermite expectations are computed as matrix--vector products
+        and the per-iteration \code{outer()} allocations removed; serial time fell from $\sim$65\,s to
+        $\sim$45\,s per call (5{,}000 workers), output identical.
+  \item \emph{(Lever 4 --- kept)} \code{solve\_inner\_par} splits rows across the 8 cores with fork-based
+        \code{mclapply}; combined with levers 2--3 this gives $\sim$45\,s\,$\to$\,$\sim$7.8\,s, i.e.\
+        \textbf{$\sim$8.5$\times$ overall} versus the original 66\,s, with \code{max|serial$-$parallel|$=0$}.
+  \item \emph{(Lever 1 --- tested, reverted)} The Accelerate BLAS swap gave no measurable gain
+        (45.0\,s vs 45\,s): the quadrature is a memory-bound tall-skinny product, so the fast library has
+        nothing to exploit once lever~3 removed the allocations. Reverted to leave the system clean
+        (re-enableable by symlink).
+  \item \emph{(Lever 6 --- kept, but ineffective here)} Newton warm-starting is implemented and the warm
+        solve reproduces the cold one exactly, but it yields no speedup at the tested parameters because
+        $\sim$67\% of dual-wage workers are corner solutions whose interior Newton never converges; the
+        shared iteration loop therefore runs to its cap regardless of the starting point. It would help in
+        parameter regions dominated by interior solutions.
+\end{itemize}
+A C++/Rcpp port (``lever~7'') was considered and declined. The clear remaining speed lever is to cap or
+active-set the Newton iteration count (``lever~5''), which --- given the corner dominance --- would cut
+the wasted iterations that currently neutralise lever~6; it is not yet applied (it changes the numerical
+tolerance and was not pre-approved).
+
+\subsection{Step 7 --- the GMM estimator}
+\file{step7\_gmm.R} implements the two-step procedure of \S2. It builds the calibration anchor
+($w_{1,P5}\approx7.6$, $h_{\mathrm{med}}\approx1870$ hours), the eleven data moments, the Sobol multistart
+first stage, the bootstrap weight matrix, the second stage, the numerical Jacobian and sandwich standard
+errors, the (full-configuration-only) block-bootstrap standard errors, the J-test, and the sensitivity
+diagnostics. It now runs in one of three configurations selected by the \code{GMM\_CONFIG} environment
+variable (\S\ref{sec:compute}). \textbf{Output:} \file{theta\_hat.json}.
+
+\textit{Code structure.} The objective \code{gmm\_obj(v, Wm, ...)} unpacks the parameter vector with
+\code{as\_theta}, rejects infeasible points (bound violations, $S_H\le S_L+50$, a non-positive
+disutility scale) by returning a large penalty, otherwise calls the solver, forms the eleven model
+moments, and returns the quadratic form $g'W g$. \code{data\_moments} and \code{model\_moments} are
+parallel functions computing the same eleven numbers from the data frame and from the solver output
+respectively (the model version weights each worker--draw by its choice probability). The first stage
+maps a \code{randtoolbox} Sobol grid into the bounds (with $b$ on a log scale) and runs
+\code{optim(method="Nelder-Mead")} from each start; the weight matrix is the inverse of a block-bootstrap
+covariance of the data moments (regularised if ill-conditioned); the Jacobian is a column-wise central
+difference; the sandwich and the J-statistic follow textbook formulas. A live progress tracker prints a
+heartbeat (timestamp, stage, evaluation count, elapsed time, best objective) every 20 evaluations.
+
+% =====================================================================
+\section{Data files currently present}
+% =====================================================================
+\begin{center}\small
+\begin{tabular}{lp{10.2cm}}
+\toprule
+File & Contents \\
+\midrule
+\file{panel\_pre.parquet}        & frozen pre-reform panel (Step 0) \\
+\file{step0\_scalars.\{rds,csv\}} & $T=3900$, $\underline h=416$ \\
+\file{panel\_step2\_v2.parquet}  & analysis panel with modal state, regime, four $\rho$ columns \\
+\file{panel\_step2\_filtered.parquet} & intermediate filtered panel \\
+\file{calib\_scalars.json}       & calibrated constants, abatement and micro-cost maps \\
+\file{ability\_params.json}      & per-cell ability parameters + scalars ($\sigma_y^2$, $\rho_{12}$, $\varrho$) \\
+\file{eta\_w\_v2.json}           & $\eta_{w1}$ calibration and Chetty bounds \\
+\file{draws.parquet}             & 1{,}886{,}775 worker--draw rows with broadcast columns \\
+\file{theta\_hat.json}           & estimator output (currently from a code-check run only) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{Arbitrages and judgment calls}\label{sec:arbitrages}
+% =====================================================================
+This section collects the modelling and coding decisions where a defensible alternative exists, ordered
+by step. Items marked \textbf{[not previously surfaced]} are ones I made in the code without flagging them
+to you explicitly; the rest restate choices discussed before, gathered here for completeness. ``Impact''
+is my rough sense of how much the final estimates could move if the choice were made differently.
+
+\subsection{Sample construction (Step 0)}
+\begin{enumerate}[leftmargin=1.5cm,label=A\arabic*.]
+  \item \textbf{Modal-state ties are dropped entirely.} \textbf{[not previously surfaced]} A worker with no
+        unique most-frequent state is removed from the sample, rather than broken by a rule (e.g.\ latest
+        wave, or most ``active'' state). This is a silent selection that drops the most state-unstable
+        workers --- precisely the switchers a dynamic story might care about. \emph{Impact: moderate} on
+        the state shares, since switchers are non-random.
+  \item \textbf{Annual hours $=52\times$ weekly hours.} \textbf{[not previously surfaced]} No adjustment
+        for paid leave, holidays, or part-year work; every worker is treated as working 52 weeks. This
+        inflates the annual-hours level uniformly, which matters because hours enter the disutility with a
+        curvature $>1$. \emph{Impact: low--moderate} (largely absorbed into the calibrated scale $a$).
+  \item \textbf{Secondary hours $=\max(52\,(\text{total}-\text{primary}),0)$.} \textbf{[not previously
+        surfaced]} Secondary hours are a residual; when reported total is below primary (measurement
+        noise) they are floored at zero. \emph{Impact: low} except for moment~4 (variance of secondary
+        hours), which is built on exactly this quantity.
+  \item \textbf{Time ceiling $T$ and floor $\underline h$ use the 99th/1st percentiles}
+        ($T=52\times p99\approx3900$; $\underline h=52\times p1=416$), not the max/min, to resist
+        outliers. The specific percentile is a free choice that sets the total time budget and the lower
+        bound used throughout the solver. \emph{Impact: low--moderate.}
+  \item \textbf{Anchor positivity drops.} Workers whose modal state requires a positive income they do not
+        have are dropped. This cleans the log-transforms downstream but selects toward ``well-behaved''
+        observations. \emph{Impact: low--moderate.}
+  \item \textbf{Age collapsed to four bands; low+mid education merged in the 15--34 band.} The band cutoffs
+        and the merge (done to clear the 20-worker coverage floor) shape the 22 cells over which ability is
+        estimated. \emph{Impact: low} on aggregates, \emph{higher} on cell-level ability tails.
+\end{enumerate}
+
+\subsection{Costs, regimes, and income shares (Steps 1--2)}
+\begin{enumerate}[leftmargin=1.5cm,label=B\arabic*.]
+  \item \textbf{The H and I trade-subsector parameters are assumed, not sourced.} \textbf{[not previously
+        surfaced]} Only the dominant G (retail) figure (cost 0.843, abatement 0.71, $\kappa$ 0.128) comes
+        from a clean source; the Transport/accommodation (H: 0.65/0.50/0.220) and Information/other (I:
+        0.60/0.50/0.220) values are educated calibrations. \emph{Impact: low} (these subsectors are a
+        minority of the self-employed).
+  \item \textbf{\code{cost\_ratio\_micro\_discount} left at 1.0.} \textbf{[not previously surfaced]} The
+        machinery to apply a micro-vs-r\'eel cost discount exists but is set to ``no discount''. \emph{Impact:
+        potentially moderate} on the micro-vs-r\'eel split (moments 6--10) --- this is a natural robustness knob.
+  \item \textbf{20-worker cell-coverage floor.} An arbitrary minimum; cells below it forced the education
+        merge. \emph{Impact: low.}
+\end{enumerate}
+
+\subsection{Counterfactual income shares (Step 2 patch)}
+\begin{enumerate}[leftmargin=1.5cm,label=C\arabic*.]
+  \item \textbf{Imputing entrepreneurial returns for the sector-less.} About 80\% of the unemployed never
+        have a recorded sector, so their counterfactual self-employment return is imputed from cell or
+        population means. The unemployed are a large group (11{,}323) and they drive the unemployment-share
+        moment, so this assumption is load-bearing. \emph{Impact: moderate--high} on the U share and on how
+        attractive entrepreneurship looks for non-employed workers.
+  \item \textbf{Flat tax/contribution rates.} $t_{IR}=0.15$, $\tau_{soc}=0.2145$, $\kappa_{reel}=0.45$ are
+        applied uniformly, ignoring progressivity and sector/earnings variation. \emph{Impact: moderate}
+        on the level of net returns and hence on entry incentives.
+\end{enumerate}
+
+\subsection{Ability distributions (Step 3)}
+\begin{enumerate}[leftmargin=1.5cm,label=D\arabic*.]
+  \item \textbf{Entrepreneurial ability from solo-SE workers only, truncated at 1.} You flagged the missing
+        continuous entrepreneurial-revenue measure as a key limitation; the truncation point of 1 is a
+        normalisation. \emph{Impact: high} --- this distribution governs every counterfactual entry decision.
+  \item \textbf{Lognormality of all three ability distributions.} A parametric assumption; the data could be
+        heavier-tailed. \emph{Impact: moderate}, especially in the tails that determine rare-state entry.
+  \item \textbf{Floor-bunching trigger at $\mathrm{se}(\hat\mu)>0.5$.} \textbf{[not previously surfaced]} The
+        threshold that decides which cells have $\sigma$ pinned to the pooled value is hand-set.
+        \emph{Impact: low.}
+\end{enumerate}
+
+\subsection{Elasticities (Step 4)}
+\begin{enumerate}[leftmargin=1.5cm,label=E\arabic*.]
+  \item \textbf{$\eta_{w1}$ from a single external number.} The Hicksian elasticity $\varepsilon_H=0.33$ is
+        one figure from Chetty (2012) (the ``unified bounds, 1\% frictions'' value), mapped by
+        $\eta_{w1}=1/\varepsilon_H-\sigma$; a different point in Chetty's range would shift it (the JSON
+        records the $[1.15,2.87]$ band). \emph{Impact: moderate} --- it fixes the entire wage-hours
+        responsiveness rather than estimating it.
+\end{enumerate}
+
+\subsection{The solver and the choice model (Step 6)}
+\begin{enumerate}[leftmargin=1.5cm,label=F\arabic*.]
+  \item \textbf{The logit taste-shock scale is normalised to 1.} \textbf{[not previously surfaced]} The
+        variance of the unobserved preference shock is fixed, not estimated. This is the standard
+        identification normalisation, but it sets how sharply utility differences translate into choice
+        probabilities --- effectively how ``noisy'' choices are. \emph{Impact: high} on all predicted
+        shares; it is not separately identified from the utility scale.
+  \item \textbf{The constrained WSE objective includes the primary-wage disutility} though the written
+        specification omits it (kept for cross-state comparability and consistency with the unconstrained
+        first-order condition). \emph{Impact: low--moderate} on the hybrid state.
+  \item \textbf{No regulatory ceiling on counterfactual micro entry for W/WW/U.} $\bar m$ is missing for
+        non-entrepreneurs, so their counterfactual micro hours are capped at the general time ceiling $T$
+        rather than the (lower) statutory limit. \emph{Impact: moderate} if many counterfactual micro
+        choices would otherwise bind at the ceiling.
+  \item \textbf{Interior-vs-corner classification thresholds.} \textbf{[not previously surfaced]} A row is
+        ``interior'' only if Newton converged to $\|F\|<10^{-6}$ \emph{and} sits strictly off the lower and
+        time bounds (by $\underline h$); otherwise it is solved on the boundary and tagged ``corner''. These
+        thresholds determine the corner-share diagnostic and the reported hours. \emph{Impact: low} on
+        utilities, \emph{visible} in the corner-share number.
+  \item \textbf{Solver tolerances.} \textbf{[not previously surfaced]} Newton \code{maxit}=100, bisection
+        60 iterations, tolerance $10^{-6}$, finite-difference step $10^{-5}$, and 9 Gauss--Hermite nodes are
+        accuracy/speed settings. The planned move to 7 nodes and warm-started, early-exiting Newton would
+        change borderline regime tags by $\sim10^{-12}$. \emph{Impact: negligible} on aggregates.
+  \item \textbf{Infeasible entrepreneurial returns set the state value to $-\infty$} (state unavailable)
+        rather than imputing. \emph{Impact: low} given the Step-2 imputation now fills $\rho$ for everyone.
+\end{enumerate}
+
+\subsection{Estimation (Step 7) and the calibration anchor}
+\begin{enumerate}[leftmargin=1.5cm,label=G\arabic*.]
+  \item \textbf{The choice of the eleven moments.} \textbf{[not previously surfaced]} The identification rests
+        on this particular set; some are thin (moment~4 is a variance over only the hours-\emph{constrained}
+        dual-wage workers), which makes them noisy and weights the estimator toward whatever the bootstrap
+        weight matrix says about them. \emph{Impact: high} --- different moments would identify the
+        parameters differently.
+  \item \textbf{Disutility scale anchored at the 5th-percentile wage and median hours.} \textbf{[not
+        previously surfaced]} The level of $a$ (hence the disutility magnitude for \emph{everyone}) is pinned
+        by requiring indifference for one specific reference worker. Using the 1st or 10th percentile, or a
+        different hours statistic, would rescale all disutilities. \emph{Impact: high} --- this is one of the
+        most consequential single choices in the model.
+  \item \textbf{Weight matrix from data-moment sampling only.} \textbf{[not previously surfaced]} The optimal
+        weight matrix is bootstrapped from the \emph{data} moments, treating simulation error (from the 25
+        draws) as negligible next to sampling error. \emph{Impact: low--moderate}; a fuller treatment would
+        bootstrap the simulation too. The matrix is also ridge-regularised if its condition number exceeds
+        $10^{8}$.
+  \item \textbf{Parameter bounds and the $S_H>S_L+50$ constraint.} \textbf{[not previously surfaced]} The
+        box $[\,$lower$,$upper$\,]$ and the gap constraint between the two fixed costs shape the search and
+        could bind at the optimum. \emph{Impact: moderate} if the truth lies near a bound (the estimator flags
+        boundary solutions).
+  \item \textbf{$R=25$ draws per worker.} A simulation-accuracy/cost trade-off; more draws would reduce
+        simulation noise in the moments. \emph{Impact: low--moderate.}
+\end{enumerate}
+
+% =====================================================================
+\section{Issues identified and resolved}\label{sec:fixed}
+% =====================================================================
+\begin{enumerate}[leftmargin=1.5cm]
+  \item \textbf{Missing-value codes contaminating earnings.} Raw earnings used $9999998/9999999$ as
+        ``not applicable'' codes that were never stripped, producing wages up to $\sim$66{,}000\,\euro/h.
+        Fixed at the source in the empirical pipeline (values $\ge 9{,}999{,}998$ set to missing before
+        grossing-up), and the whole chain re-run.
+  \item \textbf{State/earnings inconsistency.} The state was first pinned at the entry wave, then
+        re-assigned by majority rule later, leaving some workers without the earnings their assigned state
+        needs. Fixed by performing the modal assignment and the positivity (anchor) checks together in
+        Step~0.
+  \item \textbf{Thin demographic cells.} A young/low-education cell had fewer than 20 self-employed
+        workers. Fixed by merging low and middle education within the 15--34 band (22 cells).
+  \item \textbf{Income shares missing for most workers.} The shares were only built for the self-employed;
+        you flagged that the model needs them for everyone (to value counterfactual entry). Fixed by
+        computing them for all from each worker's own sector, with five-tier imputation for the
+        sector-less, and separately for the primary (SE) and secondary (WSE) legs.
+  \item \textbf{Everyone choosing unemployment.} Hours disutility in annual units overwhelmed consumption
+        utility. Fixed by introducing the disutility scale $a$ calibrated from the reservation utility $b$.
+  \item \textbf{Dual-job solver ``failing'' 67\% of the time.} These were genuine corner (time-boundary)
+        solutions, not failures. Fixed with a dedicated corner solver; spurious $-\infty$ fell to $\sim$0\%.
+  \item \textbf{Hours--wage response not identifiable.} The legal workweek removes the needed variation,
+        so $\eta_{w1}$ is calibrated from external evidence and $\eta_{w2}$ deferred to the GMM.
+\end{enumerate}
+
+% =====================================================================
+\section{Open issues and remaining simplifications}
+% =====================================================================
+\begin{enumerate}[leftmargin=1.5cm]
+  \item \textbf{The real estimation has not been run.} The complete specification (full sample, 30
+        multistarts, gradient polish, 500 bootstrap refits) implies on the order of $10^5$--$10^6$ solver
+        calls; in pure R this is months of compute. It needs the solver ported to a compiled language
+        (e.g.\ Rcpp) and cluster parallelisation. See \S\ref{sec:compute}.
+  \item \textbf{Dual-share over-prediction.} At trial parameters the model puts too much mass on the
+        dual-wage (WW) state. The estimator should discipline this, but it must be confirmed on a real run.
+  \item \textbf{Weak movement of the fixed costs $S_L,S_H$.} At the trial point these parameters barely
+        move any moment, a possible identification weakness to watch for on the real run.
+  \item \textbf{Regulatory ceiling not applied to counterfactual entry.} The micro revenue ceiling
+        $\bar m$ is recorded only for workers observed as entrepreneurs; for W/WW/U workers contemplating
+        \emph{counterfactual} entry it is missing, so the solver lets their micro hours run to the general
+        time ceiling $T$ instead of the (lower) regulatory cap. This is a known simplification; whether it
+        matters depends on how often those counterfactual micro choices bind.
+  \item \textbf{Block-bootstrap standard errors never executed.} The loop is implemented but only runs in
+        the full configuration; it has not yet produced numbers.
+  \item \textbf{One spec reconciliation.} The constrained hybrid (WSE) objective in the written
+        specification omits the primary-wage disutility; the code \emph{includes} it, for cross-state
+        comparability and consistency with the unconstrained first-order condition. Flagged here for the
+        record.
+\end{enumerate}
+
+% =====================================================================
+\section{Performance, timing, and compute options}\label{sec:compute}
+% =====================================================================
+This section consolidates the performance work, the resulting timing estimates, and the hardware options,
+so the feasibility of each kind of run can be judged at a glance.
+
+\subsection{Where the time goes}
+A single \code{solve\_inner} call is the unit of cost; the estimator makes many hundreds to many thousands
+of them. The dominant cost inside a call is the hybrid (WSE) branch --- a two-dimensional Newton solve run
+twice (micro and r\'eel regimes), each iteration evaluating a 9-node Gauss--Hermite integral over an
+$n\times9$ matrix, with a central-difference Jacobian (five evaluations per iteration). The dual-wage (WW)
+Newton is similar. Roughly two-thirds of WW workers are \emph{corner} solutions whose interior Newton never
+converges, which is why the iteration loop tends to run to its cap and why warm-starting alone does not
+help (see lever~6 below).
+
+\subsection{Optimisations applied (benchmarked on 5{,}000 workers, 8-core Apple M1 Pro)}
+Each lever was checked to preserve the solver's output before being kept.
+\begin{center}\small
+\begin{tabular}{llp{5.4cm}l}
+\toprule
+Lever & Change & Outcome & Status \\
+\midrule
+2 & precompute $\theta$-independent quantities once & enabler; removes a $\sim$135\,MB rebuild per call; output identical & \textbf{kept} \\
+3 & Gauss--Hermite as matrix--vector products; drop \code{outer()} & serial $\sim$65\,s\,$\to$\,$\sim$45\,s; output identical & \textbf{kept} \\
+4 & fork-parallel across 8 cores & $\sim$45\,s\,$\to$\,$\sim$7.8\,s; \textbf{$\sim$8.5$\times$} vs the original 66\,s; bit-identical & \textbf{kept} \\
+1 & Accelerate (vecLib) BLAS & \emph{no gain} (memory-bound tall-skinny product) & tested, \textbf{reverted} \\
+6 & warm-start Newton from previous solution & correct (warm $=$ cold) but $\sim$0 gain (corner dominance) & kept, inactive \\
+5 & cap / active-set the Newton iterations & expected to recover real gains; changes a tolerance & \emph{not yet applied} \\
+\bottomrule
+\end{tabular}
+\end{center}
+Net effect: the per-call cost fell from $\sim$66\,s to $\sim$7.8\,s at 5{,}000 workers, and these speedups
+are now wired into the estimator itself (the objective, the Jacobian, and the final solve all use the
+parallel, precomputed path).
+
+\subsection{Timing estimates by run type (this 8-core machine)}
+\begin{center}\small
+\begin{tabular}{lrrl}
+\toprule
+Run & Solver rows & Approx.\ wall-clock & Notes \\
+\midrule
+\code{check} (500 workers)              & 12{,}500   & seconds      & code validation only \\
+\code{real} (3{,}000 workers)           & 75{,}000   & $\sim$1--2 hours & genuine first estimate + sandwich SE \\
+Full-sample point estimate              & 1{,}886{,}775 & $\sim$1--1.5 days & overnight-scale; was months before \\
+Full sample + block-bootstrap SE        & ---        & weeks        & infeasible here; needs many cores \\
+\bottomrule
+\end{tabular}
+\end{center}
+The point estimate and its analytical (sandwich) standard errors are now feasible \emph{on the full
+sample}; only the block-bootstrap standard errors (hundreds of full refits) remain out of reach on one
+8-core machine.
+
+\subsection{Hardware and scale-out options}
+\begin{center}\small
+\begin{tabular}{lp{2.2cm}p{3.6cm}p{4.0cm}}
+\toprule
+Venue & Cores & Parallelism / effort & Confidentiality \\
+\midrule
+This Mac (M1 Pro, 8 cores) & 8 & fork works out of the box & data already resident --- compliant \\
+Windows i9 Ultra + RTX 5080 & $\sim$16 CPU; large GPU & \code{fork} unavailable on Windows --- needs a PSOCK-cluster rewrite for CPU; the GPU needs a \code{torch}/CUDA rewrite (high effort, high ceiling) & a personal device; check the data agreement \\
+Nuvolos (secure platform) & scalable & Linux \code{fork} works; the natural venue for the bootstrap & built for confidential data --- likely the approved scale-out path \\
+Public cloud (AWS/GCP/Azure) & scalable & works technically & likely \textbf{prohibited} for EEC microdata --- not recommended \\
+\bottomrule
+\end{tabular}
+\end{center}
+Recommendation: keep the \textbf{Mac as the workhorse} for the point estimate (fork parallelism works, the
+data lives there); reserve scale-out for the \emph{block-bootstrap}, and prefer \textbf{more CPU cores}
+(Nuvolos / HPC) over a GPU rewrite for the same payoff at far less effort. A GPU port has the highest
+ceiling but is comparable in effort to the declined C++/Rcpp port. Public cloud is set aside on
+confidentiality grounds: the EEC microdata almost certainly may not leave an approved environment.
+
+\subsection{The three estimator configurations}
+Step~7 exposes three configurations via \code{GMM\_CONFIG}:
+\begin{center}\small
+\begin{tabular}{lrrrrl}
+\toprule
+Config & Workers & Sobol starts & Max iters & Bootstrap & Purpose \\
+\midrule
+\code{check} & 500   & 2  & 8   & 100 (weights only) & verify the code runs (throwaway numbers) \\
+\code{real}  & 3000  & 4  & 100 & 500 (weights only) & a genuine moderate-scale estimate \\
+\code{full}  & all   & 30 & 400 & 500 (refits)       & complete spec (bootstrap needs scale-out) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The \code{real} configuration uses real data, the full two-step estimation, and sandwich standard errors,
+on a 3{,}000-worker subsample with common random numbers preserved; it is intended as the
+``run once, then iterate on smaller samples'' first estimate. A live progress tracker (timestamp, stage,
+evaluation count, elapsed minutes, best objective so far) is printed every 20 evaluations so the run can be
+monitored and stopped if needed.
+
+% =====================================================================
+\section{What is left to do}
+% =====================================================================
+\begin{enumerate}[leftmargin=1.5cm]
+  \item \textbf{Run a genuine estimate} (the \code{real} configuration) with progress tracking, then read
+        off the parameter values, the moment fit, the J-test, and the identification diagnostics.
+  \item \textbf{Diagnose the two flags}: the dual-share over-prediction and the weak $S_L,S_H$ sensitivity.
+  \item \textbf{Finish the approved speedups} (Accelerate BLAS + quadrature matrix-multiply + Newton
+        warm starts), benchmarking each, to bring the full-sample point estimate within an overnight run;
+        then scale out the block-bootstrap standard errors on more cores (Nuvolos / HPC).
+  \item \textbf{Robustness checks} (currently placeholders in \file{main.R}): sensitivity to the micro
+        cost discount, to $\kappa_{vol}$, to the trade-sector refinement, and wave-1 vs modal-state
+        assignment.
+  \item \textbf{The counterfactual policy analysis} --- the ultimate goal --- using the estimated model to
+        evaluate the reform. Not yet started.
+\end{enumerate}
+
+\end{document}

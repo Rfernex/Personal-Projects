@@ -1,0 +1,130 @@
+\section{Map of the code}
+\label{sec:code}
+
+\subsection{Run order and files}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{lXX}
+\toprule
+Script & Reads & Writes \\
+\midrule
+\code{Empirical\_Analysis/main.R} & EEC parquet, QC 2016-2017 & \code{df\_arrow} in memory, all reduced-form tables and graphs \\
+\code{step0\_build\_panel.R} & \code{df\_arrow} & \code{panel\_pre\_4state.parquet}, \code{step0\_scalars\_4state.rds} \\
+\code{step1\_2\_modal\_shares\_v2.R} & panel\_pre\_4state, EEC (NAF-21) & \code{panel\_step2\_v6.parquet}, \code{calib\_scalars\_4state.json} \\
+\code{step2\_rho\_imputation.R} & panel\_step2\_v6 & panel\_step2\_v6 (with the four rho columns) \\
+\code{step3\_ability\_params.R} & panel\_step2\_v6 & \code{ability\_params.json} \\
+\code{step3\_heckman\_w2.R} & panel\_pre\_4state, ability\_params & \code{ability\_params\_v3.json} \\
+\code{step4\_eta\_w\_calibration.R} & calibration file & \code{eta\_w\_v2.json} \\
+\code{step5\_draws.R} & panel\_step2\_v6, ability\_params\_v3 & \code{draws\_4state\_v2.parquet} \\
+\code{step12\_lever1, 2, 3, 5} & draws, panel & \code{evolution\_results.rds} \\
+\code{estimation\_full.R} & draws, panel, stage 5 & \code{checkpoint\_full.json} \\
+\code{recover\_full\_se.R} & checkpoint & \code{theta\_hat\_full.json} \\
+\code{build\_its\_targets.R} & EEC & \code{its\_fitted\_2019q4.csv} \\
+\code{validation\_real.R} & theta, draws, ITS targets & \code{validation\_real\_report.md} \\
+\code{counterfactual.R} & theta, draws & \code{counterfactual\_report.md}, \code{counterfactual\_final.json} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{The functions you should know}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Function (file) & What it does \\
+\midrule
+\code{precompute\_inner} (step6) & Everything that does not depend on $\theta$: wages, the $n \times 9$ matrix of revenue at the quadrature nodes, caps, rho columns. Built once. \\
+\code{solve\_inner} (step6) & The model: hours, values and probabilities of the four states for every row at a given $\theta$. \\
+\code{vsolve1d} (step6) & Bisection on many rows at once. \\
+\code{vsolve2d} (step6) & Newton's method in two unknowns on many rows at once. \\
+\code{solve\_inner\_par} (step6) & Splits the rows across processor cores. \\
+\code{solve\_inner\_chunked} (chunked\_solver) & Splits the rows into 10 batches to save memory. \\
+\code{apply\_cost\_dispersion} (cost\_dispersion) & Gives every row its own cost ratio and recomputes rho. \\
+\code{ext\_sigma} (est\_common) & Calibrated values for a given $\sigma$, including $\chi$. \\
+\code{rescaleP} (est\_common) & Applies the logit scale $\lambda_L$. \\
+\code{cc\_weights} (est\_common) & Choice-consistent draw weights. \\
+\code{data\_moments}, \code{model\_moments\_cc} (est\_common) & The 11 basic moments on the data and on the model. \\
+\code{mm\_at} (estimation\_full) & Solve and compute all 13 model moments at a parameter vector. \\
+\code{objW} (estimation\_full) & The GMM objective $g'Wg$. \\
+\code{tax\_pieces} (counterfactual) & Expected collected revenue per row. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{What is in the draws file}
+
+One row per worker and draw (1,603,700 rows).
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Column & Meaning \\
+\midrule
+\code{individual\_id}, \code{draw\_id} & household and person number, draw 1 to 25 \\
+\code{model\_state}, \code{regime\_sub} & observed state (W, WW, WSE, SE) and regime (micro, reel) \\
+\code{cell} & age band, education, sex \\
+\code{log\_aW}, \code{log\_aW2}, \code{log\_aSE} & log abilities (observed or drawn) \\
+\code{mu\_y}, \code{bar\_m} & expected revenue per hour and micro hours cap at M0 (before $\delta_{sel}$) \\
+\code{abatement\_class} & 1 retail, 2 services, 3 BNC \\
+\code{constrained} & 1 if the worker ever reported wanting more or fewer hours \\
+\code{h\_pri\_ann\_mean} & observed annual main-job hours (used if constrained) \\
+\code{rho\_m\_SE\_i}, \code{rho\_r\_SE\_i} & net income shares for solo business, micro and réel \\
+\code{rho\_m\_WSE\_i}, \code{rho\_r\_WSE\_i} & same for a hybrid business \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{From symbols to code names}
+
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+Thesis & Code & Value or meaning \\
+\midrule
+$\chi$ & \code{a} & disutility scale, $1.56 \times 10^{-10}$ \\
+$\gamma$ & \code{gamma}, \code{gamma\_se} & relative business disutility \\
+$\gamma_{MH}$ & \code{gamma\_MH} & fixed cost of two jobs \\
+$\phi$ & \code{phi} & variety discount \\
+$\eta_{w1}, \eta_{w2}, \eta_{se}$ & \code{eta\_w\_1}, \code{eta\_w\_2}, \code{eta\_se} & curvatures \\
+$S_L, S_H$ & \code{S\_L}, \code{S\_H} & paperwork hours, micro and réel \\
+$\tau$ & \code{tau} & micro premium \\
+$\lambda_L$ & \code{lambda\_L} & logit scale \\
+$\delta_{sel}$ & \code{delta\_sel}, \code{delta\_SE}, \code{dSE} & selection shift \\
+$\sigma_y^2$ & \code{sigma\_y\_sq}, \code{s2y} & yearly revenue noise, 0.303 \\
+$\varrho$ & \code{varrho}, \code{vo} & wage and business ability correlation \\
+$\rho_m, \rho_r$ & \code{rho\_m\_SE\_i}, \code{rho\_r\_SE\_i} & net income shares \\
+$\mu_y$ & \code{mu\_y}, \code{muY} & expected revenue per hour \\
+$\bar m$ & \code{bar\_m}, \code{barM}, \code{capM} & micro hours cap \\
+$T$, $\underline h$ & \code{Tcap}, \code{uh} & 3,848 and 468 hours a year \\
+$R_m, R_r$ & \code{Rm}, \code{Rr} & effective returns \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Questions you may be asked, with short answers}
+
+\textbf{Why an ITS and not a difference in differences?} The reform applied to everybody at the same date, so there is no untreated group. Sectors with different ceilings were treated at the same time with similar ratios (2.05 and 2.11), which leaves little contrast. The ITS uses the pre-reform trend as the counterfactual.
+
+\textbf{What is the main threat to the ITS?} Any other change in 2018 that affects entrepreneurship. The end of the RSI is the closest. The placebo tests show no break at fake dates, but they cannot rule out a coincident shock.
+
+\textbf{Why a structural model?} The ITS says how much entry rose. It cannot say who would have entered under another policy. The model can simulate a policy that never happened (the tau subsidy) on the same population.
+
+\textbf{Why is the model static?} The EEC follows people for six quarters only, which is too short to estimate learning or dynamic entry. The cost is that the model has no option value of trying a business, which is likely part of why it under-predicts entry.
+
+\textbf{How is $\tau$ identified separately from the paperwork gap?} $\tau$ multiplies the micro net income share, so it raises micro take-up more in sectors where micro keeps more of each euro. A paperwork saving shifts all sectors by about the same amount. The sectoral pattern of micro shares tells them apart, given the calibrated cost spread.
+
+\textbf{Why calibrate $\sigma_{cost}$?} Because the cost spread, $\tau$ and the paperwork gap all raise the micro share, and the data contain no firm-level costs. With FARE data (CASD) it could be measured directly.
+
+\textbf{What does $\gamma = 1.49$ mean?} Literally, a business hour hurts 1.5 times as much as a wage hour. In practice it also absorbs the fact that wages enter utility before tax while business income enters after tax, so it should not be compared directly with estimates from other papers.
+
+\textbf{Why is $\gamma_{MH}$ so large?} Without it the model would put far too many people in two jobs. It stands for search and scheduling frictions a static model leaves out.
+
+\textbf{Why does the model under-predict the reform?} Few model entrepreneurs are at the old cap (9.4\%). Three reasons: revenue is observed in wide brackets, the selection shift moves the cap of observed entrepreneurs up by 50\%, and the validation target includes the pre-trend. With the right target, the model gets about 60\% of the micro response.
+
+\textbf{What is the policy conclusion?} A higher ceiling attracts high-productivity, low-cost entrepreneurs, mostly liberal professions, and raises collected revenue in the model. A subsidy that brings in the same number of people attracts a broad mix and is roughly revenue-neutral. Raising the ceiling is a targeted and cheap instrument, but it may also pull some qualified workers out of wage jobs.
+
+\textbf{What would you do with more time?} Fix the standard errors and the revenue ratio (one hour), re-estimate with net wages and with the selection shift applied only to drawn abilities, add an unemployment state, and use FARE cost data and the base non-salariés for revenue.

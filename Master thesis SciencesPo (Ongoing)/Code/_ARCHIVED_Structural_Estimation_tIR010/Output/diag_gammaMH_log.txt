@@ -1,0 +1,10 @@
+[est_common] loaded. data SE=0.084 dual=0.026 W=0.890 m11=1.931 ; 2000 workers in solver sample
+DATA dual share (WW+WSE) = 0.0263
+model dual share vs gamma_MH (other params at full-sample est):
+  gamma_MH=  0.0 -> dual=0.721 (WW=0.459 WSE=0.262)
+  gamma_MH=  2.0 -> dual=0.527 (WW=0.341 WSE=0.186)
+  gamma_MH=  5.0 -> dual=0.243 (WW=0.162 WSE=0.081)
+  gamma_MH=  8.0 -> dual=0.085 (WW=0.059 WSE=0.026)
+  gamma_MH= 11.6 -> dual=0.020 (WW=0.014 WSE=0.006) <-est
+  gamma_MH= 16.0 -> dual=0.003 (WW=0.002 WSE=0.001)
+  gamma_MH= 22.0 -> dual=0.000 (WW=0.000 WSE=0.000)

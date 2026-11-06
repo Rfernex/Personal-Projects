@@ -1,0 +1,65 @@
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper, portrait, margin=1.2cm]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{tabularray}
+\usepackage{siunitx}
+\usepackage{eurosym}
+\begin{document}
+\thispagestyle{empty}
+\begin{table}[H]
+\scriptsize
+\renewcommand{\arraystretch}{0.92}
+  \centering
+  \small
+  \caption{Association between secondary and primary earnings (\texttt{salsee} vs \texttt{salmee}) by pluriactivity type, and curvature of the relation}
+  \label{tab:salsee_salmee_corr}
+  \par\medskip
+  \begin{tabular}{lccc}
+    \toprule
+    & \textit{Wage + Wage} & \textit{Wage + Independent} & \textit{Wage + Micro} \\
+    \midrule
+    \addlinespace[2pt]
+    \multicolumn{4}{l}{\textit{Panel A: Correlation (weighted, \texttt{extridf})}}
+ \\
+    \quad Pearson $r$ (levels) & 0.015 & 0.228 & 0.132 \\
+    \quad Pearson $r$ (logs) & 0.039 & 0.109 & 0.074 \\
+    \quad Spearman $\rho$ (rank) & -0.026 & 0.097 & 0.073 \\
+    \addlinespace[4pt]
+    \multicolumn{4}{l}{\textit{Panel B: Quadratic fit\; $\texttt{salsee}=a+b\,s+c\,s^2$,\; $s=\texttt{salmee}/1000$}}
+ \\
+    \quad Curvature $\hat{c}$ & $2.2947$ & $-3.8239$ & $-3.2046$ \\
+    & \footnotesize{(7.4610)} & \footnotesize{(17.9899)} & \footnotesize{(36.8765)} \\
+    \addlinespace[4pt]
+    \multicolumn{4}{l}{\textit{Panel C: Power law\; $\log\texttt{salsee}=\alpha+\beta\,\log\texttt{salmee}$}}
+ \\
+    \quad Elasticity $\hat{\beta}$ & $0.049$ & $0.242$ & $0.148$ \\
+    & \footnotesize{(0.0340)} & \footnotesize{(0.0933)} & \footnotesize{(0.0990)} \\
+    \quad $p$-value ($H_0\!:\beta=1$) & 0.000 & 0.000 & 0.000 \\
+    \addlinespace[4pt]
+    \midrule
+    \textbf{Curvature verdict} & \textbf{concave (power only)} & \textbf{concave (power only)} & \textbf{concave (power only)} \\
+    Observations $N$ & 3,191 & 583 & 423 \\
+    \bottomrule
+  \end{tabular}
+  \par\medskip
+  \begin{minipage}{0.95\linewidth}
+    \footnotesize
+    \textit{Notes:} \texttt{salmee} = monthly primary (wage) earnings; \texttt{salsee} = monthly secondary earnings; both gross-corrected (net declarations grossed up by regime, see main pipeline).
+    Sample: first-wave entries (\texttt{rga} = 1), \texttt{acteu} = 1, age $\in [15,65)$, common sample where both \texttt{salmee\_gross} and \texttt{salsee\_gross} are valid ($>0$ and original value $<9{,}999{,}998$). Weights: \texttt{extridf}.
+    Wage + Wage and Wage + Independent are taken from \texttt{indep\_type}; Wage + Micro from \texttt{micro\_type}.
+    \textit{Panel A:} weighted Pearson on levels and on logs, and weighted Spearman (Pearson on ranks).
+    \textit{Panel B:} weighted OLS quadratic; $\hat{c}>0$ indicates a convex (upward-curving) relation, $\hat{c}<0$ concave. \texttt{salmee} scaled to thousands of euros so $\hat{c}$ is the change in slope per +1000\,\euro{}.
+    \textit{Panel C:} weighted log-log OLS; $\hat{\beta}$ is the elasticity of secondary on primary earnings. $\hat{\beta}>1$ implies a convex (increasing-returns) relation in levels, $\hat{\beta}<1$ a concave one; tested against $\beta=1$.
+    Standard errors (in parentheses) are household-cluster-robust (CR1). The verdict labels a category convex/concave only when both diagnostics agree at the 5\% level.
+    $^{***}p<0.001$, $^{**}p<0.01$, $^{*}p<0.05$, $^{\dagger}p<0.1$.
+  \end{minipage}
+\end{table}
+\end{document}

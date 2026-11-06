@@ -1,0 +1,191 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black}
+\newcommand{\why}[1]{\textit{\textbf{Problem it solves.} #1}}
+\newcommand{\assum}[1]{\textbf{\textcolor{red!55!black}{Assumption / trade-off.} }#1}
+\newcommand{\evid}[1]{\textbf{\textcolor{green!40!black}{Evidence.} }#1}
+\title{\textbf{Revised structural model: what each modelling choice buys,\\ and what it costs}\\[3pt]
+\large A step-by-step recap of the assumptions behind every change}
+\author{}\date{\today}
+\begin{document}\maketitle\vspace{-2em}
+
+\noindent The original specification failed four ways at once: it could not keep workers in
+single wage employment (predicted W share $\approx 0$ against a data majority of $0.89$); it sorted
+the wrong people into self-employment (observed-SE workers were assigned a near-zero probability of
+choosing SE); its labour-disutility scale was uninterpretable ($\sim\!10^{-9}$); and its preference
+parameters were inert. The revisions below address these in sequence. Each is a deliberate
+modelling choice with an explicit cost; this note states those costs plainly so the design can be
+judged on its assumptions, not only on its fit.
+
+\section*{Fit evolution}
+\begin{center}\footnotesize
+\begin{tabular}{lcccccc}\toprule
+& start & S0 base & S1 +$\lambda_L$ & S2 +hours ME & S3 +$\delta_{sel}$ & S4 +U\\\midrule
+weighted obj & $\sim\!5\times10^{12}$ & $7.08\times10^{3}$ & $5.96\times10^{3}$ & $5.28\times10^{3}$ & $\mathbf{1.96\times10^{3}}$ & $1.96\times10^{3}$\\
+W share (data .89) & $\approx 0$ & .95 & .85 & .85 & \textbf{.88} & .88\\
+dual (data .026) & flooded & .008 & .026 & .035 & \textbf{.027} & .027\\
+SE (data .084) & off & .044 & .127 & .118 & \textbf{.096} & .096\\
+sorting order & inverted & ok & ok & ok & ok & ok\\\bottomrule
+\end{tabular}\end{center}
+\noindent ``S0 base'' already incorporates the first three structural fixes (additive
+$\gamma_{MH}$, hours-matched $\chi$, $\sigma=0.9$) and the soft imputation; S1--S4 add one lever each.
+
+\section{Additive multiple-jobholding cost $\gamma_{MH}$}
+The cost of holding two jobs becomes an additive utility penalty on the dual states, not a
+multiplier on hours-disutility.
+\why{As a multiplier, $\gamma_{MH}$ had essentially no authority over the dual share: at any
+interior optimum the disutility block is the fixed fraction $(1-\sigma)/(1+\eta)\approx 9\%$ of
+consumption utility, so a bounded multiplier on it is invisible against the income gain of a second
+job. Sweeping $\gamma_{MH}$ across its whole range moved the dual share by $<1$pp.}
+\assum{The cost of \emph{holding} two jobs is a fixed per-period cost (coordination, scheduling,
+mental load) independent of hours --- exactly Lal\'e's (2019) flow cost of a second job. The cost:
+$\gamma_{MH}$ no longer affects the intensive margin (hours), and Proposition~2 (the reform helps
+solo more than hybrid) becomes \emph{conditional} on the wage buffer dominating the variety
+discount, rather than automatic. In exchange, Proposition~8 simplifies: $\gamma_{MH}$ now governs
+only the dual-vs-single margin and $\phi$ only the composition, where before both were entangled.}
+\evid{$\gamma_{MH}\approx 9.8$ utils now pins the dual share to the data ($.027$ vs $.026$); the
+multiplier form could not.}
+
+\section{Disutility scale $\chi$: hours-matching and normalised hours}
+The scale is renamed $\chi$, calibrated so the median worker's \emph{optimal} hours equal her
+observed hours, and hours are expressed as a share of the time endowment.
+\why{The previous calibration imposed $V^W=0$ for the median worker --- a participation condition
+that was meaningful only in the discarded 5-state model (indifference against $V^U=0$). With $U$
+absent it lost its anchor and inflated the scale by the factor $(1+\eta)/(1-\sigma)\approx11$,
+driving the median worker's optimal hours to 846 against an observed 1872. The value
+$\sim\!10^{-9}$ was the artefact of annual hours raised to the power $1+\eta$.}
+\assum{The median worker's optimal labour supply equals observed (the standard intensive-margin
+calibration; $\chi$ is then the marginal value of leisure). The reparametrisation to normalised
+hours is a pure change of variables --- it changes no equation, no proposition, and no choice
+probability (verified). The only honest caveat: this fixes the \emph{interpretability} of $\chi$, not
+the relevance of preferences --- the disutility weight $(1-\sigma)/(1+\eta)$ is set by $\sigma$ and
+$\eta$, not by $\chi$.}
+\evid{$\chi\approx 26$ (an ordinary number); median optimal hours $=$ observed by construction.}
+
+\section{Risk aversion $\sigma=0.9$}
+Raised from $0.7$ to $0.9$, within Chetty's (2006) admissible range $[0.5,1.25]$.
+\why{At $\sigma=0.7$ the consumption-utility differences across states are so large that income
+dominates and preferences are inert --- dual-wage floods, W collapses. Raising $\sigma$ compresses
+those differences so the preference and fixed-cost terms can tip choices.}
+\assum{Higher risk aversion. The cost: (i) $\sigma$ must stay below $1$ for Propositions 3, 6, 7
+(and $\sigma>1$ empirically worsens the fit by making the logit mushy --- W and SE become
+indistinguishable); (ii) $\sigma$ is \emph{calibrated}, not estimated, so the share fit is
+sensitive to a value fixed outside the GMM (we choose $0.9$ by the objective profile and report
+sensitivity); (iii) raising $\sigma$ compresses the disutility budget too, so the income-side
+compression and the preference-side weakening partly offset --- $\sigma$ helps the extensive margin
+but is not a free lunch.}
+\evid{The W share rises from $0.004$ at $\sigma=0.7$ to $0.24$ at $\sigma=0.95$; the objective is
+minimised at $\sigma\approx 0.9$.}
+
+\section{Soft choice-consistent imputation}
+Each worker's ability draws are weighted by the likelihood of her \emph{observed} occupational
+choice, tempered by $\lambda\in[0,1]$.
+\why{The naive imputation assigns wage workers an entrepreneurial ability as high as actual
+entrepreneurs' (the cell mean is selection-inflated and the correlation $\varrho$ ties it to the
+wage), producing an inverted sorting: observed-SE workers were assigned $P(SE)\approx 0$ and
+observed-W workers $P(SE)\approx 0.3$.}
+\assum{The observed choice is informative about the latent ability (the model is correct enough
+that its choice likelihood is a valid posterior weight). Two costs: (i) it \emph{couples} the
+predicted shares to the observed choices --- the share moments become partly self-fitting, so
+identification of the preference levels leans more on the conditional (hours, sector) moments; (ii)
+to avoid over-specification we use the \emph{soft} posterior, not accept--reject --- a worker who
+chose W by taste-shock noise despite a high entrepreneurial draw keeps weight on it. Consequently
+the model does \emph{not} reclassify everyone to their observed type: observed-SE workers reach only
+$P(SE)\approx 0.13$, so most SE-pickers still do not come out as SE. This is intentional, and it
+means the imputation improves sorting face-validity but is \emph{not} a fit-improver.}
+\evid{Sorting de-inverts and the gap widens monotonically in $\lambda$ (P$(SE\mid$obs SE)
+$.07\!\to\!.11$, P$(SE\mid$obs W) $.04\!\to\!.04$) while the aggregate shares barely move.}
+
+\section{Logit scale $\lambda_L$ \hfill\normalsize(Lever 1)}
+An estimated scale on the taste shocks, $P_j\propto\exp(V_j/\lambda_L)$.
+\why{The unscaled logit was near-deterministic (utility gaps of $\sim\!18$ utils), so the model
+could not produce states coexisting at intermediate shares; in particular it under-produced
+dual-jobholding.}
+\assum{$\lambda_L$ is a reduced-form stand-in for unobserved preference heterogeneity. The cost:
+$\lambda_L>1$ ($\hat\lambda_L\approx 2.1$) attributes more of the choice to unmodelled taste
+variation and correspondingly less to the systematic utilities --- the structural interpretation of
+any single choice probability weakens, even as the cross-sectional shares improve. (It does not
+change the sign of any comparative static, since it rescales all utilities uniformly.)}
+\evid{obj $7.08\!\to\!5.96\times10^3$; the dual share moves to exactly the data value ($.026$).}
+
+\section{Measurement error in hours \hfill\normalsize(Lever 2)}
+A classical measurement-error variance is added to the two log-hours-variance moments.
+\why{A frictionless static model makes optimal hours a near-deterministic function of ability, so
+its within-state hours variance is $\sim\!0.02$; the data show $0.28$--$0.81$. No structural
+parameter can close that gap.}
+\assum{The excess dispersion is classical (mean-zero, independent) reporting error in self-reported
+survey hours. The cost: these two moments no longer discipline the model's hours-supply behaviour
+(they are absorbed by noise), and the implied error is large ($\sigma_{me}\approx 0.7$ in log
+hours). This is defensible for self-reported hours but is a genuine assumption; note that these
+moments are already down-weighted in the GMM (high sampling variance), so the device matters little
+for the headline fit.}
+\evid{obj $5.96\!\to\!5.28\times10^3$; the variance moments become matchable.}
+
+\section{Selection correction on $\mu_{SE}$ \hfill\normalsize(Lever 3)}
+A uniform downward shift $\delta_{sel}$ of log entrepreneurial ability.
+\why{$\mu^k_{SE}$ is estimated on observed entrepreneurs, who are positively selected, so the
+assigned entrepreneurial ability --- and hence the model's SE earnings ($\approx 2.5$ vs data
+$1.93$) and SE share --- are biased upward.}
+\assum{The selection bias is a \emph{uniform level shift} (the same for all cells and workers),
+rather than a heterogeneous, cell- or ability-specific correction. This is the tractable
+Roy/Heckman-style level adjustment; a full selection model would require a valid exclusion
+restriction, which the short EEC panel does not supply. The cost: the uniform shift may over- or
+under-correct within particular cells. In its favour, the estimate is modest ($\delta_{sel}=-0.28$,
+not the floor it hit in the broken model) and it is cleanly identified by the SE-earnings moment.}
+\evid{The decisive lever: obj $5.28\!\to\!1.96\times10^3$ ($-63\%$); shares move to within $1$pp of
+the data and the SE-earnings moment falls toward target.}
+
+\section{Restoring unemployment $U$ \hfill\normalsize(Lever 4)}
+A fifth state with a homogeneous value $\bar u_U$, calibrated to a target non-employment share.
+\why{The empirical post-reform surge in solo micro-entrepreneurship is driven by \emph{new
+entrants} from outside employment (Stylized Fact 5); a static model with no non-employment state
+has no entry margin to reproduce it.}
+\assum{The value of non-employment is homogeneous (no heterogeneity in reservation values) and the
+target non-employment share ($\approx 0.09$) is set externally, since the estimation data are
+employed-only. The cost: by the logit's IIA property, $U$ does not affect the within-employment fit
+at all --- so its homogeneous value is \emph{not} disciplined by the static moments and is testable
+only through the reform counterfactual. The homogeneous $\bar u_U$ is a simplification (true
+reservation values vary, especially with the wage). Its benefit is precisely the entry margin
+$U\!\to\!SE,WSE$ that the static fit cannot see.}
+\evid{$\bar u_U=21.6$ delivers a $9\%$ non-employment share; the static objective is unchanged
+(IIA, verified to machine precision), confirming $U$ adds the entry margin without disturbing the
+estimated fit.}
+
+\section*{What remains imperfect (honest residuals)}
+\begin{itemize}[nosep,leftmargin=1.4em]
+\item \textbf{Composition of dual employment.} The $WSE$-within-dual share is too high ($0.42$ vs
+$0.16$): $\phi$ alone cannot push it down further without distorting the dual level.
+\item \textbf{Sector micro-shares.} Micro take-up in the services-BIC and BNC sectors is
+over-predicted --- a $\tau$/regime-composition limitation.
+\item \textbf{SE earnings.} The mean-log-earnings moment remains a little high ($\approx 2.2$ vs
+$1.93$) after the uniform selection correction; a heterogeneous correction would help but needs an
+exclusion restriction.
+\item \textbf{Reduced-form devices.} Three of the levers ($\lambda_L$, the hours measurement error,
+the uniform $\delta_{sel}$) are reduced-form stand-ins for objects a richer model would derive
+(genuine preference heterogeneity, a measurement model, a structural selection equation). Each is
+defensible and standard, but each is an assumption a careful reader will weigh.
+\item \textbf{Calibrated $\sigma$.} The share fit is sensitive to $\sigma$, which is set outside the
+GMM; we report the objective profile over $[0.5,1.2]$ rather than claiming a knife-edge.
+\end{itemize}
+
+\section*{Summary of assumptions}
+\begin{center}\footnotesize
+\begin{tabular}{p{3.1cm}p{6.0cm}p{4.4cm}}\toprule
+Choice & Maintained assumption & What a reader should weigh\\\midrule
+additive $\gamma_{MH}$ & dual-job cost is a fixed participation cost & Prop 2 now conditional\\
+hours-matched $\chi$ & median optimal hours $=$ observed & none (standard); $\chi$ now interpretable\\
+$\sigma=0.9$ & risk aversion in Chetty range & calibrated, not estimated; fit sensitive\\
+soft cc imputation & observed choice informs latent ability & shares partly self-fitting; soft by design\\
+$\lambda_L$ & taste-shock scale (heterogeneity) & more of choice attributed to noise\\
+hours meas.\ error & excess hours dispersion is reporting noise & $\sigma_{me}\approx0.7$ is large\\
+$\delta_{sel}$ & selection bias is a uniform level shift & no exclusion restriction; may mis-correct by cell\\
+restore $U$ & homogeneous value of non-employment & not disciplined by static moments (IIA)\\
+\bottomrule
+\end{tabular}\end{center}
+
+\end{document}

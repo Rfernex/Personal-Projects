@@ -1,0 +1,26 @@
+# Confidential EEC microdata (never commit)
+Data (CONFIDENTIAL)/
+*.dta
+*.parquet
+
+# Person-level intermediate files of the structural pipeline
+Code/Structural_Estimation/Data/*.parquet
+Code/_ARCHIVED_Structural_Estimation_tIR010/Data/*.parquet
+
+# R and system files
+.Rhistory
+.RData
+Rplots.pdf
+.DS_Store
+**/~$*
+
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.nav
+*.snm

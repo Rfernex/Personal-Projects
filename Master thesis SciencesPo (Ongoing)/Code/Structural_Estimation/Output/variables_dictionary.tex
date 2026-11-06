@@ -1,0 +1,95 @@
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage[a4paper, landscape, margin=1.4cm]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\renewcommand{\arraystretch}{1.25}
+
+\newcolumntype{N}{>{\ttfamily\footnotesize}p{3.4cm}}   % variable name (monospace)
+\newcolumntype{T}{>{\footnotesize}p{2.5cm}}             % type
+\newcolumntype{F}{>{\footnotesize}p{7.2cm}}             % fields / values
+\newcolumntype{D}{>{\footnotesize}p{11.6cm}}            % description
+
+\begin{document}
+\thispagestyle{empty}
+
+\begin{center}
+{\large\bfseries Computed-variable dictionary --- Empirical\_Analysis \& Structural\_Estimation pipelines}
+\end{center}
+\vspace{4pt}
+
+\footnotesize
+\begin{longtable}{N T F D}
+\toprule
+\normalfont\bfseries\footnotesize Variable &
+\normalfont\bfseries\footnotesize Type &
+\normalfont\bfseries\footnotesize Fields / values &
+\normalfont\bfseries\footnotesize Description \\
+\midrule
+\endfirsthead
+\toprule
+\normalfont\bfseries\footnotesize Variable &
+\normalfont\bfseries\footnotesize Type &
+\normalfont\bfseries\footnotesize Fields / values &
+\normalfont\bfseries\footnotesize Description \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+
+\multicolumn{4}{l}{\normalfont\itshape\bfseries Identifiers \& time} \\
+\midrule
+date & Date & One date per quarter, \texttt{YYYY-MM-01} & Quarter-start date built from \texttt{annee} and \texttt{trimester}. \\
+individual\_id & Identifier (string) & \texttt{household\_individual} & Unique person key (household $\times$ individual) for within-person operations. \\
+dip & Categorical (string) & Diploma codes; \texttt{""} = none / not reported & Highest diploma, cleaned and patched from the QC 2016/2017 supplementary files. \\
+\midrule
+
+\multicolumn{4}{l}{\normalfont\itshape\bfseries Job-combination classifications (factors)} \\
+\midrule
+micro\_type & Categorical (6 levels) & Wage only; Micro only; Wage\,+\,Wage; Wage\,+\,Micro; Micro\,+\,Wage; Micro\,+\,Micro & Wage / micro-entrepreneur job combination (strict, primary + one secondary). NA outside scope and for AZ sector. \\
+indep\_type & Categorical (6 levels) & Wage only; Independent only; Wage\,+\,Wage; Wage\,+\,Independent; Independent\,+\,Wage; Independent\,+\,Independent & Wage / traditional-independent combination; independents restricted to \texttt{stc=1} (no salaried directors). \\
+indep\_type\_broad & Categorical (6 levels) & Same levels as \texttt{indep\_type} & As \texttt{indep\_type} but also counts salaried company directors (\texttt{stc} 1,2) as independents. \\
+micro\_any\_type & Categorical (7 levels) & \texttt{micro\_type} levels + Pluriactive & Broader micro classification using all secondary-job slots (\texttt{autoenta/b/c}, \texttt{statuts2/3/4}); residual multi-activity $\to$ Pluriactive. \\
+indep\_any\_type & Categorical (7 levels) & \texttt{indep\_type} levels + Pluriactive & Broader independent classification across all job slots; residual $\to$ Pluriactive. \\
+\midrule
+
+\multicolumn{4}{l}{\normalfont\itshape\bfseries Regime splits} \\
+\midrule
+wse\_regime & Categorical (2 levels) & Traditional independent; Wage\,+\,Micro & Among Wage\,+\,Independent: micro regime vs.\ traditional (régime réel). \\
+se\_regime & Categorical (2 levels) & Independent only; Micro only & Among Independent only: micro regime vs.\ traditional. \\
+occupation\_state & Categorical (7 levels) & Wage only; Wage\,+\,Wage; Wage\,+\,Independent (régime réel); Wage\,+\,Independent (régime micro); Independent only (régime réel); Independent only (régime micro); Unemployed & Combined occupation state built on \texttt{indep\_type} $\times$ micro regime; Unemployed $=$ \texttt{acteu=2} (overrides). Other indep states $\to$ NA. \\
+\midrule
+
+\multicolumn{4}{l}{\normalfont\itshape\bfseries Sector regime classes (integer codes; \texttt{\_main} = primary job, \texttt{\_sec} = secondary, combined picks \texttt{\_sec} iff Wage\,+\,Micro)} \\
+\midrule
+soc\_con\_class \newline (\_main, \_sec) & Categorical (integer code) & 1 = BIC vente; 2 = BIC prestation; 3 = Liberal/CIPAV; 4 = Liberal/SSI; 99 = ambiguous/NA & URSSAF micro social-contribution category implied by the NA2008-10 sector. \\
+abatement\_class \newline (\_main, \_sec) & Categorical (integer code) & 1 = Sale 71\%; 2 = Services 50\%; 3 = BNC 34\%; 99 = N/A & CGI fiscal abatement category (Art.\ 50-0 / 102 ter) implied by the sector. \\
+ambiguous\_GI, \newline ambiguous\_MN, \newline ambiguous\_OQ & Binary (0/1) & 0; 1 & Flag that the sector driving the combined class (GI, MN or OQ) was assigned by a dominant-activity rule. \\
+\midrule
+
+\multicolumn{4}{l}{\normalfont\itshape\bfseries Earnings gross-ups (continuous)} \\
+\midrule
+kappa\_m\_sec & Continuous (rate) & $\{0.128, 0.220, 0.222\}$ or NA & Secondary-job micro social-contribution rate, looked up from \texttt{soc\_con\_class\_sec}; used to gross up \texttt{salsee}. \\
+salmee\_gross & Continuous (€, monthly) & $>0$ & Primary wage earnings, grossed up (wage wedge 21.45\% if reported net; \texttt{typsal}). \\
+salsee\_gross & Continuous (€, monthly) & $>0$ & Secondary earnings, grossed up by secondary-activity type: wage 21.45\% / micro \texttt{kappa\_m\_sec} / independent 45\% (\texttt{typsec}). \\
+salsee\_annual\_est & Continuous (€, annual) & $>0$ & Annualized secondary earnings: mean monthly \texttt{salsee\_gross} over observed quarters $\times$ 12. \\
+\midrule
+
+\multicolumn{4}{l}{\normalfont\itshape\bfseries Entrepreneurial revenue} \\
+\midrule
+revent\_cont & Continuous (€, annual) & 1{,}095; 7{,}746; 12{,}247; 17{,}321; 22{,}361; 27{,}386; 32{,}404; 41{,}833; 70{,}711; 122{,}474 & Continuous proxy for the bracketed \texttt{revent}: geometric midpoint $\sqrt{y_{\min}y_{\max}}$ of each bracket (A floored at 200€, J capped at 150k€). Codes 8/9/""$\to$ NA. \\
+\midrule
+
+\multicolumn{4}{l}{\normalfont\itshape\bfseries Structural inputs (Structural\_Estimation/main.R)} \\
+\midrule
+cost\_sector \newline (\_main, \_sec) & Continuous (ratio in $(0,1)$) & 0.761 (BE); 0.685 (FZ); 0.843 (GI); 0.557 (JZ); 0.480 (KZ/LZ/MN); 0.537 (OQ/RU); NA (AZ/missing) & Implied intermediate-cost ratio $c_s = 1 - \text{VA rate}$ by sector (INSEE ESANE 2023). Same primary/secondary/combined logic as \texttt{soc\_con\_class}. \\
+
+\end{longtable}
+
+\vspace{2pt}
+\noindent\footnotesize\textit{Notes.} Raw EEC columns selected from the parquet (e.g.\ \texttt{stc}, \texttt{plract}, \texttt{statuts2}, \texttt{acteu}, \texttt{salmee}, \texttt{salsee}, \texttt{revent}, \texttt{nafg010n}, \texttt{nafg010pro2n}, \texttt{typsal}, \texttt{typsec}, weights \texttt{extri}/\texttt{extridf}) are inputs, not listed here. The pipeline also creates two survey-design objects (\texttt{svy\_design}, \texttt{svy\_design\_long}) and lookup helpers (\texttt{map\_soc\_con}, \texttt{map\_abatement}, \texttt{map\_cost\_sector}, \texttt{revent\_geomid}), which are not dataset columns. All sector-based classes are NA for the excluded AZ (agriculture/forestry/fishing) sector.
+
+\end{document}
