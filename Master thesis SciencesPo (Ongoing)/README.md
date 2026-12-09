@@ -189,6 +189,7 @@ Empirical Analysis (Code)/
 ```
 
 Scripts in these folders that are not listed in section 4 are exploratory or superseded versions (for example `step7_*`, `step10_*`, `step11_*`, `diag_*`, `time_*`, `test_*`, `estimation_real*.R`, `estimation_aug.R`, `estimation_costdisp.R`, the `Simulations/` folder and the `ITS_GEE_selection/`, `ITS_Hedging/`, `ITS_Sector/` folders). They document how the model was developed but no number in the thesis depends on them. The folder `_ARCHIVED_Structural_Estimation_tIR010` holds a full re-run with an income-tax rate of 0.10 (see `docs/code_review.md`, issues 2 and 3).
+
 ---
 
 ## 7. Citation
