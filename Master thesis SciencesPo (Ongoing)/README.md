@@ -189,19 +189,8 @@ Empirical Analysis (Code)/
 ```
 
 Scripts in these folders that are not listed in section 4 are exploratory or superseded versions (for example `step7_*`, `step10_*`, `step11_*`, `diag_*`, `time_*`, `test_*`, `estimation_real*.R`, `estimation_aug.R`, `estimation_costdisp.R`, the `Simulations/` folder and the `ITS_GEE_selection/`, `ITS_Hedging/`, `ITS_Sector/` folders). They document how the model was developed but no number in the thesis depends on them. The folder `_ARCHIVED_Structural_Estimation_tIR010` holds a full re-run with an income-tax rate of 0.10 (see `docs/code_review.md`, issues 2 and 3).
-
 ---
 
-## 7. Known issues
-
-`docs/code_review.md` lists the weaknesses found while preparing this package, with the fix and the expected effect on the results. The most important ones:
-
-1. the GMM standard errors in the thesis are too small by a factor of about 253, and the J statistic too large by a factor of 64,148,
-2. the income-tax rate is 0.10 in the text and 0.15 in the code, and the counterfactual revenue ratio is sensitive to it,
-3. the validation target includes the pre-reform trend, which overstates how much the model under-predicts the reform.
-
----
-
-## 8. Citation
+## 7. Citation
 
 Fernex, R. (2026). Self-Employment and Dual-Jobholding: Compositional Shifts in the French Labour Market in Response to the 2018 Microentrepreneurship Reform. Master thesis, Sciences Po, Department of Economics.
